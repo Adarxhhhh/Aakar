@@ -1,0 +1,79 @@
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
+import { EngineError } from '../errors.ts';
+import { boundsOf } from '../geometry/bounds.ts';
+import { SpatialGrid } from '../geometry/grid.ts';
+import { LIMITS } from './schema.ts';
+import type { Element } from './types.ts';
+import { parseElement } from './validate.ts';
+
+/** Freezes an element and everything in it, so no caller can change it behind the store's back. */
+export function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** Fractional indices order by code unit, never by locale. */
+const byIndex = (a: Element, b: Element) =>
+  a.index < b.index ? -1 : a.index > b.index ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+
+const isOrderKey = (key: string): boolean => {
+  try {
+    generateKeyBetween(key, null);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Holds the records, their z-order and the spatial index. Deleted elements stay, marked as such. */
+export class Scene {
+  readonly grid = new SpatialGrid();
+  private records = new Map<string, Element>();
+  private order: string[] | null = null;
+  private cache: readonly Element[] | null = null;
+
+  get size(): number {
+    return this.records.size;
+  }
+
+  get(id: string): Element | undefined {
+    return this.records.get(id);
+  }
+
+  /** Every record, deleted ones included, bottom first. */
+  all(): readonly Element[] {
+    this.order ??= [...this.records.values()].sort(byIndex).map((element) => element.id);
+    return (this.cache ??= this.order.map((id) => this.records.get(id)!));
+  }
+
+  /** New keys above everything that has ever been placed. */
+  keysOnTop(count: number): string[] {
+    return generateNKeysBetween(this.all().at(-1)?.index ?? null, null, count);
+  }
+
+  put(element: Element): void {
+    const previous = this.records.get(element.id);
+    if (!previous || previous.index !== element.index) this.order = null;
+    this.cache = null;
+    this.records.set(element.id, deepFreeze(element));
+    if (element.isDeleted) this.grid.remove(element.id);
+    else this.grid.set(element.id, boundsOf(element));
+  }
+
+  /** Builds a scene from stored or imported data, checking every element and repairing bad z-order. */
+  static from(input: readonly unknown[]): Scene {
+    if (input.length > LIMITS.elements) throw new EngineError('Too many elements');
+    const elements = input.map(parseElement);
+    const ids = new Set(elements.map((element) => element.id));
+    if (ids.size !== elements.length) throw new EngineError('Two elements share an id');
+    const indices = new Set(elements.map((element) => element.index));
+    const broken = indices.size !== elements.length || ![...indices].every(isOrderKey);
+    const keys = broken ? generateNKeysBetween(null, null, elements.length) : null;
+    const scene = new Scene();
+    elements.forEach((element, i) => scene.put(keys ? { ...element, index: keys[i]! } : element));
+    return scene;
+  }
+}

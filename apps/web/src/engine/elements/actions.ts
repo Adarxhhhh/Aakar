@@ -1,0 +1,209 @@
+/** Every user mutation is a named, serialisable action (architecture rule 3). */
+import { generateNKeysBetween } from 'fractional-indexing';
+import { centre, commonBounds, type Box } from '../geometry/bounds.ts';
+import { rotate } from '../geometry/math.ts';
+import type { Environment } from './random.ts';
+import type { Scene } from './scene.ts';
+import { isLinear, type Element, type ElementStyle, type Point } from './types.ts';
+
+export type Action =
+  | { type: 'addElements'; elements: readonly Element[] }
+  | { type: 'deleteElements'; ids: readonly string[] }
+  | { type: 'moveElements'; ids: readonly string[]; dx: number; dy: number }
+  | { type: 'resizeElements'; boxes: readonly (Box & { id: string })[] }
+  | { type: 'rotateElements'; ids: readonly string[]; angle: number; pivot?: Point }
+  | { type: 'flipElements'; ids: readonly string[]; axis: 'horizontal' | 'vertical' }
+  | { type: 'setStyle'; ids: readonly string[]; style: Partial<ElementStyle> }
+  | { type: 'setLocked'; ids: readonly string[]; locked: boolean }
+  | { type: 'reorderElements'; ids: readonly string[]; to: 'front' | 'back' | 'forward' | 'backward' }
+  | { type: 'duplicateElements'; ids: readonly string[]; offset: Point }
+  | { type: 'group'; ids: readonly string[]; groupId: string }
+  | { type: 'ungroup'; ids: readonly string[] };
+
+/** What an action wants to change. Nothing is applied until all of it has been checked. */
+export interface Change {
+  add: Element[];
+  update: { id: string; patch: Record<string, unknown> }[];
+}
+
+const TURN = Math.PI * 2;
+/** Ordering keys longer than this are renumbered. */
+const MAX_KEY = 50;
+const normaliseAngle = (angle: number) => ((angle % TURN) + TURN) % TURN;
+
+export function plan(action: Action, scene: Scene, env: Environment): Change {
+  const change: Change = { add: [], update: [] };
+  const live = (ids: readonly string[]) => {
+    const wanted = new Set(ids);
+    return scene.all().filter((element) => wanted.has(element.id) && !element.isDeleted);
+  };
+  const unlocked = (ids: readonly string[]) => live(ids).filter((element) => !element.locked);
+  const update = (element: Element, patch: Record<string, unknown>) =>
+    change.update.push({ id: element.id, patch });
+
+  switch (action.type) {
+    case 'addElements': {
+      const keys = scene.keysOnTop(action.elements.length);
+      change.add = action.elements.map((element, i) => ({ ...element, index: keys[i]! }));
+      break;
+    }
+    case 'deleteElements':
+      for (const element of unlocked(action.ids)) update(element, { isDeleted: true });
+      break;
+    case 'moveElements':
+      for (const element of unlocked(action.ids)) {
+        update(element, { x: element.x + action.dx, y: element.y + action.dy });
+      }
+      break;
+    case 'resizeElements':
+      for (const { id, x, y, width, height } of action.boxes) {
+        const element = scene.get(id);
+        if (!element || element.isDeleted || element.locked) continue;
+        const sx = element.width ? width / element.width : 1;
+        const sy = element.height ? height / element.height : 1;
+        const patch: Record<string, unknown> = { x, y, width, height };
+        if (isLinear(element)) patch.points = element.points.map(([px, py]) => [px * sx, py * sy]);
+        if (element.type === 'text') {
+          patch.fontSize = Math.min(1000, Math.max(1, element.fontSize * Math.abs(sy)));
+        }
+        update(element, patch);
+      }
+      break;
+    case 'rotateElements': {
+      const targets = unlocked(action.ids);
+      const pivot = action.pivot ?? centre(commonBounds(targets));
+      for (const element of targets) {
+        const [cx, cy] = rotate(centre(element), pivot, action.angle);
+        update(element, {
+          x: cx - element.width / 2,
+          y: cy - element.height / 2,
+          angle: normaliseAngle(element.angle + action.angle),
+        });
+      }
+      break;
+    }
+    case 'flipElements': {
+      const targets = unlocked(action.ids);
+      const [mx, my] = centre(commonBounds(targets));
+      const horizontal = action.axis === 'horizontal';
+      for (const element of targets) {
+        const [cx, cy] = centre(element);
+        const patch: Record<string, unknown> = { angle: normaliseAngle(-element.angle) };
+        if (horizontal) patch.x = 2 * mx - cx - element.width / 2;
+        else patch.y = 2 * my - cy - element.height / 2;
+        if (isLinear(element)) {
+          patch.points = element.points.map(([px, py]) =>
+            horizontal ? [element.width - px, py] : [px, element.height - py],
+          );
+        }
+        update(element, patch);
+      }
+      break;
+    }
+    case 'setStyle':
+      for (const element of unlocked(action.ids)) update(element, { ...action.style });
+      break;
+    case 'setLocked':
+      for (const element of live(action.ids)) update(element, { locked: action.locked });
+      break;
+    case 'reorderElements':
+      planReorder(action, scene, unlocked(action.ids), update);
+      break;
+    case 'duplicateElements':
+      change.add = duplicate(live(action.ids), action.offset, scene, env);
+      break;
+    case 'group': {
+      const targets = unlocked(action.ids);
+      if (targets.length < 2) break;
+      for (const element of targets) update(element, { groupIds: [...element.groupIds, action.groupId] });
+      break;
+    }
+    case 'ungroup': {
+      // Removes the outermost group of each target, from every member of that group.
+      const outer = new Set(live(action.ids).map((element) => element.groupIds.at(-1)));
+      for (const element of scene.all()) {
+        const last = element.groupIds.at(-1);
+        if (!element.isDeleted && last && outer.has(last)) {
+          update(element, { groupIds: element.groupIds.slice(0, -1) });
+        }
+      }
+      break;
+    }
+  }
+  return change;
+}
+
+function planReorder(
+  action: Extract<Action, { type: 'reorderElements' }>,
+  scene: Scene,
+  targets: Element[],
+  update: (element: Element, patch: Record<string, unknown>) => void,
+): void {
+  if (!targets.length) return;
+  const moving = new Set(targets.map((element) => element.id));
+  const rest = scene.all().filter((element) => !moving.has(element.id));
+  const visible = rest.filter((element) => !element.isDeleted);
+  // `slot` is the position in `rest` where the moved elements will sit.
+  let slot: number;
+  if (action.to === 'front') slot = rest.length;
+  else if (action.to === 'back') slot = 0;
+  else if (action.to === 'forward') {
+    const top = targets.at(-1)!.index;
+    const above = visible.find((element) => element.index > top);
+    if (!above) return;
+    slot = rest.indexOf(above) + 1;
+  } else {
+    const bottom = targets[0]!.index;
+    const below = visible.findLast((element) => element.index < bottom);
+    if (!below) return;
+    slot = rest.indexOf(below);
+  }
+  const keys = generateNKeysBetween(rest[slot - 1]?.index ?? null, rest[slot]?.index ?? null, targets.length);
+  if (keys.every((key) => key.length <= MAX_KEY)) {
+    targets.forEach((element, i) => update(element, { index: keys[i] }));
+    return;
+  }
+  // Repeated moves into one gap lengthen the keys, so hand out fresh ones in the new order.
+  const order = [...rest.slice(0, slot), ...targets, ...rest.slice(slot)];
+  const fresh = generateNKeysBetween(null, null, order.length);
+  order.forEach((element, i) => update(element, { index: fresh[i] }));
+}
+
+/** Copies elements, keeping references among the copies and dropping references to anything else. */
+function duplicate(sources: Element[], [dx, dy]: Point, scene: Scene, env: Environment): Element[] {
+  const ids = new Map(sources.map((element) => [element.id, env.id()]));
+  const groups = new Map<string, string>();
+  const group = (old: string) => groups.get(old) ?? groups.set(old, env.id()).get(old)!;
+  const keys = scene.keysOnTop(sources.length);
+
+  return sources.map((source, i) => {
+    const copy = {
+      ...source,
+      id: ids.get(source.id)!,
+      x: source.x + dx,
+      y: source.y + dy,
+      index: keys[i]!,
+      version: 1,
+      versionNonce: env.randomInt(),
+      updated: env.now(),
+      locked: false,
+      groupIds: source.groupIds.map(group),
+      frameId: source.frameId && (ids.get(source.frameId) ?? source.frameId),
+      boundElements:
+        source.boundElements?.flatMap((bound) => {
+          const id = ids.get(bound.id);
+          return id ? [{ ...bound, id }] : [];
+        }) ?? null,
+    };
+    if (copy.type === 'text' && copy.containerId) copy.containerId = ids.get(copy.containerId) ?? null;
+    if (copy.type === 'arrow') {
+      const rebind = (binding: typeof copy.startBinding) => {
+        const elementId = binding && ids.get(binding.elementId);
+        return binding && elementId ? { ...binding, elementId } : null;
+      };
+      copy.startBinding = rebind(copy.startBinding);
+      copy.endBinding = rebind(copy.endBinding);
+    }
+    return copy;
+  });
+}

@@ -23,6 +23,11 @@ pnpm verify                    # types, lint, format, unit, licences, build, bun
 pnpm audit                     # known vulnerabilities
 ```
 
+## Demo: M1a (engine core, no screen yet)
+
+`pnpm test` exercises drawing data, undo and redo, and click detection. `pnpm exec vitest run performance
+--silent=false` prints timings for boards of 2,000 and 10,000 elements.
+
 ## Demo: M0
 
 1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.

@@ -90,5 +90,11 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 - [x] Phase 1 (M0): done. CI passes on Linux, Windows and macOS with the OSV scan, and GitHub Pages
       serves the app at https://adarxhhhh.github.io/Aakar/ (checked in three browser engines).
       No section 15.4 item is due at this milestone.
+- [x] Phase 2 (M1a): element model, scene store, actions, undo and redo, z-order, geometry, hit testing in
+      `apps/web/src/engine/`. No UI yet, so nothing imports it. 87 unit and property tests pass. At 10,000
+      elements: hit test under 0.1 ms, a drag step moving 50 elements under 1 ms (engine only, no drawing).
+      M1 finishes in phase 3. No section 15.4 item is due yet.
+- Phase 3 notes: the app must load the engine under the real content security policy (browser test).
+  Bound labels and arrows do not yet follow their shape, and deleting a shape does not unbind (phase 4).
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.
