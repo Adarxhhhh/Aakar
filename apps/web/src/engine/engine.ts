@@ -4,12 +4,14 @@ import { Draft } from './elements/draft.ts';
 import { browserEnvironment, type Environment } from './elements/random.ts';
 import { Scene } from './elements/scene.ts';
 import { LIMITS } from './elements/schema.ts';
+import { parseFile, type FileData } from './elements/files.ts';
 import { settle } from './elements/settle.ts';
 import type { Element, ElementOf, Point } from './elements/types.ts';
 import { parseElement } from './elements/validate.ts';
 import { EngineError } from './errors.ts';
 import { BIND_REACH, insideShape, isBindable, outlineDistance } from './geometry/binding.ts';
 import { boundsOf, type Box } from './geometry/bounds.ts';
+import { FRAME_NAME } from './geometry/frame.ts';
 import { hitElement, hitTolerance, inSelectionBox } from './geometry/hit.ts';
 import { bulge } from './geometry/path.ts';
 import { approximateMeasure, type Measure } from './geometry/text.ts';
@@ -35,6 +37,8 @@ export class Engine {
   private selected: readonly string[] = [];
   private open: Entry | null = null;
   private listeners = new Set<(event: ChangeEvent) => void>();
+  /** Pictures, by the hash of their contents. Outside history: an unused one does no harm. */
+  private files = new Map<string, FileData>();
 
   constructor(
     private readonly env: Environment = browserEnvironment,
@@ -51,6 +55,15 @@ export class Engine {
     this.selected = [];
     this.open = null;
     this.emit(changed);
+  }
+
+  addFile(file: unknown): void {
+    const checked = parseFile(file);
+    this.files.set(checked.id, checked);
+  }
+
+  file(id: string): FileData | undefined {
+    return this.files.get(id);
   }
 
   get(id: string): Element | undefined {
@@ -127,7 +140,8 @@ export class Engine {
     if (!records.length) return [];
     const selectionBefore = this.selected;
     for (const record of records) this.scene.put(record);
-    this.selected = this.visibleIds(action.type === 'duplicateElements' ? [...added] : this.selected);
+    const copying = action.type === 'duplicateElements' || action.type === 'pasteElements';
+    this.selected = this.visibleIds(copying ? [...added] : this.selected);
 
     const entry = this.open ?? { label: action.type, deltas: new Map(), selectionBefore, selectionAfter: [] };
     for (const [id, delta] of deltas) mergeDelta(entry.deltas, id, delta);
@@ -192,9 +206,37 @@ export class Engine {
       const reach = tolerance + bulge(element);
       if (x < box.x - reach || x > box.x + box.width + reach) continue;
       if (y < box.y - reach || y > box.y + box.height + reach) continue;
-      if (hitElement(element, point, tolerance)) best = target;
+      if (hitElement(element, point, tolerance) && !this.clipped(element, point)) best = target;
+    }
+    for (const element of this.near(point, tolerance)) {
+      if (element.type !== 'frame' || (element.locked && !includeLocked)) continue;
+      if (best && element.index < best.index) continue;
+      if (this.onName(element, point)) best = element;
     }
     return best;
+  }
+
+  /** A frame is also taken hold of by its name, above its top left corner. */
+  onName(frame: ElementOf<'frame'>, [x, y]: Point): boolean {
+    const width = Math.max(24, this.measure(frame.name, 2, FRAME_NAME.size));
+    return x >= frame.x && x <= frame.x + width && y >= frame.y - FRAME_NAME.room && y <= frame.y;
+  }
+
+  /** Whether a point is on a part of a child that its frame hides. */
+  private clipped(element: Element, [x, y]: Point): boolean {
+    const frame = element.frameId ? this.scene.get(element.frameId) : undefined;
+    if (!frame || frame.isDeleted) return false;
+    return x < frame.x || x > frame.x + frame.width || y < frame.y || y > frame.y + frame.height;
+  }
+
+  /** The ids plus everything grouped with them, by each one's outermost group. */
+  withGroups(ids: readonly string[]): string[] {
+    const groups = new Set(ids.flatMap((id) => this.scene.get(id)?.groupIds.at(-1) ?? []));
+    if (!groups.size) return [...ids];
+    const members = this.elements().filter(
+      (element) => !element.locked && groups.has(element.groupIds.at(-1) ?? '') && !this.containerOf(element),
+    );
+    return [...new Set([...ids, ...members.map((element) => element.id)])];
   }
 
   /** The topmost bindable shape that a point is inside, whether or not it is filled. */

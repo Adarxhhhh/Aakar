@@ -1,6 +1,7 @@
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { EngineError } from '../errors.ts';
 import { boundsOf } from '../geometry/bounds.ts';
+import { FRAME_NAME } from '../geometry/frame.ts';
 import { SpatialGrid } from '../geometry/grid.ts';
 import { bulge } from '../geometry/path.ts';
 import { LIMITS } from './schema.ts';
@@ -32,6 +33,8 @@ const isOrderKey = (key: string): boolean => {
 /** Holds the records, their z-order and the spatial index. Deleted elements stay, marked as such. */
 export class Scene {
   readonly grid = new SpatialGrid();
+  /** Kept to hand, so that looking for frames never means looking through everything. */
+  readonly frames = new Set<string>();
   private records = new Map<string, Element>();
   private order: string[] | null = null;
   private cache: readonly Element[] | null = null;
@@ -60,15 +63,19 @@ export class Scene {
     if (!previous || previous.index !== element.index) this.order = null;
     this.cache = null;
     this.records.set(element.id, deepFreeze(element));
+    if (element.type === 'frame' && !element.isDeleted) this.frames.add(element.id);
+    else this.frames.delete(element.id);
     if (element.isDeleted) this.grid.remove(element.id);
     else {
       const { x, y, width, height } = boundsOf(element);
       const spill = bulge(element);
+      // A frame's name stands above it and can be clicked too.
+      const above = element.type === 'frame' ? FRAME_NAME.room : 0;
       this.grid.set(element.id, {
         x: x - spill,
-        y: y - spill,
+        y: y - spill - above,
         width: width + spill * 2,
-        height: height + spill * 2,
+        height: height + spill * 2 + above,
       });
     }
   }

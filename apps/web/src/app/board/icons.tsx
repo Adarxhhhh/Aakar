@@ -10,6 +10,10 @@ const PATHS: Record<Tool | 'keep', string> = {
   arrow: 'M4 19L19 5M11 5h8v8',
   text: 'M5 7V5h14v2M12 5v14M9 19h6',
   freedraw: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.010',
+  eraser: 'M9 19L4 14l10-10 6 6-9 9zM9 9l6 6M11 20h9',
+  frame: 'M7 3v18M17 3v18M3 7h18M3 17h18',
+  laser: 'M5 19l8-8M15 4v3M20 9h-3M19 5l-2 2M13 9.500a1.500 1.500 0 103 0 1.500 1.500 0 10-3 0',
   keep: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3',
 };
 

@@ -10,7 +10,8 @@ import {
 } from '../engine/index.ts';
 
 export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';
-export const ROTATE_OFFSET = 24;
+/** Far enough out to leave room for the connector dot under it. */
+export const ROTATE_OFFSET = 38;
 /** Screen pixels between a text and its selection box, so no handle covers a letter. */
 export const TEXT_PADDING = 6;
 
@@ -20,14 +21,17 @@ export interface Frame {
   angle: number;
   /** One text element, which is widened from its sides and scaled from its corners. */
   text?: boolean;
+  /** Includes a frame, which stays upright, so there is no rotation handle. */
+  upright?: boolean;
 }
 
 export function frameOf(elements: readonly Element[]): Frame | null {
   const [first] = elements;
   if (!first) return null;
-  if (elements.length > 1) return { box: commonBounds(elements), angle: 0 };
+  const upright = elements.some((element) => element.type === 'frame') ? { upright: true } : {};
+  if (elements.length > 1) return { box: commonBounds(elements), angle: 0, ...upright };
   const { x, y, width, height, angle, type } = first;
-  return { box: { x, y, width, height }, angle, ...(type === 'text' ? { text: true } : {}) };
+  return { box: { x, y, width, height }, angle, ...upright, ...(type === 'text' ? { text: true } : {}) };
 }
 
 /** Which way each handle pulls: -1 is left or top, 1 is right or bottom. */
@@ -80,7 +84,7 @@ export function handlesOf(frame: Frame, zoom: number): { id: Handle; at: Point }
       const [hx, hy] = direction(id);
       return { id, at: [cx + (hx * box.width) / 2, cy + (hy * box.height) / 2] as Point };
     });
-  handles.push({ id: 'rotate', at: [cx, box.y - ROTATE_OFFSET / zoom] });
+  if (!frame.upright) handles.push({ id: 'rotate', at: [cx, box.y - ROTATE_OFFSET / zoom] });
   return handles.map(({ id, at }) => ({ id, at: rotate(at, [cx, cy], angle) }));
 }
 
@@ -95,10 +99,6 @@ export interface Resized {
   flipY: boolean;
 }
 
-/**
- * The new box, in the frame's own unrotated axes, when a handle is dragged to `point`.
- * Dragging past the opposite side turns the box over.
- */
 /** Takes a pointer that grabbed a padded handle back to the edge it stands for. */
 export function unpadded(frame: Frame, handle: Handle, [x, y]: Point, zoom: number): Point {
   if (!frame.text) return [x, y];
@@ -108,6 +108,10 @@ export function unpadded(frame: Frame, handle: Handle, [x, y]: Point, zoom: numb
   return [x - dx, y - dy];
 }
 
+/**
+ * The new box, in the frame's own unrotated axes, when a handle is dragged to `point`.
+ * Dragging past the opposite side turns the box over.
+ */
 export function resizeBox(
   { box, angle }: Frame,
   handle: Handle,

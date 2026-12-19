@@ -7,6 +7,7 @@ import {
   bulge,
   curveSegments,
   endDirection,
+  FRAME_NAME,
   isCurved,
   type Element,
   type ElementOf,
@@ -167,8 +168,16 @@ export function overhang(element: Element): number {
 
 const painters = new WeakMap<object, RoughCanvas>();
 
-/** Draws an element with its top-left corner at the origin and no rotation. */
-export function paintShape(ctx: CanvasRenderingContext2D, element: Element, shape: Shape): void {
+/**
+ * Draws an element with its top-left corner at the origin and no rotation. `shade` recolours what
+ * has a fixed colour of its own, for the dark theme.
+ */
+export function paintShape(
+  ctx: CanvasRenderingContext2D,
+  element: Element,
+  shape: Shape,
+  shade: (colour: string) => string = (colour) => colour,
+): void {
   const { width: w, height: h } = element;
   switch (element.type) {
     case 'text': {
@@ -184,17 +193,17 @@ export function paintShape(ctx: CanvasRenderingContext2D, element: Element, shap
       return;
     }
     case 'frame':
-      ctx.strokeStyle = '#868e96';
+      ctx.strokeStyle = shade('#868e96');
       ctx.lineWidth = 1;
       ctx.strokeRect(0, 0, w, h);
-      ctx.fillStyle = '#495057';
-      ctx.font = fontOf(2, 14);
+      ctx.fillStyle = shade('#495057');
+      ctx.font = fontOf(2, FRAME_NAME.size);
       ctx.textBaseline = 'bottom';
       ctx.fillText(element.name, 0, -4);
       return;
     case 'image':
-      // Pictures arrive in phase 5; until then their place is marked.
-      ctx.strokeStyle = '#868e96';
+      // Marks the place of a picture that is still being decoded, or has been lost.
+      ctx.strokeStyle = shade('#868e96');
       ctx.strokeRect(0, 0, w, h);
       return;
   }

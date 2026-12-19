@@ -1,6 +1,7 @@
 /** Where the text field sits over the canvas while text is being typed (section 4.6). */
 import {
   arrowLabelRoom,
+  FRAME_NAME,
   roomInside,
   rotate,
   type Element,
@@ -29,6 +30,8 @@ export interface TextBox {
   wrap: boolean;
   /** Select everything on opening, so that typing replaces it. */
   replace: boolean;
+  /** Enter finishes, since there is only one line. */
+  singleLine?: boolean;
 }
 
 export function textBox(
@@ -67,5 +70,31 @@ export function textBox(
     opacity: text.opacity / 100,
     wrap,
     replace,
+  };
+}
+
+/** The field over a frame's name. */
+export function nameBox(frame: ElementOf<'frame'>, viewport: Viewport): TextBox {
+  const height = FRAME_NAME.room;
+  const width = Math.max(180, frame.width);
+  const [x, y] = toScreen(viewport, [frame.x + width / 2, frame.y - height / 2]);
+  return {
+    id: frame.id,
+    value: frame.name,
+    x,
+    y,
+    width,
+    height,
+    angle: 0,
+    zoom: viewport.zoom,
+    fontSize: FRAME_NAME.size,
+    fontFamily: 2,
+    lineHeight: 1.25,
+    align: 'left',
+    colour: '#495057',
+    opacity: 1,
+    wrap: false,
+    replace: true,
+    singleLine: true,
   };
 }

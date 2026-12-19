@@ -143,6 +143,8 @@ export const elementSchemas = {
     startArrowhead: arrowheadSchema.nullable(),
     endArrowhead: arrowheadSchema.nullable(),
     elbowed: z.boolean(),
+    /** The user has moved a segment of an elbow route, so it is kept rather than worked out again. */
+    adjusted: z.boolean().optional(),
   }),
   line: z.strictObject({ ...base, type: z.literal('line'), points, polygon: z.boolean() }),
   freedraw: z.strictObject({

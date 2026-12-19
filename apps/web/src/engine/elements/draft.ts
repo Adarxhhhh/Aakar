@@ -1,6 +1,6 @@
 /** The changes an action is about to make, readable as if they had been made. */
 import type { Scene } from './scene.ts';
-import type { Element } from './types.ts';
+import type { Element, ElementOf } from './types.ts';
 import { validatePatch } from './validate.ts';
 
 export class Draft {
@@ -32,6 +32,26 @@ export class Draft {
     if (!current) return;
     validatePatch(current.type, patch);
     this.pending.set(id, { ...current, ...patch } as Element);
+  }
+
+  /** Every element that is not deleted, as of now. */
+  *elements(): Iterable<Element> {
+    for (const element of this.scene.all()) {
+      const now = this.pending.get(element.id) ?? element;
+      if (!now.isDeleted) yield now;
+    }
+    for (const element of this.pending.values()) {
+      if (!element.isDeleted && !this.scene.get(element.id)) yield element;
+    }
+  }
+
+  /** Every frame that is not deleted, as of now. */
+  frames(): ElementOf<'frame'>[] {
+    const ids = new Set([...this.scene.frames, ...this.pending.keys()]);
+    return [...ids].flatMap((id) => {
+      const element = this.live(id);
+      return element?.type === 'frame' ? [element] : [];
+    });
   }
 
   /** Ids added or patched, as of now. */

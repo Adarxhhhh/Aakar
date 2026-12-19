@@ -1,0 +1,14 @@
+[
+  { "kind": "client_web", "name": "Web client" },
+  { "kind": "client_mobile", "name": "Mobile client" },
+  { "kind": "cdn", "name": "CDN" },
+  { "kind": "load_balancer", "name": "Load balancer" },
+  { "kind": "api_gateway", "name": "API gateway" },
+  { "kind": "service", "name": "Service" },
+  { "kind": "worker", "name": "Worker" },
+  { "kind": "db_sql", "name": "SQL database" },
+  { "kind": "db_key_value", "name": "Key-value store" },
+  { "kind": "cache", "name": "Cache" },
+  { "kind": "queue", "name": "Queue" },
+  { "kind": "object_store", "name": "Object storage" }
+]

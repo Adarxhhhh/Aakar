@@ -49,7 +49,7 @@ function Field({ editor, box }: { editor: Editor; box: TextBox }) {
       onBlur={() => editor.editingId === box.id && editor.finishText()}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
-        const commit = event.key === 'Enter' && (event.ctrlKey || event.metaKey);
+        const commit = event.key === 'Enter' && (event.ctrlKey || event.metaKey || Boolean(box.singleLine));
         if (event.key !== 'Escape' && !commit) return;
         event.preventDefault();
         event.stopPropagation();

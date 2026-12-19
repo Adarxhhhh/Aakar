@@ -1,4 +1,4 @@
-/** The tools this milestone has, with their keys (section 4.2). The rest arrive with their features. */
+/** The tools and their keys (section 4.2). Image opens a file picker rather than staying chosen. */
 import { DEFAULT_STYLE, type ElementStyle } from '../engine/index.ts';
 
 export const TOOLS = [
@@ -11,12 +11,17 @@ export const TOOLS = [
   { id: 'line', keys: ['l', '6'] },
   { id: 'freedraw', keys: ['p', '7'] },
   { id: 'text', keys: ['t', '8'] },
+  { id: 'image', keys: ['9'] },
+  { id: 'eraser', keys: ['e', '0'] },
+  { id: 'frame', keys: ['f'] },
+  { id: 'laser', keys: ['k'] },
 ] as const;
 
 export type Tool = (typeof TOOLS)[number]['id'];
-export type DrawTool = Exclude<Tool, 'select' | 'hand'>;
+export type DrawTool = Exclude<Tool, 'select' | 'hand' | 'image' | 'eraser' | 'laser'>;
 
-export const isDrawTool = (tool: Tool): tool is DrawTool => tool !== 'select' && tool !== 'hand';
+const NOT_DRAWING: readonly Tool[] = ['select', 'hand', 'image', 'eraser', 'laser'];
+export const isDrawTool = (tool: Tool): tool is DrawTool => !NOT_DRAWING.includes(tool);
 
 /** Section 4.8: rounded corners are the default on rectangles only. */
 export const defaultStyles = (): Record<DrawTool, ElementStyle> => ({
@@ -27,4 +32,5 @@ export const defaultStyles = (): Record<DrawTool, ElementStyle> => ({
   line: { ...DEFAULT_STYLE },
   freedraw: { ...DEFAULT_STYLE },
   text: { ...DEFAULT_STYLE },
+  frame: { ...DEFAULT_STYLE },
 });

@@ -5,36 +5,54 @@
 import {
   arrowheadSchema,
   boundsOf,
+  BIND_GAP,
   boxesOverlap,
+  centre,
   colourSchema,
   commonBounds,
+  copyOf,
   createElement,
   DEFAULT_STYLE,
+  elbowRoute,
   Engine,
+  fromLocal,
   insideShape,
   isBindable,
   isCurved,
   isLinear,
   LIMITS,
+  linkSchema,
   locate,
+  outlineExit,
   snapBox,
   snapToGrid,
   worldPoints,
   type Action,
   type Alignment,
+  type ArrowKind,
   type Arrowheads,
   type Box,
+  type Clipboard,
   type Element,
   type ElementStyle,
   type ElementOf,
   type Environment,
+  type FileData,
   type Guide,
   type Point,
   type TextStyle,
 } from '../engine/index.ts';
 import { logError } from '../shared/logger.ts';
-import { fitBox, panBy, toScene, visibleBox, zoomAt, type Viewport } from '../render/viewport.ts';
-import { bindEnd, bindPath, hitPointHandle, isLoop, pointHandles, type PointHandle } from './arrows.ts';
+import { fitBox, panBy, toScene, toScreen, visibleBox, zoomAt, type Viewport } from '../render/viewport.ts';
+import {
+  bindEnd,
+  bindPath,
+  hitPointHandle,
+  isLoop,
+  pointHandles,
+  slideSegment,
+  type PointHandle,
+} from './arrows.ts';
 import {
   direction,
   frameOf,
@@ -47,7 +65,7 @@ import {
   unpadded,
   type Handle,
 } from './handles.ts';
-import { textBox, type TextBox } from './textBox.ts';
+import { nameBox, textBox, type TextBox } from './textBox.ts';
 import { defaultStyles, isDrawTool, TOOLS, type DrawTool, type Tool } from './tools.ts';
 
 export interface PointerInput {
@@ -75,14 +93,15 @@ export type StylePatch = Partial<Omit<ElementStyle, 'roundness'>> &
   TextStyle &
   Arrowheads & {
     edges?: 'sharp' | 'round';
-    /** Whether arrows run straight between their points or curve through them. */
-    curve?: 'sharp' | 'round';
+    /** How arrows run: straight between their points, curved through them, or at right angles. */
+    curve?: ArrowKind;
   };
 
 /** A value is missing when the selected elements do not agree on it. */
 export interface PanelState {
   style: StylePatch;
   /** Which sets of controls apply. */
+  colour: boolean;
   outline: boolean;
   fill: boolean;
   edges: boolean;
@@ -105,11 +124,29 @@ export interface UiState {
   offscreen: boolean;
   drawing: boolean;
   panel: PanelState | null;
+  /** Where to offer components after an arrow was dropped on empty canvas, in screen pixels. */
+  connect: { x: number; y: number } | null;
+  canGroup: boolean;
+  canUngroup: boolean;
+  canLabel: boolean;
+  /** The one selected element, when its link can be set. */
+  linkable: boolean;
+  /** The link of the one selected element, and where to show it. */
+  link: { url: string; x: number; y: number } | null;
+}
+
+/** What quick connect can add. The list itself is data, read by the app. */
+export interface Component {
+  kind: string;
+  name: string;
 }
 
 type Gesture =
   | { kind: 'pan'; x: number; y: number }
-  | { kind: 'shape'; type: 'rectangle' | 'diamond' | 'ellipse'; origin: Point; statics: Box[] }
+  | { kind: 'shape'; type: 'rectangle' | 'diamond' | 'ellipse' | 'frame'; origin: Point; statics: Box[] }
+  | { kind: 'connect'; shape: Element; from: Point; started: boolean }
+  | { kind: 'erase'; last: Point }
+  | { kind: 'laser' }
   | { kind: 'line'; type: 'line' | 'arrow'; origin: Point; from: Point; dragged: boolean }
   | { kind: 'text'; origin: Point; from: Point; dragged: boolean }
   | {
@@ -142,6 +179,11 @@ const CLOSE_PATH = 8;
 const ANGLE_STEP = Math.PI / 12;
 const LIMIT = 5e6;
 const MAX_POINTS = 10_000;
+/** Screen pixels from a shape to its connector dots, and how near the pointer must be to show them. */
+const DOT_OFFSET = 18;
+const DOT_NEAR = 30;
+const LASER_LASTS = 1000;
+const COMPONENT = { width: 140, height: 70 };
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (value: number) => Math.min(LIMIT, Math.max(-LIMIT, value));
@@ -187,7 +229,22 @@ export class Editor {
   /** The arrowheads and text settings the next arrow and text get. */
   private heads: Required<Arrowheads> = { startArrowhead: null, endArrowhead: 'arrow' };
   private textStyle: Required<TextStyle> = { fontSize: 20, fontFamily: 1, textAlign: 'left' };
+  private arrowKind: ArrowKind = 'sharp';
   private editing: { id: string; created: boolean; replace: boolean } | null = null;
+  /** What the eraser has passed over, shown faded until the button is let go. */
+  erasing: ReadonlySet<string> = new Set();
+  /** The laser pointer's recent path; `starts` marks the first point of a stroke. */
+  private laser: { at: Point; time: number; starts: boolean }[] = [];
+  /** An arrow dropped on empty canvas, waiting for a component to be chosen. Its step is still open. */
+  private connecting: { arrow: string; at: Point } | null = null;
+  /** The pointer is close enough to the selected shape to offer its connector dots. */
+  private nearSelected = false;
+  private pointer: Point | null = null;
+  private clipboard: Clipboard | null = null;
+  private copiedStyle: StylePatch | null = null;
+  private pickImage: (() => void) | null = null;
+  /** The points an elbow draft was drawn with, before routing. */
+  private drawn: readonly Point[] | null = null;
 
   private gesture: Gesture | null = null;
   /** The corners of a line or arrow being placed click by click. */
@@ -218,13 +275,13 @@ export class Editor {
   ui = (): UiState => this.state;
 
   get busy(): boolean {
-    return this.gesture !== null || this.path !== null || this.editing !== null;
+    return this.gesture !== null || this.path !== null || this.editing !== null || this.connecting !== null;
   }
 
   get cursor(): string {
     if (this.gesture?.kind === 'pan') return 'grabbing';
     if (this.space || this.tool === 'hand') return 'grab';
-    if (isDrawTool(this.tool)) return 'crosshair';
+    if (isDrawTool(this.tool) || this.tool === 'eraser' || this.tool === 'laser') return 'crosshair';
     return this.pointerCursor;
   }
 
@@ -248,17 +305,57 @@ export class Editor {
   /** Everything to draw a handle at. */
   handles(): { id: string; at: Point }[] {
     const gesture = this.gesture;
-    if (this.editing || this.path || (gesture && gesture.kind !== 'point')) return [];
+    if (this.editing || this.path || this.connecting || (gesture && gesture.kind !== 'point')) return [];
     const arrow = this.pointed();
     if (arrow) return pointHandles(arrow, this.viewport.zoom);
     const box = this.frame();
-    return box && !gesture ? handlesOf(box, this.viewport.zoom) : [];
+    if (!box || gesture) return [];
+    const dots = this.nearSelected ? this.connectors().map((at) => ({ id: 'connect', at })) : [];
+    return [...handlesOf(box, this.viewport.zoom), ...dots];
+  }
+
+  /** The one selected shape that arrows can be drawn out of. */
+  private source(): Element | undefined {
+    const [first, second] = this.selectedElements();
+    return this.tool === 'select' && first && !second && !first.locked && isBindable(first)
+      ? first
+      : undefined;
+  }
+
+  private connectors(): Point[] {
+    const shape = this.source();
+    if (!shape) return [];
+    const out = DOT_OFFSET / this.viewport.zoom;
+    const a = shape.width / 2 + out;
+    const b = shape.height / 2 + out;
+    return (
+      [
+        [0, -b],
+        [a, 0],
+        [0, b],
+        [-a, 0],
+      ] as const
+    ).map((offset) => fromLocal(shape, offset));
+  }
+
+  private isNearSource(point: Point): boolean {
+    const shape = this.source();
+    if (!shape) return false;
+    const box = boundsOf(shape);
+    const reach = DOT_NEAR / this.viewport.zoom;
+    return (
+      point[0] >= box.x - reach &&
+      point[0] <= box.x + box.width + reach &&
+      point[1] >= box.y - reach &&
+      point[1] <= box.y + box.height + reach
+    );
   }
 
   /** The text field to show over the canvas, while text is being typed. */
   textEdit(): TextBox | null {
     const editing = this.editing;
     const text = editing && this.engine.get(editing.id);
+    if (editing && text?.type === 'frame') return nameBox(text, this.viewport);
     if (!editing || text?.type !== 'text') return null;
     return textBox(text, this.engine.containerOf(text), this.viewport, editing.replace);
   }
@@ -275,12 +372,21 @@ export class Editor {
 
   setTool(tool: Tool): void {
     this.finish();
+    if (tool === 'image') {
+      this.pickImage?.();
+      return;
+    }
     this.tool = tool;
     this.hover = null;
     this.binding = [];
     this.pointerCursor = 'default';
     if (tool !== 'select') this.engine.select([]);
     this.emit(false);
+  }
+
+  /** The app alone can open a file picker, so it says how. */
+  onPickImage(pick: (() => void) | null): void {
+    this.pickImage = pick;
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -293,6 +399,7 @@ export class Editor {
   }
 
   keep(tool: Tool): void {
+    if (tool === 'image') return;
     this.setTool(tool);
     this.keepTool = true;
     this.emit(false);
@@ -383,6 +490,7 @@ export class Editor {
   }
 
   private run(action: Action): void {
+    this.finishConnect();
     this.finishText();
     this.finishStyle();
     this.attempt(() => this.engine.dispatch(action));
@@ -414,6 +522,256 @@ export class Editor {
         .filter((element) => !element.locked)
         .map((element) => element.id),
     );
+  }
+
+  group(): void {
+    if (this.readState().canGroup) {
+      this.run({ type: 'group', ids: this.engine.selection, groupId: this.env.id() });
+    }
+  }
+
+  ungroup(): void {
+    this.run({ type: 'ungroup', ids: this.engine.selection });
+  }
+
+  addLabel(): void {
+    this.writeOnSelection();
+  }
+
+  /** Returns false for anything but a web or mail address. An empty one removes the link. */
+  setLink(url: string): boolean {
+    const link = url.trim() || null;
+    if (link && !linkSchema.safeParse(link).success) return false;
+    this.run({ type: 'setLink', ids: this.engine.selection, link });
+    return true;
+  }
+
+  // Clipboard.
+
+  /** The selection for the clipboard, also remembered in case the browser will not give it back. */
+  copy(): Clipboard | null {
+    this.finish();
+    const copied = copyOf(this.engine, this.engine.selection);
+    if (copied) this.clipboard = copied;
+    this.emit(false);
+    return copied;
+  }
+
+  cut(): Clipboard | null {
+    const copied = this.copy();
+    if (copied) this.deleteSelection();
+    return copied;
+  }
+
+  get copied(): Clipboard | null {
+    return this.clipboard;
+  }
+
+  /**
+   * Adds elements from a clipboard around the pointer. `files` maps the picture ids they carry to
+   * ids already given to this board.
+   */
+  paste(elements: readonly Element[], files: ReadonlyMap<string, string> = new Map()): void {
+    this.finish();
+    if (!elements.length) return;
+    const box = commonBounds(elements);
+    const [x, y] = this.pasteAt();
+    const offset: Point = [x - (box.x + box.width / 2), y - (box.y + box.height / 2)];
+    const renamed = elements.map((element) =>
+      element.type === 'image'
+        ? { ...element, fileId: files.get(element.fileId) ?? element.fileId }
+        : element,
+    );
+    this.setTool('select');
+    this.run({ type: 'pasteElements', elements: renamed, offset });
+  }
+
+  /** Words from another program become a text element at the pointer. */
+  pasteText(words: string): void {
+    const text = words.replace(/\r\n?/g, '\n').slice(0, LIMITS.text).trimEnd();
+    if (!text.trim()) return;
+    this.finish();
+    const [x, y] = this.pasteAt();
+    const element = this.newText(x, y, { text, originalText: text });
+    this.setTool('select');
+    this.attempt(() => {
+      this.engine.dispatch({ type: 'addElements', elements: [element] });
+      this.engine.select([element.id]);
+    });
+    this.emit(true);
+  }
+
+  /** Where the pointer last was, or the middle of the view. */
+  private pasteAt(): Point {
+    const [x, y] = this.pointer ?? [this.width / 2, this.height / 2];
+    return this.scenePoint({ x, y });
+  }
+
+  // Pictures.
+
+  /** Places a checked picture, no larger than most of the view, centred on a screen point. */
+  insertImage(file: FileData, at?: Point): void {
+    this.finish();
+    const { zoom } = this.viewport;
+    const room = [(this.width * 0.6) / zoom, (this.height * 0.6) / zoom] as const;
+    const scale = Math.min(1, room[0] / file.width || 1, room[1] / file.height || 1);
+    const width = file.width * scale;
+    const height = file.height * scale;
+    const [x, y] = this.scenePoint({ x: at?.[0] ?? this.width / 2, y: at?.[1] ?? this.height / 2 });
+    this.tool = 'select';
+    this.attempt(() => {
+      this.engine.addFile(file);
+      const element = createElement(
+        {
+          type: 'image',
+          x: clamp(x - width / 2),
+          y: clamp(y - height / 2),
+          width,
+          height,
+          fileId: file.id,
+        },
+        this.env,
+      );
+      this.engine.dispatch({ type: 'addElements', elements: [element] });
+      this.engine.select([element.id]);
+    });
+    this.emit(true);
+  }
+
+  // Context menu.
+
+  /** Right-clicking something selects it, so that the menu acts on it. */
+  openContext(input: PointerInput): void {
+    this.cancel();
+    this.finish();
+    this.pointer = [input.x, input.y];
+    if (this.tool !== 'select') this.setTool('select');
+    const point = this.scenePoint(input);
+    const hit = this.engine.hitTest(point, this.viewport.zoom, true) ?? this.engine.shapeAt(point);
+    if (!hit) this.engine.select([]);
+    else if (!this.engine.selection.includes(hit.id)) this.engine.select(this.engine.withGroups([hit.id]));
+    this.emit(false);
+  }
+
+  copyStyle(): void {
+    const [first] = this.selectedElements();
+    if (!first) return;
+    const { strokeColor, backgroundColor, fillStyle, strokeWidth, strokeStyle, roughness, opacity } = first;
+    const text = first.type === 'text' ? first : this.engine.labelOf(first.id);
+    const corners = first.roundness ? 'round' : 'sharp';
+    this.copiedStyle = {
+      strokeColor,
+      backgroundColor,
+      fillStyle,
+      strokeWidth,
+      strokeStyle,
+      roughness,
+      opacity,
+      ...(first.type === 'arrow'
+        ? {
+            curve: first.elbowed ? 'elbow' : corners,
+            startArrowhead: first.startArrowhead,
+            endArrowhead: first.endArrowhead,
+          }
+        : first.type === 'rectangle' || first.type === 'diamond' || first.type === 'line'
+          ? { edges: corners }
+          : {}),
+      ...(text ? { fontSize: text.fontSize, fontFamily: text.fontFamily, textAlign: text.textAlign } : {}),
+    };
+  }
+
+  pasteStyle(): void {
+    if (this.copiedStyle && this.engine.selection.length) this.setStyle(this.copiedStyle);
+  }
+
+  // Quick connect.
+
+  /** Adds the chosen component where the arrow was dropped, joined to it, as part of the same step. */
+  chooseComponent({ kind, name }: Component): void {
+    const connecting = this.connecting;
+    const arrow = connecting && this.engine.get(connecting.arrow);
+    if (!connecting || arrow?.type !== 'arrow') return this.finishConnect();
+    const { width, height } = COMPONENT;
+    const [x, y] = connecting.at;
+    const shape = createElement(
+      {
+        ...this.styles.rectangle,
+        type: 'rectangle',
+        x: clamp(x - width / 2),
+        y: clamp(y - height / 2),
+        width,
+        height,
+        customData: { sd: { kind } },
+      },
+      this.env,
+    );
+    const label = this.newText(x, y, {
+      originalText: name,
+      text: name,
+      textAlign: 'center',
+      verticalAlign: 'middle',
+      containerId: shape.id,
+    });
+    this.attempt(() => {
+      this.engine.dispatch({ type: 'addElements', elements: [shape, label] });
+      this.engine.dispatch({
+        type: 'editPath',
+        id: arrow.id,
+        points: [worldPoints(arrow)[0]!, [x, y]],
+        endBinding: { elementId: shape.id, focus: 0, gap: BIND_GAP },
+      });
+      // Selected, so that the next arrow can be drawn straight out of it.
+      this.engine.select([shape.id]);
+    });
+    this.finishConnect();
+  }
+
+  /** Keeps the arrow as it was dropped. */
+  finishConnect(): void {
+    if (!this.connecting) return;
+    this.connecting = null;
+    this.engine.commit();
+    this.emit(true);
+  }
+
+  private connectTo(gesture: Extract<Gesture, { kind: 'connect' }>, point: Point) {
+    const { shape } = gesture;
+    const found = this.engine.bindingTarget(point, this.viewport.zoom)?.shape;
+    const target = found && found.id !== shape.id ? found : undefined;
+    const start = outlineExit(shape, centre(shape), target ? centre(target) : point, BIND_GAP);
+    return { start, target };
+  }
+
+  // The laser.
+
+  /** The laser strokes still visible, each point with how faded it is, from 0 (new) to 1. */
+  laserTrail(): { at: Point; age: number; starts: boolean }[] {
+    const now = this.env.now();
+    this.laser = this.laser.filter((point) => now - point.time < LASER_LASTS);
+    return this.laser.map(({ at, time, starts }) => ({ at, age: (now - time) / LASER_LASTS, starts }));
+  }
+
+  private shine(point: Point, starts: boolean): void {
+    if (this.laser.length >= 2000) this.laser.shift();
+    this.laser.push({ at: point, time: this.env.now(), starts });
+  }
+
+  // The eraser.
+
+  /** Marks everything the eraser passed over between two points. */
+  private erase(from: Point, to: Point): void {
+    const step = 4 / this.viewport.zoom;
+    const steps = Math.min(500, Math.max(1, Math.ceil(distance(from, to) / step)));
+    const marked = new Set(this.erasing);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const at: Point = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+      const hit = this.engine.hitTest(at, this.viewport.zoom);
+      if (hit && !marked.has(hit.id)) {
+        for (const id of this.engine.withGroups([hit.id])) marked.add(id);
+      }
+    }
+    this.erasing = marked;
   }
 
   toggleLock(): void {
@@ -458,9 +816,10 @@ export class Editor {
     const text = defined({ fontSize, fontFamily, textAlign });
     const heads = defined({ startArrowhead, endArrowhead });
     const selected = this.selectedElements();
+    if (curve) this.arrowKind = curve;
     const styleFor = (type: string): Partial<ElementStyle> => {
-      const corners =
-        type === 'arrow' ? curve : type === 'ellipse' || type === 'freedraw' ? undefined : edges;
+      // An arrow's kind is more than its corners, and is set on its own.
+      const corners = type === 'arrow' || type === 'ellipse' || type === 'freedraw' ? undefined : edges;
       if (!corners) return rest;
       const kind = type === 'rectangle' ? 'adaptive' : 'proportional';
       return { ...rest, roundness: corners === 'sharp' ? null : { type: kind } };
@@ -496,6 +855,7 @@ export class Editor {
       if (Object.keys(heads).length) {
         this.attempt(() => this.engine.dispatch({ type: 'setArrowheads', ids, heads }));
       }
+      if (curve) this.attempt(() => this.engine.dispatch({ type: 'setArrowKind', ids, kind: curve }));
       if (!preview) this.finishStyle();
     }
     this.emit(false);
@@ -511,6 +871,8 @@ export class Editor {
   // Pointer.
 
   pointerDown(input: PointerInput): void {
+    this.pointer = [input.x, input.y];
+    this.finishConnect();
     this.finishText();
     this.finishStyle();
     if (this.gesture) this.cancel();
@@ -534,6 +896,14 @@ export class Editor {
       }
     } else if (this.tool === 'text') {
       this.gesture = { kind: 'text', origin: this.gridPoint(point), from: screen, dragged: false };
+    } else if (this.tool === 'eraser') {
+      this.gesture = { kind: 'erase', last: point };
+      this.erase(point, point);
+      this.emit(true);
+      return;
+    } else if (this.tool === 'laser') {
+      this.gesture = { kind: 'laser' };
+      this.shine(point, true);
     } else if (isDrawTool(this.tool)) {
       const statics = this.statics(new Set());
       const origin = this.snapPoint(point, statics);
@@ -544,6 +914,12 @@ export class Editor {
 
   private pressSelect(input: PointerInput, point: Point): void {
     const { zoom } = this.viewport;
+    const source = this.source();
+    const dot = source && this.connectors().some((at) => distance(at, point) <= 8 / zoom);
+    if (source && dot && this.isNearSource(point)) {
+      this.gesture = { kind: 'connect', shape: source, from: [input.x, input.y], started: false };
+      return;
+    }
     const arrow = this.pointed();
     const grabbed = arrow && hitPointHandle(pointHandles(arrow, zoom), point, zoom);
     if (arrow && grabbed) {
@@ -560,11 +936,12 @@ export class Editor {
     const hit = this.engine.hitTest(point, zoom);
     if (hit) {
       const chosen = selection.includes(hit.id);
+      const together = this.engine.withGroups([hit.id]);
       if (input.shift && chosen) {
-        this.engine.select(selection.filter((id) => id !== hit.id));
+        this.engine.select(selection.filter((id) => !together.includes(id)));
         return;
       }
-      if (!chosen) this.engine.select(input.shift ? [...selection, hit.id] : [hit.id]);
+      if (!chosen) this.engine.select(input.shift ? [...selection, ...together] : together);
       this.startMove(input, point, null);
     } else if (frame && !input.shift && this.insideFrame(frame, point)) {
       this.startMove(input, point, []);
@@ -624,6 +1001,7 @@ export class Editor {
   pointerMove(input: PointerInput): void {
     const gesture = this.gesture;
     const point = this.scenePoint(input);
+    this.pointer = [input.x, input.y];
     if (!gesture) {
       if (this.path) this.previewPath(input, point);
       else this.pointAt(point, input.mod);
@@ -639,7 +1017,7 @@ export class Editor {
         const box = boxBetween(gesture.origin, point);
         this.marquee = box;
         const inside = this.engine.inBox(box, input.alt ? 'touch' : 'contain').map((element) => element.id);
-        this.engine.select([...gesture.base, ...inside]);
+        this.engine.select([...gesture.base, ...this.engine.withGroups(inside)]);
         break;
       }
       case 'move':
@@ -658,10 +1036,25 @@ export class Editor {
         gesture.dragged ||= distance(gesture.from, [input.x, input.y]) > DRAG;
         if (!gesture.dragged) return;
         const end = input.shift ? snapAngle(gesture.origin, point) : this.gridPoint(point);
-        this.draft = this.redraft(gesture.type, fromPoints([gesture.origin, end]));
-        if (gesture.type === 'arrow') this.showBinding([gesture.origin, end], input.mod);
+        this.draftPath(gesture.type, [gesture.origin, end], input.mod);
         break;
       }
+      case 'connect': {
+        gesture.started ||= distance(gesture.from, [input.x, input.y]) > DRAG;
+        if (!gesture.started) return;
+        const { start, target } = this.connectTo(gesture, point);
+        this.draftPath('arrow', [start, this.gridPoint(point)], input.mod);
+        this.binding = target && !input.mod ? [gesture.shape, target] : [gesture.shape];
+        break;
+      }
+      case 'erase':
+        this.erase(gesture.last, point);
+        gesture.last = point;
+        this.emit(true);
+        return;
+      case 'laser':
+        this.shine(point, false);
+        break;
       case 'text': {
         gesture.dragged ||= distance(gesture.from, [input.x, input.y]) > DRAG;
         if (!gesture.dragged) return;
@@ -692,7 +1085,17 @@ export class Editor {
     this.gesture = null;
     this.guides = [];
     this.marquee = null;
+    this.pointer = [input.x, input.y];
     switch (gesture.kind) {
+      case 'connect':
+        if (gesture.started) this.dropConnector(gesture, input);
+        break;
+      case 'erase': {
+        const ids = [...this.erasing];
+        this.erasing = new Set();
+        if (ids.length) this.run({ type: 'deleteElements', ids });
+        break;
+      }
       case 'move':
         if (gesture.started) this.engine.commit();
         else if (gesture.click) this.engine.select(gesture.click);
@@ -727,7 +1130,31 @@ export class Editor {
         break;
     }
     this.binding = [];
+    this.nearSelected = this.isNearSource(this.scenePoint(input));
     this.emit(true);
+  }
+
+  private dropConnector(gesture: Extract<Gesture, { kind: 'connect' }>, input: PointerInput): void {
+    this.draft = null;
+    this.drawn = null;
+    const point = this.gridPoint(this.scenePoint(input));
+    const { shape } = gesture;
+    const { start, target: found } = this.connectTo(gesture, point);
+    const target = input.mod ? undefined : found;
+    const join = (to: Element) => ({ elementId: to.id, focus: 0, gap: BIND_GAP });
+    const arrow = this.newElement('arrow', {
+      ...fromPoints([start, point]),
+      startBinding: join(shape),
+      endBinding: target ? join(target) : null,
+    });
+    this.engine.begin('connect');
+    this.attempt(() => {
+      this.engine.dispatch({ type: 'addElements', elements: [arrow] });
+      this.engine.select([arrow.id]);
+    });
+    // Over empty canvas, what the arrow leads to is asked for. The step stays open until then.
+    if (!target && !input.mod && this.engine.get(arrow.id)) this.connecting = { arrow: arrow.id, at: point };
+    else this.engine.commit();
   }
 
   /** Abandons the gesture in progress, leaving the board as it was before it. */
@@ -737,6 +1164,8 @@ export class Editor {
     this.gesture = null;
     this.path = null;
     this.draft = null;
+    this.drawn = null;
+    this.erasing = new Set();
     this.marquee = null;
     this.guides = [];
     if (gesture?.kind === 'resize' || gesture?.kind === 'rotate') this.engine.rollback();
@@ -777,6 +1206,12 @@ export class Editor {
       return true;
     }
     if (this.gesture) return false;
+    if (mod && alt) {
+      if (code !== 'KeyC' && code !== 'KeyV') return false;
+      if (code === 'KeyC') this.copyStyle();
+      else this.pasteStyle();
+      return true;
+    }
     if (key === 'enter' && this.path) {
       this.finishPath();
       return true;
@@ -789,6 +1224,7 @@ export class Editor {
         KeyY: () => this.redo(),
         KeyA: () => this.selectAll(),
         KeyD: () => this.duplicate(),
+        KeyG: () => (shift ? this.ungroup() : this.group()),
         BracketRight: () => this.reorder(shift ? 'front' : 'forward'),
         BracketLeft: () => this.reorder(shift ? 'back' : 'backward'),
         KeyL: shift ? () => this.toggleLock() : undefined,
@@ -840,6 +1276,7 @@ export class Editor {
     const shape = element.type === 'rectangle' || element.type === 'diamond' || element.type === 'ellipse';
     if (shape || (!typed && element.type === 'arrow')) this.editLabel(element, typed);
     else if (!typed && element.type === 'text') this.editExisting(element.id);
+    else if (!typed && element.type === 'frame') this.editName(element.id);
     else return false;
     return true;
   }
@@ -853,6 +1290,7 @@ export class Editor {
     const hit = this.engine.hitTest(point, this.viewport.zoom);
     if (hit?.type === 'arrow') this.doubleClickArrow(hit, point);
     else if (hit?.type === 'text') this.editExisting(hit.id);
+    else if (hit?.type === 'frame' && this.engine.onName(hit, point)) this.editName(hit.id);
     else if (hit) {
       if (isBindable(hit)) this.editLabel(hit);
     } else if (!this.engine.hitTest(point, this.viewport.zoom, true)) {
@@ -867,7 +1305,9 @@ export class Editor {
     const points = worldPoints(arrow);
     const { segment, fraction } = locate(points, isCurved(arrow), point);
     const label = this.engine.labelOf(arrow.id);
-    if (isLoop(arrow) || (label && insideShape(label, point)) || (fraction >= 1 / 3 && fraction <= 2 / 3)) {
+    const middle = fraction >= 1 / 3 && fraction <= 2 / 3;
+    // A route at right angles takes no new points; its segments are dragged instead.
+    if (isLoop(arrow) || arrow.elbowed || (label && insideShape(label, point)) || middle) {
       this.editLabel(arrow);
       return;
     }
@@ -926,6 +1366,12 @@ export class Editor {
     this.openEditor(id, false, true, () => this.engine.select([id]));
   }
 
+  private editName(id: string): void {
+    this.finish();
+    if (this.engine.get(id)?.locked) return;
+    this.openEditor(id, false, true, () => this.engine.select([id]));
+  }
+
   private editLabel(container: Element, typed = ''): void {
     if (container.locked) return;
     this.finish();
@@ -970,7 +1416,14 @@ export class Editor {
     const editing = this.editing;
     if (!editing) return;
     const text = value.slice(0, LIMITS.text);
-    this.attempt(() => this.engine.dispatch({ type: 'editText', id: editing.id, text }));
+    const named = this.engine.get(editing.id)?.type === 'frame';
+    this.attempt(() =>
+      this.engine.dispatch(
+        named
+          ? { type: 'renameFrame', id: editing.id, name: text.replace(/\n/g, ' ').slice(0, 200) }
+          : { type: 'editText', id: editing.id, text },
+      ),
+    );
     this.emit(true);
   }
 
@@ -980,6 +1433,13 @@ export class Editor {
     if (!editing) return;
     this.editing = null;
     const element = this.engine.get(editing.id);
+    // A frame keeps its name rather than losing it.
+    if (element?.type === 'frame') {
+      if (element.name.trim()) this.engine.commit();
+      else this.engine.rollback();
+      this.emit(true);
+      return;
+    }
     const blank = element?.type !== 'text' || !element.originalText.trim();
     if (blank && editing.created) this.engine.rollback();
     else {
@@ -1010,10 +1470,17 @@ export class Editor {
     const { arrow, handle } = gesture;
     let points = worldPoints(arrow);
     let index = handle.index;
+    if (handle.id === 'segment') {
+      const path = slideSegment(points, index, this.gridPoint(point));
+      this.attempt(() =>
+        this.engine.dispatch({ type: 'editPath', id: arrow.id, points: path, adjusted: true }),
+      );
+      return;
+    }
     if (handle.id === 'mid') points.splice(++index, 0, point);
     const end = index === 0 || index === points.length - 1;
-    // Taking an end off a loop leaves a plain arrow.
-    if (end && isLoop(arrow)) {
+    // Taking an end off a loop leaves a plain arrow; moving an elbow's end routes it afresh.
+    if (end && (isLoop(arrow) || arrow.elbowed)) {
       points = [points[0]!, points.at(-1)!];
       index = index ? 1 : 0;
     }
@@ -1031,8 +1498,9 @@ export class Editor {
       else startBinding = found.binding;
       if (found.shape) this.binding = [found.shape];
     }
+    const afresh = arrow.elbowed ? { adjusted: false } : {};
     this.attempt(() =>
-      this.engine.dispatch({ type: 'editPath', id: arrow.id, points, startBinding, endBinding }),
+      this.engine.dispatch({ type: 'editPath', id: arrow.id, points, startBinding, endBinding, ...afresh }),
     );
   }
 
@@ -1040,7 +1508,8 @@ export class Editor {
   private dropPoint({ arrow, handle }: Extract<Gesture, { kind: 'point' }>): void {
     const current = this.engine.get(arrow.id);
     const index = handle.index + (handle.id === 'mid' ? 1 : 0);
-    if (current?.type === 'arrow' && !isLoop(current) && index && index < current.points.length - 1) {
+    const plain = current?.type === 'arrow' && !isLoop(current) && !current.elbowed;
+    if (plain && index && index < current.points.length - 1) {
       const points = worldPoints(current);
       const near = CLOSE_PATH / this.viewport.zoom;
       if ([points[index - 1]!, points[index + 1]!].some((other) => distance(points[index]!, other) <= near)) {
@@ -1055,8 +1524,26 @@ export class Editor {
     this.binding = unbound ? [] : bindPath(this.engine, points, this.viewport.zoom).shapes;
   }
 
+  /** Shows a line or arrow as it is being drawn; an elbow arrow already takes its route. */
+  private draftPath(type: 'line' | 'arrow', points: readonly Point[], unbound: boolean, extra = {}): void {
+    if (type === 'arrow') this.showBinding(points, unbound);
+    let shown = points;
+    this.drawn = null;
+    if (type === 'arrow' && this.arrowKind === 'elbow') {
+      const { startBinding, endBinding } = bindPath(this.engine, points, this.viewport.zoom);
+      const side = (binding: typeof startBinding, at: Point) => {
+        const shape = !unbound && binding ? this.engine.get(binding.elementId) : undefined;
+        return shape ? { shape, gap: BIND_GAP } : { at };
+      };
+      this.drawn = points;
+      shown = elbowRoute(side(startBinding, points[0]!), side(endBinding, points.at(-1)!));
+    }
+    this.draft = this.redraft(type, { ...fromPoints(shown), ...extra });
+  }
+
   private escape(): void {
-    if (this.path) this.finishPath();
+    if (this.connecting) this.finishConnect();
+    else if (this.path) this.finishPath();
     else if (this.gesture) this.cancel();
     else {
       this.engine.select([]);
@@ -1151,7 +1638,12 @@ export class Editor {
     const box = input.alt
       ? { x: ox - Math.abs(w), y: oy - Math.abs(h), width: Math.abs(w) * 2, height: Math.abs(h) * 2 }
       : { x: Math.min(ox, ox + w), y: Math.min(oy, oy + h), width: Math.abs(w), height: Math.abs(h) };
-    this.draft = this.redraft(gesture.type, box);
+    const name = gesture.type === 'frame' ? { name: `Frame ${this.frameCount() + 1}` } : {};
+    this.draft = this.redraft(gesture.type, { ...box, ...name });
+  }
+
+  private frameCount(): number {
+    return this.engine.elements().filter((element) => element.type === 'frame').length;
   }
 
   private addCorner(input: PointerInput, point: Point): void {
@@ -1180,8 +1672,7 @@ export class Editor {
     const path = this.path!;
     const cursor = input.shift ? snapAngle(path.at(-1)!, point) : this.gridPoint(point);
     const type = this.tool === 'arrow' ? 'arrow' : 'line';
-    this.draft = this.redraft(type, fromPoints([...path, cursor]));
-    if (type === 'arrow') this.showBinding([...path, cursor], input.mod || this.freeStart);
+    this.draftPath(type, [...path, cursor], input.mod || this.freeStart);
     this.emit(true);
   }
 
@@ -1192,16 +1683,16 @@ export class Editor {
     this.gesture = null;
     this.binding = [];
     const type = this.tool === 'arrow' ? 'arrow' : 'line';
-    this.draft =
-      path.length > 1
-        ? this.redraft(type, { ...fromPoints(path), ...(type === 'line' ? { polygon } : {}) })
-        : null;
+    if (path.length > 1) this.draftPath(type, path, this.freeStart, type === 'line' ? { polygon } : {});
+    else this.draft = null;
+    this.binding = [];
     this.place(this.freeStart, free);
     this.emit(true);
   }
 
   /** Ends whatever is half done before something else happens. */
   private finish(): void {
+    this.finishConnect();
     this.finishText();
     this.finishStyle();
     if (this.path) this.finishPath();
@@ -1209,9 +1700,16 @@ export class Editor {
   }
 
   private newElement(type: DrawTool, geometry: object): Element {
-    const heads = type === 'arrow' ? this.heads : {};
+    const arrow =
+      type === 'arrow'
+        ? {
+            ...this.heads,
+            elbowed: this.arrowKind === 'elbow',
+            roundness: this.arrowKind === 'round' ? { type: 'proportional' as const } : null,
+          }
+        : {};
     return createElement(
-      { ...this.styles[type], ...heads, type, x: 0, y: 0, ...geometry },
+      { ...this.styles[type], ...arrow, type, x: 0, y: 0, ...geometry },
       this.env,
     ) as Element;
   }
@@ -1224,14 +1722,16 @@ export class Editor {
   /** Puts the finished draft on the board. A click that drew nothing is ignored. */
   private place(freeStart = false, freeEnd = false): void {
     let draft = this.draft;
+    const drawn = this.drawn;
     this.draft = null;
+    this.drawn = null;
     if (!draft) return;
     const smallest = isLinear(draft) && draft.type !== 'arrow' ? 0 : DRAG / this.viewport.zoom;
     // A tap with the pencil is a dot; with any other tool it drew nothing.
     if (draft.type !== 'freedraw' && draft.width <= smallest && draft.height <= smallest) return;
     if (draft.type === 'arrow') {
       const { zoom } = this.viewport;
-      const { startBinding, endBinding } = bindPath(this.engine, worldPoints(draft), zoom);
+      const { startBinding, endBinding } = bindPath(this.engine, drawn ?? worldPoints(draft), zoom);
       draft = {
         ...draft,
         startBinding: freeStart ? null : startBinding,
@@ -1259,6 +1759,19 @@ export class Editor {
       return;
     }
     if (this.tool === 'select') {
+      const near = this.isNearSource(point);
+      if (near !== this.nearSelected) {
+        this.nearSelected = near;
+        this.emit(false);
+      }
+      if (near && this.connectors().some((at) => distance(at, point) <= 8 / this.viewport.zoom)) {
+        if (this.pointerCursor !== 'crosshair') {
+          this.pointerCursor = 'crosshair';
+          this.hover = null;
+          this.emit(false);
+        }
+        return;
+      }
       const arrow = this.pointed();
       if (arrow && hitPointHandle(pointHandles(arrow, this.viewport.zoom), point, this.viewport.zoom)) {
         if (this.hover === null && this.pointerCursor === 'pointer') return;
@@ -1324,6 +1837,8 @@ export class Editor {
         ? [{ ...this.styles[this.tool], type: this.tool }]
         : [];
     if (!styles.length) return null;
+    // Frames and pictures have no line or fill of their own to change.
+    const drawn = styles.filter((s) => s.type !== 'frame' && s.type !== 'image');
     const texts: Required<TextStyle>[] = selected.length
       ? selected.flatMap((element) =>
           element.type === 'text' ? element : (this.engine.labelOf(element.id) ?? []),
@@ -1342,6 +1857,10 @@ export class Editor {
     const agree = <T>(key: string, list: readonly T[], read: (item: T) => unknown) => {
       if (list.length && list.every((item) => read(item) === read(list[0]!))) style[key] = read(list[0]!);
     };
+    if (selected.length) {
+      const kinds = selected.filter((element) => element.type === 'arrow');
+      agree('curve', kinds, (a) => (a.elbowed ? 'elbow' : a.roundness ? 'round' : 'sharp'));
+    } else if (this.tool === 'arrow') style.curve = this.arrowKind;
     for (const key of [
       'strokeColor',
       'backgroundColor',
@@ -1351,22 +1870,18 @@ export class Editor {
       'roughness',
       'opacity',
     ] as const) {
-      agree(key, styles, (item) => item[key]);
+      agree(key, key === 'opacity' || !drawn.length ? styles : drawn, (item) => item[key]);
     }
     const corners = (item: ElementStyle) => (item.roundness ? 'round' : 'sharp');
     const cornered = styles.filter((s) => ['rectangle', 'diamond', 'line'].includes(s.type));
     agree('edges', cornered, corners);
-    agree(
-      'curve',
-      styles.filter((s) => s.type === 'arrow'),
-      corners,
-    );
     for (const key of ['fontSize', 'fontFamily', 'textAlign'] as const) agree(key, texts, (t) => t[key]);
     for (const key of ['startArrowhead', 'endArrowhead'] as const) agree(key, arrows, (a) => a[key]);
 
     return {
       style: style as StylePatch,
-      outline: styles.some((s) => s.type !== 'text'),
+      colour: drawn.length > 0,
+      outline: drawn.some((s) => s.type !== 'text'),
       fill: styles.some((s) => ['rectangle', 'diamond', 'ellipse', 'line'].includes(s.type)),
       edges: cornered.length > 0,
       text: texts.length > 0,
@@ -1393,6 +1908,32 @@ export class Editor {
       offscreen: elements.length > 0 && !elements.some((element) => boxesOverlap(view, boundsOf(element))),
       drawing: this.draft !== null,
       panel: this.readPanel(),
+      ...this.readSelection(),
+    };
+  }
+
+  private readSelection() {
+    const selected = this.selectedElements();
+    const [first, second] = selected;
+    const one = first && !second ? first : undefined;
+    const groups = new Set(selected.map((element) => element.groupIds.at(-1)));
+    const oneGroup = groups.size === 1 && !groups.has(undefined);
+    const dropped = this.connecting && toScreen(this.viewport, this.connecting.at);
+    let link: UiState['link'] = null;
+    if (one?.link && !this.gesture) {
+      const box = boundsOf(one);
+      const [x, y] = toScreen(this.viewport, [box.x, box.y + box.height]);
+      link = { url: one.link, x, y };
+    }
+    return {
+      connect: dropped ? { x: dropped[0], y: dropped[1] } : null,
+      canGroup: selected.length > 1 && !oneGroup,
+      canUngroup: selected.some((element) => element.groupIds.length > 0),
+      canLabel: Boolean(
+        one && !one.locked && ['rectangle', 'diamond', 'ellipse', 'arrow'].includes(one.type),
+      ),
+      linkable: Boolean(one && !one.locked),
+      link,
     };
   }
 

@@ -36,7 +36,11 @@
     "keep": "Keep tool",
     "title": "{{name}} ({{keys}})",
     "arrow": "Arrow",
-    "text": "Text"
+    "text": "Text",
+    "image": "Image",
+    "eraser": "Eraser",
+    "frame": "Frame",
+    "laser": "Laser pointer"
   },
   "style": {
     "label": "Style",
@@ -121,7 +125,8 @@
     "arrowKind": "Arrow type",
     "kind": {
       "sharp": "Straight",
-      "round": "Curved"
+      "round": "Curved",
+      "elbow": "Elbow"
     },
     "startHead": "Start of arrow",
     "endHead": "End of arrow",
@@ -172,5 +177,45 @@
     "unsaved": "Boards are not saved yet",
     "grid": "Grid",
     "snap": "Snap"
+  },
+  "menu": {
+    "label": "Actions",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "group": "Group",
+    "ungroup": "Ungroup",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "front": "To front",
+    "forward": "Forward",
+    "backward": "Backward",
+    "back": "To back",
+    "addLabel": "Add label",
+    "link": "Link",
+    "copyStyle": "Copy style",
+    "pasteStyle": "Paste style",
+    "selectAll": "Select all"
+  },
+  "connect": {
+    "label": "Add a component",
+    "search": "Search components",
+    "none": "Nothing matches."
+  },
+  "link": {
+    "label": "Link",
+    "field": "Web or mail address",
+    "save": "Save",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "invalid": "Enter an address that starts with http://, https:// or mailto:."
+  },
+  "picture": {
+    "choose": "Choose a picture",
+    "size": "That picture is too large. The limit is 4 MB.",
+    "type": "Only PNG, JPEG, WebP and GIF pictures can be added.",
+    "dismiss": "Dismiss"
   }
 }

@@ -2,9 +2,9 @@
 
 A local-first whiteboard for practising system design interviews. Free and open source (MIT).
 
-**Status:** early development. You can draw rectangles, diamonds, ellipses, lines, pencil strokes, text
-and arrows. Shapes and arrows take labels, and arrows stay attached to the shapes they join. Boards are not
-saved yet. See [docs/PLAN.md](docs/PLAN.md).
+**Status:** early development. Milestone M2 is done: you can draw and join shapes with arrows that follow
+them, group and frame them, copy and paste, and add pictures and links. Boards are not saved yet. See
+[docs/PLAN.md](docs/PLAN.md).
 
 The app is published at https://adarxhhhh.github.io/Aakar/.
 
@@ -25,6 +25,15 @@ pnpm verify                    # types, lint, format, unit, licences, build, bun
 pnpm audit                     # known vulnerabilities
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M2b
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Draw a box. With the pointer near it, pull one of the dots to empty canvas and pick a component.
+3. Press `A`, choose **Elbow** in the panel and join two boxes. Drag a segment to adjust the route.
+4. Press `F` and drag a frame around some boxes. Drag the frame by its name: its contents follow.
+5. Select several things and press `Ctrl/Cmd G`. Right-click for the menu.
+6. Press `9`, or drop or paste a picture. Press `E` to erase and `K` to point.
 
 ## Demo: M2a
 

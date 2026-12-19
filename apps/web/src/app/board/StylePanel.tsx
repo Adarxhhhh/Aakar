@@ -147,18 +147,29 @@ function Opacity({ editor, value }: { editor: Editor; value: number | undefined 
   );
 }
 
-export function StylePanel({ editor, panel }: { editor: Editor; panel: PanelState }) {
+export function StylePanel({
+  editor,
+  panel,
+  links,
+}: {
+  editor: Editor;
+  panel: PanelState;
+  /** What can be done with the selection as a whole. */
+  links: { canGroup: boolean; canUngroup: boolean; onLink: (() => void) | null };
+}) {
   const { t } = useTranslation();
   const { style, selected } = panel;
 
   return (
     <aside className={styles.panel} aria-label={t('style.label')}>
-      <ColourField
-        name={t('style.stroke')}
-        value={style.strokeColor}
-        quick={STROKES}
-        onPick={(strokeColor) => editor.setStyle({ strokeColor })}
-      />
+      {panel.colour && (
+        <ColourField
+          name={t('style.stroke')}
+          value={style.strokeColor}
+          quick={STROKES}
+          onPick={(strokeColor) => editor.setStyle({ strokeColor })}
+        />
+      )}
       {panel.fill && (
         <>
           <ColourField
@@ -214,7 +225,7 @@ export function StylePanel({ editor, panel }: { editor: Editor; panel: PanelStat
         <>
           <Choices
             name={t('style.arrowKind')}
-            options={['sharp', 'round'] as const}
+            options={['sharp', 'round', 'elbow'] as const}
             value={style.curve}
             label={(option) => t(`style.kind.${option}`)}
             onPick={(curve) => editor.setStyle({ curve })}
@@ -269,6 +280,9 @@ export function StylePanel({ editor, panel }: { editor: Editor; panel: PanelStat
               [t(panel.locked ? 'style.unlock' : 'style.lock'), () => editor.toggleLock()],
               [t('style.flipH'), () => editor.flip('horizontal')],
               [t('style.flipV'), () => editor.flip('vertical')],
+              ...(links.canGroup ? [[t('menu.group'), () => editor.group()] as const] : []),
+              ...(links.canUngroup ? [[t('menu.ungroup'), () => editor.ungroup()] as const] : []),
+              ...(links.onLink ? [[t('menu.link'), links.onLink] as const] : []),
             ]}
           />
         </>

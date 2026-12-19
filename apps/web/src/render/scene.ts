@@ -1,6 +1,7 @@
 /** The static canvas: grid, elements and whatever is being drawn. A pure function of its input. */
-import { boundsOf, boxesOverlap, GRID, type Element } from '../engine/index.ts';
+import { boundsOf, boxContains, boxesOverlap, GRID, type Element } from '../engine/index.ts';
 import type { BitmapCache } from './cache.ts';
+import { inTheDark, toDisplayed } from './darkMode.ts';
 import { paintShape, shapeOf } from './shapes.ts';
 import { toScreen, visibleBox, type Viewport } from './viewport.ts';
 
@@ -21,11 +22,20 @@ export interface Frame extends Surface {
   grid: boolean;
   /** The text being typed, which the editor on top of the canvas shows instead. */
   editing: string | null;
-  /** The page colour as stored colours go, for the patch behind an arrow's label. */
+  /** The page colour as shown, for the patch behind an arrow's label. */
   background: string;
+  dark?: boolean;
+  /** What the eraser has passed over. */
+  erasing?: ReadonlySet<string>;
+  /** A decoded picture, once it is ready. */
+  picture?: (fileId: string) => CanvasImageSource | undefined;
 }
 
-function paintGrid(ctx: CanvasRenderingContext2D, { viewport, width, height }: Surface): void {
+/** How strongly something about to be erased still shows. */
+const FADED = 0.25;
+
+function paintGrid(ctx: CanvasRenderingContext2D, frame: Frame): void {
+  const { viewport, width, height } = frame;
   // Coarser when zoomed out, so the lines never crowd into a solid wash.
   let step = GRID;
   while (step * viewport.zoom < 8) step *= 5;
@@ -41,7 +51,7 @@ function paintGrid(ctx: CanvasRenderingContext2D, { viewport, width, height }: S
     ctx.moveTo(0, Math.round(sy) + 0.5);
     ctx.lineTo(width, Math.round(sy) + 0.5);
   }
-  ctx.strokeStyle = '#e4e6e9';
+  ctx.strokeStyle = frame.dark ? toDisplayed('#e4e6e9') : '#e4e6e9';
   ctx.lineWidth = 1;
   ctx.stroke();
 }
@@ -69,8 +79,40 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
     ctx.setTransform(scale, 0, 0, scale, x * dpr, y * dpr);
     if (element.angle) ctx.rotate(element.angle);
     ctx.translate(-element.width / 2, -element.height / 2);
-    ctx.globalAlpha = element.opacity / 100;
+    const owner = element.type === 'text' ? element.containerId : null;
+    const doomed = frame.erasing?.has(element.id) || (owner && frame.erasing?.has(owner));
+    ctx.globalAlpha = (element.opacity / 100) * (doomed ? FADED : 1);
     paint();
+  };
+
+  const frames = new Map(
+    elements.flatMap((element) => (element.type === 'frame' ? [[element.id, element]] : [])),
+  );
+  /** Draws what `paint` draws, hiding the parts of a child that stick out of its frame. */
+  const within = (element: Element, paint: () => void) => {
+    const holder = element.frameId ? frames.get(element.frameId) : undefined;
+    if (!holder || boxContains(holder, boundsOf(element))) return paint();
+    const [x, y] = toScreen(viewport, [holder.x, holder.y]);
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.beginPath();
+    ctx.rect(x, y, holder.width * viewport.zoom, holder.height * viewport.zoom);
+    ctx.clip();
+    paint();
+    ctx.restore();
+  };
+
+  const look = frame.dark ? inTheDark : (element: Element) => element;
+  const shade = frame.dark ? toDisplayed : undefined;
+
+  const paintPicture = (element: Element & { type: 'image' }) => {
+    const source = frame.picture?.(element.fileId);
+    if (!source) return paintShape(ctx, element, { kind: 'plain' }, shade);
+    const [sx, sy] = element.scale;
+    // A negative scale is a mirrored picture.
+    ctx.translate(sx < 0 ? element.width : 0, sy < 0 ? element.height : 0);
+    ctx.scale(sx < 0 ? -1 : 1, sy < 0 ? -1 : 1);
+    ctx.drawImage(source, 0, 0, element.width, element.height);
   };
 
   // A label is drawn straight after what it is bound to, whatever its own place in the order.
@@ -84,10 +126,15 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
   const draw = (element: Element) => {
     if (element.id === frame.editing || !boxesOverlap(wide, boundsOf(element))) return;
     const tiny = Math.max(element.width, element.height) * viewport.zoom < TINY;
-    place(element, () => {
-      if (tiny && element.type !== 'text') paintShape(ctx, element, { kind: 'plain' });
-      else cache.draw(ctx, element, scale);
-    });
+    within(element, () =>
+      place(element, () => {
+        // Pictures are bitmaps already, and a frame's name may run past its box.
+        if (element.type === 'image') paintPicture(element);
+        else if (element.type === 'frame' || (tiny && element.type !== 'text')) {
+          paintShape(ctx, look(element), { kind: 'plain' }, shade);
+        } else cache.draw(ctx, look(element), scale);
+      }),
+    );
   };
 
   for (const element of elements) {
@@ -97,18 +144,20 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
     if (!label) continue;
     // On an arrow the label gets a patch of canvas, so the line never strikes through it.
     if (element.type === 'arrow' && label.type === 'text' && boxesOverlap(wide, boundsOf(label))) {
-      place(label, () => {
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = frame.background;
-        // Only as tall as the letters, so a parallel arrow beside it stays whole.
-        const lead = (label.fontSize * (label.lineHeight - 1)) / 2;
-        ctx.fillRect(-4, lead, label.width + 8, label.height - lead * 2);
-      });
+      within(label, () =>
+        place(label, () => {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = frame.background;
+          // Only as tall as the letters, so a parallel arrow beside it stays whole.
+          const lead = (label.fontSize * (label.lineHeight - 1)) / 2;
+          ctx.fillRect(-4, lead, label.width + 8, label.height - lead * 2);
+        }),
+      );
     }
     draw(label);
   }
   // The draft changes on every move, so caching it would be wasted work.
-  if (draft) place(draft, () => paintShape(ctx, draft, shapeOf(draft)));
+  if (draft) place(draft, () => paintShape(ctx, look(draft), shapeOf(look(draft)), shade));
 
   ctx.globalAlpha = 1;
   return cache.stale;

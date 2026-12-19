@@ -5,7 +5,7 @@ import type { Binding } from '../geometry/binding.ts';
 import { rotate } from '../geometry/math.ts';
 import type { Environment } from './random.ts';
 import type { Scene } from './scene.ts';
-import { pathGeometry } from './settle.ts';
+import { pathGeometry, worldPoints } from './settle.ts';
 import { isLinear, type Element, type ElementOf, type ElementStyle, type Point } from './types.ts';
 
 export type Action =
@@ -29,11 +29,18 @@ export type Action =
       points: readonly Point[];
       startBinding?: Binding | null;
       endBinding?: Binding | null;
+      /** For elbow arrows: these points were placed by hand and are to be kept. */
+      adjusted?: boolean;
     }
   | { type: 'editText'; id: string; text: string }
   | { type: 'setTextStyle'; ids: readonly string[]; style: TextStyle }
   | { type: 'setArrowheads'; ids: readonly string[]; heads: Arrowheads }
-  | { type: 'ungroup'; ids: readonly string[] };
+  | { type: 'ungroup'; ids: readonly string[] }
+  | { type: 'setArrowKind'; ids: readonly string[]; kind: ArrowKind }
+  | { type: 'setLink'; ids: readonly string[]; link: string | null }
+  | { type: 'renameFrame'; id: string; name: string }
+  /** Elements from a clipboard, already checked. They get new ids and keep their links to each other. */
+  | { type: 'pasteElements'; elements: readonly Element[]; offset: Point };
 
 /** `points` and `angle` override what resizing would otherwise work out, for example after a flip. */
 export type ElementBox = Box & {
@@ -45,6 +52,7 @@ export type ElementBox = Box & {
 };
 export type TextStyle = Partial<Pick<ElementOf<'text'>, 'fontSize' | 'fontFamily' | 'textAlign'>>;
 export type Arrowheads = Partial<Pick<ElementOf<'arrow'>, 'startArrowhead' | 'endArrowhead'>>;
+export type ArrowKind = 'sharp' | 'round' | 'elbow';
 export type Alignment = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
 
 /** What an action wants to change. Nothing is applied until all of it has been checked. */
@@ -67,6 +75,40 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
   const unlocked = (ids: readonly string[]) => live(ids).filter((element) => !element.locked);
   const update = (element: Element, patch: Record<string, unknown>) =>
     change.update.push({ id: element.id, patch });
+  const childrenOf = (frames: ReadonlySet<string>) =>
+    frames.size
+      ? scene.all().filter((element) => !element.isDeleted && frames.has(element.frameId ?? ''))
+      : [];
+  const framesAmong = (elements: Element[]) =>
+    new Set(elements.filter((element) => element.type === 'frame').map((element) => element.id));
+  /**
+   * The elements plus what their frames carry. An arrow held by something staying behind is left to
+   * follow by its binding.
+   */
+  const withChildren = (targets: Element[]): Element[] => {
+    const ids = new Set(targets.map((element) => element.id));
+    const inside = childrenOf(framesAmong(targets)).filter((element) => !ids.has(element.id));
+    for (const element of inside) ids.add(element.id);
+    return [
+      ...targets,
+      ...inside.filter(
+        (element) =>
+          element.type !== 'arrow' ||
+          [element.startBinding, element.endBinding].every((end) => !end || ids.has(end.elementId)),
+      ),
+    ];
+  };
+  /** Children go along with a frame that an alignment moved. */
+  const carryChildren = () => {
+    for (const { id, patch } of [...change.update]) {
+      const frame = scene.get(id);
+      if (frame?.type !== 'frame') continue;
+      const dx = typeof patch.x === 'number' ? patch.x - frame.x : 0;
+      const dy = typeof patch.y === 'number' ? patch.y - frame.y : 0;
+      if (!dx && !dy) continue;
+      for (const child of childrenOf(new Set([id]))) update(child, { x: child.x + dx, y: child.y + dy });
+    }
+  };
   /** The elements plus the labels bound to them. */
   const withLabels = (elements: Element[]): Element[] => [
     ...elements,
@@ -103,11 +145,18 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       change.add = action.elements.map((element, i) => ({ ...element, index: keys[i]! }));
       break;
     }
-    case 'deleteElements':
-      for (const element of unlocked(action.ids)) update(element, { isDeleted: true });
-      break;
-    case 'moveElements': {
+    case 'deleteElements': {
       const targets = unlocked(action.ids);
+      // Deleting a frame leaves what was in it.
+      const gone = new Set(targets.map((element) => element.id));
+      for (const element of childrenOf(framesAmong(targets))) {
+        if (!gone.has(element.id)) update(element, { frameId: null });
+      }
+      for (const element of targets) update(element, { isDeleted: true });
+      break;
+    }
+    case 'moveElements': {
+      const targets = withChildren(unlocked(action.ids));
       if (action.dx || action.dy) release(targets);
       for (const element of targets) {
         update(element, { x: element.x + action.dx, y: element.y + action.dy });
@@ -135,7 +184,9 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       }
       break;
     case 'alignElements': {
-      const targets = leading(unlocked(action.ids));
+      const chosen = unlocked(action.ids);
+      const frames = framesAmong(chosen);
+      const targets = leading(chosen.filter((element) => !frames.has(element.frameId ?? '')));
       release(targets);
       const all = commonBounds(targets);
       for (const element of targets) {
@@ -154,16 +205,21 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
         if (to === 'left' || to === 'centre' || to === 'right') update(element, { x: element.x + dx[to] });
         else update(element, { y: element.y + dy[to] });
       }
+      carryChildren();
       break;
     }
     case 'distributeElements': {
-      const targets = leading(unlocked(action.ids));
+      const chosen = unlocked(action.ids);
+      const frames = framesAmong(chosen);
+      const targets = leading(chosen.filter((element) => !frames.has(element.frameId ?? '')));
       release(targets);
       planDistribute(action.axis, targets, update);
+      carryChildren();
       break;
     }
     case 'rotateElements': {
-      const targets = unlocked(action.ids);
+      // Frames stay upright.
+      const targets = unlocked(action.ids).filter((element) => element.type !== 'frame');
       const pivot = action.pivot ?? centre(commonBounds(targets));
       if (action.angle) release(targets);
       for (const element of targets) {
@@ -177,13 +233,17 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       break;
     }
     case 'flipElements': {
-      const targets = unlocked(action.ids);
+      const targets = withChildren(unlocked(action.ids));
       const [mx, my] = centre(commonBounds(targets));
       const horizontal = action.axis === 'horizontal';
       release(targets);
       for (const element of targets) {
         const [cx, cy] = centre(element);
         const patch: Record<string, unknown> = { angle: normaliseAngle(-element.angle) };
+        if (element.type === 'image') {
+          const [sx, sy] = element.scale;
+          patch.scale = horizontal ? [-sx, sy] : [sx, -sy];
+        }
         if (horizontal) patch.x = 2 * mx - cx - element.width / 2;
         else patch.y = 2 * my - cy - element.height / 2;
         if (isLinear(element)) {
@@ -222,9 +282,53 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
     case 'reorderElements':
       planReorder(action, scene, unlocked(action.ids), update);
       break;
-    case 'duplicateElements':
-      change.add = duplicate(withLabels(live(action.ids)), action.offset, scene, env);
+    case 'duplicateElements': {
+      const chosen = live(action.ids);
+      const ids = new Set(chosen.map((element) => element.id));
+      const inside = childrenOf(framesAmong(chosen)).filter((element) => !ids.has(element.id));
+      const sources = [...new Set(withLabels([...chosen, ...inside]))].sort((a, b) =>
+        a.index < b.index ? -1 : 1,
+      );
+      change.add = duplicate(sources, action.offset, scene, env);
       break;
+    }
+    case 'pasteElements': {
+      const ids = new Set(action.elements.map((element) => element.id));
+      const sources = action.elements.map((element) => ({
+        ...element,
+        // A frame that did not come along must not claim what is pasted.
+        frameId: element.frameId && ids.has(element.frameId) ? element.frameId : null,
+        isDeleted: false,
+      }));
+      change.add = duplicate(sources, action.offset, scene, env);
+      break;
+    }
+    case 'setArrowKind':
+      for (const element of unlocked(action.ids)) {
+        if (element.type !== 'arrow') continue;
+        const elbowed = action.kind === 'elbow';
+        const patch: Record<string, unknown> = {
+          elbowed,
+          adjusted: false,
+          roundness: action.kind === 'round' ? { type: 'proportional' } : null,
+        };
+        // Coming off right angles, the route is no longer wanted.
+        if (element.elbowed && !elbowed) {
+          const points = worldPoints(element);
+          Object.assign(patch, pathGeometry([points[0]!, points.at(-1)!]));
+        }
+        update(element, patch);
+      }
+      break;
+    case 'setLink':
+      for (const element of unlocked(action.ids)) update(element, { link: action.link });
+      break;
+    case 'renameFrame': {
+      const element = scene.get(action.id);
+      if (element?.type !== 'frame' || element.isDeleted || element.locked) break;
+      update(element, { name: action.name });
+      break;
+    }
     case 'group': {
       const targets = unlocked(action.ids);
       if (targets.length < 2) break;
@@ -251,6 +355,7 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       if (element.type === 'arrow') {
         if (action.startBinding !== undefined) patch.startBinding = action.startBinding;
         if (action.endBinding !== undefined) patch.endBinding = action.endBinding;
+        if (action.adjusted !== undefined) patch.adjusted = action.adjusted;
       }
       update(element, patch);
       break;

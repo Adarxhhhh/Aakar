@@ -16,7 +16,11 @@ export interface Overlay extends Surface {
   binding: readonly Element[];
   marquee: Box | null;
   guides: readonly Guide[];
+  /** The laser pointer's path, with how faded each point is. */
+  laser?: readonly { at: Point; age: number; starts: boolean }[];
 }
+
+const LASER = '#e03131';
 
 export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): void {
   const { viewport, width, height, dpr, accent } = overlay;
@@ -76,7 +80,10 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): v
     if (id === 'rotate') ctx.arc(x, y, 4.5, 0, Math.PI * 2);
     else if (id === 'point') ctx.arc(x, y, 5, 0, Math.PI * 2);
     else if (id === 'mid') ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    else if (id === 'segment' || id === 'connect') ctx.arc(x, y, 4.5, 0, Math.PI * 2);
     else ctx.rect(x - 4, y - 4, 8, 8);
+    // Connector dots are filled, so they read as something to pull from.
+    ctx.fillStyle = id === 'connect' ? accent : '#ffffff';
     ctx.fill();
     ctx.stroke();
   }
@@ -107,4 +114,21 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): v
       ctx.stroke();
     }
   }
+
+  const laser = overlay.laser ?? [];
+  if (!laser.length) return;
+  ctx.strokeStyle = LASER;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < laser.length; i++) {
+    const point = laser[i]!;
+    const from = point.starts ? point : (laser[i - 1] ?? point);
+    ctx.globalAlpha = 1 - point.age;
+    ctx.beginPath();
+    ctx.moveTo(...(toScreen(viewport, from.at) as [number, number]));
+    ctx.lineTo(...(toScreen(viewport, point.at) as [number, number]));
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
 }

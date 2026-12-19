@@ -104,11 +104,18 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       labelled elements, pan, zoom and one-element drag run at 58 to 60 fps. Dragging all of them at once
       runs at about 25 fps (about 12 ms of each step is the engine). M2 finishes in phase 5. No section
       15.4 item is due yet.
-- Phase 5 notes: pictures must be exempt from the dark-mode filter (section 4.10). Quick connect, elbow
-  arrows, the context menu, clipboard, groups (selecting one member selects all), images, eraser and laser
-  are still to do. Frames are drawn only roughly and have no clipping.
+- [x] Phase 5 (M2b): elbow arrows, quick connect, groups, frames, clipboard, context menu, links,
+      pictures, eraser and laser. M2 is done. 210 unit and property tests and the browser tests in three
+      engines pass. With 2,000 elements, pan, zoom and one-element drag hold 60 fps; dragging all of them at
+      once runs at 30 to 37 fps. With 10,000 the slowest of those is 55 fps. Section 15.4 item 1 is met.
 - Phase 6 notes: `engine.load()` does not yet repair bindings, containers or `boundElements` in the data
-  it is given. A dangling one is ignored, and dropped when its element next changes.
+  it is given. A dangling one is ignored, and dropped when its element next changes. Pictures are held by
+  `engine.addFile`, outside `load()`: save them, and drop unused ones. Check an imported picture's size
+  from its header before decoding it.
+- Phase 7 notes: add "Copy as PNG", "Copy as SVG" and a frame's "Export frame as image" to the context
+  menu.
+- Phase 8 notes: quick connect reads a short list (`apps/web/src/data/components.json`); replace it with
+  the component library, and give zone frames their dashed border and tint.
 - Phase 19 notes: two-finger pinch on a touch screen, and screenshot tests of rough rendering (section 15).
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

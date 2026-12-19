@@ -3,8 +3,8 @@ import { useEffect, type RefObject } from 'react';
 import type { Editor, PointerInput } from '../../editor/editor';
 import { framePoints } from '../../editor/handles';
 import { BitmapCache } from '../../render/cache';
-import { fromDisplayed } from '../../render/darkMode';
 import { loadFonts } from '../../render/fonts';
+import { ImageStore } from '../../render/images';
 import { paintOverlay } from '../../render/overlay';
 import { paintScene } from '../../render/scene';
 
@@ -21,7 +21,12 @@ interface GestureEvent extends UIEvent {
   clientY: number;
 }
 
-export function useCanvases(editor: Editor, refs: CanvasRefs): void {
+export function useCanvases(
+  editor: Editor,
+  refs: CanvasRefs,
+  /** Asks for the context menu at a point on the canvas. */
+  openMenu: (x: number, y: number) => void,
+): void {
   useEffect(() => {
     const root = refs.root.current;
     const scene = refs.scene.current;
@@ -38,6 +43,7 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     let sceneDirty = true;
     let fontsReady = false;
     let stopped = false;
+    let dark = false;
 
     const paint = (now: number) => {
       pending = 0;
@@ -55,14 +61,19 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
           grid: editor.grid,
           editing: editor.editingId,
           background,
+          erasing: editor.erasing,
+          picture: (id: string) => images.get(id),
+          dark,
         };
         if (paintScene(sceneContext, frame, cache)) invalidate(true);
       }
       // While typing, nothing is drawn around the text.
       const typing = editor.editingId !== null;
-      const selected = typing ? [] : editor.selectedElements();
+      // Nor around a new arrow while its component is being chosen.
+      const selected = typing || editor.ui().connect ? [] : editor.selectedElements();
       const box = typing ? null : editor.frame();
       const hovered = editor.hover ? editor.engine.get(editor.hover) : undefined;
+      const laser = editor.laserTrail();
       paintOverlay(overlayContext, {
         ...surface,
         accent,
@@ -73,14 +84,22 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
         binding: editor.binding,
         marquee: editor.marquee,
         guides: editor.guides,
+        laser,
       });
       if (animating) invalidate(true);
+      // The trail fades by itself, so keep painting until it is gone.
+      else if (laser.length) invalidate(false);
     };
 
     const invalidate = (sceneChanged: boolean) => {
       sceneDirty ||= sceneChanged;
       if (!stopped) pending ||= requestAnimationFrame(paint);
     };
+
+    const images = new ImageStore(
+      (id) => editor.engine.file(id),
+      () => invalidate(true),
+    );
 
     const resize = () => {
       dpr = window.devicePixelRatio || 1;
@@ -95,8 +114,8 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     const readTheme = () => {
       const theme = getComputedStyle(document.documentElement);
       accent = theme.getPropertyValue('--accent').trim();
-      const shown = theme.getPropertyValue('--bg').trim();
-      background = theme.getPropertyValue('--canvas-filter').trim() === 'none' ? shown : fromDisplayed(shown);
+      background = theme.getPropertyValue('--bg').trim();
+      dark = theme.getPropertyValue('--canvas-filter').trim() !== 'none';
       invalidate(true);
     };
 
@@ -123,7 +142,8 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     // One pointer at a time: a second finger or a resting palm must not steer the gesture.
     let pointer: number | null = null;
     const onDown = (event: PointerEvent) => {
-      if (pointer !== null) return;
+      // The right button is for the menu.
+      if (pointer !== null || event.button === 2) return;
       event.preventDefault();
       // Lets a half-typed field apply itself, and gives the shortcuts back to the board.
       (document.activeElement as HTMLElement | null)?.blur();
@@ -157,6 +177,12 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       });
     };
     const onDoubleClick = (event: MouseEvent) => editor.doubleClick(clicked(event));
+    const onContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+      editor.openContext(clicked(event));
+      const { x, y } = local(event);
+      openMenu(x, y);
+    };
     let pinch = 1;
     const onPinch = (event: Event) => {
       event.preventDefault();
@@ -175,6 +201,12 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       // Space and Enter on a focused button press that button.
       const onButton = event.target instanceof Element && event.target.closest('button, summary, a');
       if (onButton && (event.key === ' ' || event.key === 'Enter')) return;
+      // The menu key, or Shift + F10, opens the menu without a mouse.
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        event.preventDefault();
+        openMenu(editor.width / 2, editor.height / 2);
+        return;
+      }
       const used = editor.keyDown({
         key: event.key,
         code: event.code,
@@ -192,14 +224,15 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     sizes.observe(root);
     const themes = new MutationObserver(readTheme);
     themes.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    const dark = window.matchMedia('(prefers-color-scheme: dark)');
-    dark.addEventListener('change', readTheme);
+    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    scheme.addEventListener('change', readTheme);
     motion.addEventListener('change', readMotion);
     overlay.addEventListener('pointerdown', onDown);
     overlay.addEventListener('pointermove', onMove);
     overlay.addEventListener('pointerup', onUp);
     overlay.addEventListener('pointercancel', onCancel);
     overlay.addEventListener('dblclick', onDoubleClick);
+    overlay.addEventListener('contextmenu', onContextMenu);
     // On the parent, so that scrolling over the text field moves the board too.
     root.addEventListener('wheel', onWheel, { passive: false });
     for (const type of ['gesturestart', 'gesturechange']) root.addEventListener(type, onPinch);
@@ -228,7 +261,7 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       unsubscribe();
       sizes.disconnect();
       themes.disconnect();
-      dark.removeEventListener('change', readTheme);
+      scheme.removeEventListener('change', readTheme);
       motion.removeEventListener('change', readMotion);
       document.fonts.removeEventListener('loadingdone', onFonts);
       overlay.removeEventListener('pointerdown', onDown);
@@ -236,6 +269,7 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       overlay.removeEventListener('pointerup', onUp);
       overlay.removeEventListener('pointercancel', onCancel);
       overlay.removeEventListener('dblclick', onDoubleClick);
+      overlay.removeEventListener('contextmenu', onContextMenu);
       root.removeEventListener('wheel', onWheel);
       for (const type of ['gesturestart', 'gesturechange']) root.removeEventListener(type, onPinch);
       window.removeEventListener('resize', resize);
@@ -243,5 +277,5 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [editor, refs.root, refs.scene, refs.overlay]);
+  }, [editor, refs.root, refs.scene, refs.overlay, openMenu]);
 }
