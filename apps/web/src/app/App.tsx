@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Editor } from '../editor/editor';
+import { browserEnvironment, Engine } from '../engine';
 import { APP_NAME } from '../shared/appName';
 import styles from './App.module.css';
+import { Board } from './board/Board';
 import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { applyTheme, loadTheme, nextTheme } from './theme';
 
+function createEditor(): Editor {
+  const editor = new Editor(new Engine(browserEnvironment), browserEnvironment);
+  // Only the benchmark build exposes the editor; `pnpm check:bundle` fails if a release does.
+  if (import.meta.env.MODE === 'bench') Object.assign(window, { aakarBench: editor });
+  return editor;
+}
+
 export function App() {
   const { t } = useTranslation();
+  const [editor] = useState(createEditor);
   const [theme, setTheme] = useState(loadTheme);
   const [update, setUpdate] = useState<ApplyUpdate | null>(null);
 
@@ -43,10 +54,7 @@ export function App() {
           </button>
         </div>
       )}
-      <main className={styles.board} aria-label={t('board.label')}>
-        <p>{t('board.empty')}</p>
-        <p className={styles.muted}>{t('board.soon')}</p>
-      </main>
+      <Board editor={editor} />
     </div>
   );
 }

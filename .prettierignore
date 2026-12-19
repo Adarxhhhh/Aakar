@@ -1,6 +1,7 @@
 PROMPT.md
 pnpm-lock.yaml
 dist
+dist-bench
 coverage
 playwright-report
 test-results

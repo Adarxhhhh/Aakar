@@ -3,6 +3,7 @@ const ALLOWED_HOSTS = new Set([
   'react.dev', // React's error message links
   'react.i18next.com', // a documentation link inside a react-i18next warning
   'www.w3.org', // XML namespaces
+  'json-schema.org', // identifiers inside zod's JSON Schema converter
   '127.0.0.1',
   'localhost',
 ]);
@@ -12,6 +13,7 @@ const FORBIDDEN = [
     rule: 'AI vendor host',
     pattern: /api\.anthropic\.com|api\.openai\.com|auth\.openai\.com|generativelanguage\.googleapis\.com/i,
   },
+  { rule: 'benchmark hook', pattern: /aakarBench/ },
   { rule: 'API key field', pattern: /x-api-key|x-goog-api-key|apiKey\s*:|api_key/i },
   {
     rule: 'secret',

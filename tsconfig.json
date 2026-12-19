@@ -23,6 +23,7 @@
     "apps/web/build/*.ts",
     "apps/web/vite.config.ts",
     "e2e",
+    "bench",
     "scripts",
     "*.config.ts"
   ],

@@ -1,10 +1,12 @@
 export { Engine, type ChangeEvent } from './engine.ts';
-export type { Action } from './elements/actions.ts';
+export type { Action, Alignment, ElementBox } from './elements/actions.ts';
 export { createElement, DEFAULT_STYLE, type NewElement } from './elements/create.ts';
 export { browserEnvironment, type Environment } from './elements/random.ts';
-export { LIMITS } from './elements/schema.ts';
+export { colourSchema, LIMITS } from './elements/schema.ts';
 export * from './elements/types.ts';
 export { parseElement } from './elements/validate.ts';
 export { EngineError } from './errors.ts';
 export * from './geometry/bounds.ts';
 export { hitElement, hitTolerance, inSelectionBox } from './geometry/hit.ts';
+export { rotate } from './geometry/math.ts';
+export * from './geometry/snap.ts';

@@ -94,7 +94,14 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       `apps/web/src/engine/`. No UI yet, so nothing imports it. 87 unit and property tests pass. At 10,000
       elements: hit test under 0.1 ms, a drag step moving 50 elements under 1 ms (engine only, no drawing).
       M1 finishes in phase 3. No section 15.4 item is due yet.
-- Phase 3 notes: the app must load the engine under the real content security policy (browser test).
-  Bound labels and arrows do not yet follow their shape, and deleting a shape does not unbind (phase 4).
+- [x] Phase 3 (M1b): renderer (`render/`), editor controller (`editor/`), toolbar, style panel, viewport,
+      snapping and `pnpm bench`. M1 is done. With 2,000 elements on an Apple M2 in Chromium, pan, zoom and
+      one-element drag hold 60 fps at 100% and with everything on screen. Dragging all 2,000 at once runs at
+      about 40 fps (about 10 ms of each step is the engine). No section 15.4 item is due yet.
+- Phase 4 notes: bound labels and arrows do not yet follow their shape, and deleting a shape does not unbind.
+  Text, arrows and frames are drawn only roughly, since no tool makes them yet. Add the Caveat font (D12).
+- Phase 5 notes: pictures must be exempt from the dark-mode filter (section 4.10). The context menu,
+  clipboard, groups (selecting one member selects all) and frame clipping are still to do.
+- Phase 19 notes: two-finger pinch on a touch screen, and screenshot tests of rough rendering (section 15).
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

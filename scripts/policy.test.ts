@@ -28,6 +28,7 @@ describe('bundle rules', () => {
     'headers["x-api-key"]',
     'const k="sk-abcdefghijklmnopqrstuv"',
     'src="https://cdn.example.com/a.js"',
+    'Object.assign(window,{aakarBench:editor})',
   ])('rejects %s', (text) => {
     expect(scanText(text).length).toBeGreaterThan(0);
   });

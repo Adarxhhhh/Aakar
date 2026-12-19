@@ -1,6 +1,6 @@
 /** Every user mutation is a named, serialisable action (architecture rule 3). */
 import { generateNKeysBetween } from 'fractional-indexing';
-import { centre, commonBounds, type Box } from '../geometry/bounds.ts';
+import { boundsOf, centre, commonBounds, type Box } from '../geometry/bounds.ts';
 import { rotate } from '../geometry/math.ts';
 import type { Environment } from './random.ts';
 import type { Scene } from './scene.ts';
@@ -10,7 +10,9 @@ export type Action =
   | { type: 'addElements'; elements: readonly Element[] }
   | { type: 'deleteElements'; ids: readonly string[] }
   | { type: 'moveElements'; ids: readonly string[]; dx: number; dy: number }
-  | { type: 'resizeElements'; boxes: readonly (Box & { id: string })[] }
+  | { type: 'resizeElements'; boxes: readonly ElementBox[] }
+  | { type: 'alignElements'; ids: readonly string[]; to: Alignment }
+  | { type: 'distributeElements'; ids: readonly string[]; axis: 'horizontal' | 'vertical' }
   | { type: 'rotateElements'; ids: readonly string[]; angle: number; pivot?: Point }
   | { type: 'flipElements'; ids: readonly string[]; axis: 'horizontal' | 'vertical' }
   | { type: 'setStyle'; ids: readonly string[]; style: Partial<ElementStyle> }
@@ -19,6 +21,10 @@ export type Action =
   | { type: 'duplicateElements'; ids: readonly string[]; offset: Point }
   | { type: 'group'; ids: readonly string[]; groupId: string }
   | { type: 'ungroup'; ids: readonly string[] };
+
+/** `points` and `angle` override what resizing would otherwise work out, for example after a flip. */
+export type ElementBox = Box & { id: string; points?: readonly Point[]; angle?: number };
+export type Alignment = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
 
 /** What an action wants to change. Nothing is applied until all of it has been checked. */
 export interface Change {
@@ -56,18 +62,43 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       }
       break;
     case 'resizeElements':
-      for (const { id, x, y, width, height } of action.boxes) {
+      for (const { id, x, y, width, height, points, angle } of action.boxes) {
         const element = scene.get(id);
         if (!element || element.isDeleted || element.locked) continue;
         const sx = element.width ? width / element.width : 1;
         const sy = element.height ? height / element.height : 1;
         const patch: Record<string, unknown> = { x, y, width, height };
-        if (isLinear(element)) patch.points = element.points.map(([px, py]) => [px * sx, py * sy]);
+        if (isLinear(element)) patch.points = points ?? element.points.map(([px, py]) => [px * sx, py * sy]);
+        if (angle !== undefined) patch.angle = normaliseAngle(angle);
         if (element.type === 'text') {
           patch.fontSize = Math.min(1000, Math.max(1, element.fontSize * Math.abs(sy)));
         }
         update(element, patch);
       }
+      break;
+    case 'alignElements': {
+      const targets = unlocked(action.ids);
+      const all = commonBounds(targets);
+      for (const element of targets) {
+        const box = boundsOf(element);
+        const dx = {
+          left: all.x - box.x,
+          centre: all.x + all.width / 2 - (box.x + box.width / 2),
+          right: all.x + all.width - (box.x + box.width),
+        };
+        const dy = {
+          top: all.y - box.y,
+          middle: all.y + all.height / 2 - (box.y + box.height / 2),
+          bottom: all.y + all.height - (box.y + box.height),
+        };
+        const to = action.to;
+        if (to === 'left' || to === 'centre' || to === 'right') update(element, { x: element.x + dx[to] });
+        else update(element, { y: element.y + dy[to] });
+      }
+      break;
+    }
+    case 'distributeElements':
+      planDistribute(action.axis, unlocked(action.ids), update);
       break;
     case 'rotateElements': {
       const targets = unlocked(action.ids);
@@ -131,6 +162,27 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
     }
   }
   return change;
+}
+
+/** Equal gaps between neighbours; the outermost two stay where they are. */
+function planDistribute(
+  axis: 'horizontal' | 'vertical',
+  targets: Element[],
+  update: (element: Element, patch: Record<string, unknown>) => void,
+): void {
+  if (targets.length < 3) return;
+  const [start, size] = axis === 'horizontal' ? (['x', 'width'] as const) : (['y', 'height'] as const);
+  const boxes = targets
+    .map((element) => ({ element, box: boundsOf(element) }))
+    .sort((a, b) => a.box[start] + a.box[size] / 2 - (b.box[start] + b.box[size] / 2));
+  const first = boxes[0]!.box[start];
+  const end = Math.max(...boxes.map(({ box }) => box[start] + box[size]));
+  const gap = (end - first - boxes.reduce((sum, { box }) => sum + box[size], 0)) / (boxes.length - 1);
+  let at = first;
+  for (const { element, box } of boxes) {
+    update(element, { [start]: element[start] + at - box[start] });
+    at += box[size] + gap;
+  }
 }
 
 function planReorder(

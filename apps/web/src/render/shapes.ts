@@ -1,0 +1,213 @@
+/** How each element looks. Drawing is rough but deterministic: the same seed gives the same wobble. */
+import getStroke from 'perfect-freehand';
+import { RoughCanvas } from 'roughjs/bin/canvas';
+import { RoughGenerator } from 'roughjs/bin/generator';
+import type { Drawable, Options } from 'roughjs/bin/core';
+import type { Element, ElementOf, Point } from '../engine/index.ts';
+
+/** Beyond this size a sketchy outline and fill cost far too much to compute, so it is drawn plainly. */
+const HUGE = 20_000;
+
+export type Shape =
+  { kind: 'rough'; drawables: Drawable[] } | { kind: 'ink'; outline: number[][] } | { kind: 'plain' };
+
+const generator = new RoughGenerator();
+
+const dashes = (element: Element): number[] | undefined =>
+  element.strokeStyle === 'dashed'
+    ? [8, 8 + element.strokeWidth]
+    : element.strokeStyle === 'dotted'
+      ? [1.5, 6 + element.strokeWidth]
+      : undefined;
+
+function options(element: Element, filled: boolean): Options {
+  const dashed = element.strokeStyle !== 'solid';
+  const size = Math.max(element.width, element.height);
+  const opts: Options = {
+    // Zero would make rough.js pick a random seed on every draw.
+    seed: element.seed || 1,
+    stroke: element.strokeColor,
+    strokeWidth: dashed ? element.strokeWidth + 0.5 : element.strokeWidth,
+    roughness: size < 20 ? element.roughness / 2 : element.roughness,
+    fillStyle: element.fillStyle,
+    fillWeight: element.strokeWidth / 2,
+    // Never more than a few hundred hatch lines, however large the shape.
+    hachureGap: Math.max(element.strokeWidth * 4, size / 400),
+    preserveVertices: element.roughness < 2,
+    disableMultiStroke: dashed,
+  };
+  const dash = dashes(element);
+  if (dash) opts.strokeLineDash = dash;
+  if (filled && element.backgroundColor !== 'transparent') opts.fill = element.backgroundColor;
+  return opts;
+}
+
+/** An outline through the corners, each one rounded by up to `radius`. */
+function roundedPath(corners: readonly Point[], radius: number): string {
+  const towards = (from: Point, to: Point): string => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    const t = Math.min(radius, length / 2) / length;
+    return `${from[0] + (to[0] - from[0]) * t} ${from[1] + (to[1] - from[1]) * t}`;
+  };
+  const parts = corners.map((corner, i) => {
+    const before = corners[(i + corners.length - 1) % corners.length]!;
+    const after = corners[(i + 1) % corners.length]!;
+    return `${i ? 'L' : 'M'} ${towards(corner, before)} Q ${corner[0]} ${corner[1]} ${towards(corner, after)}`;
+  });
+  return `${parts.join(' ')} Z`;
+}
+
+function roughDrawables(element: Element): Drawable[] {
+  const { width: w, height: h } = element;
+  const radius = element.roundness ? Math.min(w, h) * 0.25 : 0;
+  switch (element.type) {
+    case 'rectangle': {
+      const corners: Point[] = [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ];
+      const rounded = element.roundness?.type === 'adaptive' ? Math.min(radius, 32) : radius;
+      return [
+        rounded
+          ? generator.path(roundedPath(corners, rounded), options(element, true))
+          : generator.rectangle(0, 0, w, h, options(element, true)),
+      ];
+    }
+    case 'diamond': {
+      const corners: [number, number][] = [
+        [w / 2, 0],
+        [w, h / 2],
+        [w / 2, h],
+        [0, h / 2],
+      ];
+      return [
+        radius
+          ? generator.path(roundedPath(corners, radius / 2), options(element, true))
+          : generator.polygon(corners, options(element, true)),
+      ];
+    }
+    case 'ellipse':
+      return [generator.ellipse(w / 2, h / 2, w, h, { ...options(element, true), curveFitting: 1 })];
+    case 'line':
+    case 'arrow': {
+      const points = element.points.map(([x, y]): [number, number] => [x, y]);
+      if (points.length < 2) return [];
+      const closed = element.type === 'line' && element.polygon;
+      const opts = options(element, closed);
+      if (element.roundness && points.length > 2) return [generator.curve(points, opts)];
+      return [closed ? generator.polygon(points, opts) : generator.linearPath(points, opts)];
+    }
+    default:
+      return [];
+  }
+}
+
+function inkOutline(element: ElementOf<'freedraw'>): number[][] {
+  const input = element.points.map(([x, y], i) =>
+    element.simulatePressure ? [x, y] : [x, y, element.pressures[i] ?? 0.5],
+  );
+  return getStroke(input, {
+    size: element.strokeWidth * 4,
+    thinning: 0.6,
+    smoothing: 0.5,
+    streamline: 0.5,
+    simulatePressure: element.simulatePressure,
+    last: true,
+  });
+}
+
+export function shapeOf(element: Element): Shape {
+  if (element.type === 'freedraw') return { kind: 'ink', outline: inkOutline(element) };
+  if (Math.max(element.width, element.height) > HUGE) return { kind: 'plain' };
+  return { kind: 'rough', drawables: roughDrawables(element) };
+}
+
+/** Room needed around the element's box for stroke width and wobble. */
+export function overhang(element: Element): number {
+  const bulge =
+    element.roundness && (element.type === 'line' || element.type === 'arrow')
+      ? Math.max(element.width, element.height) * 0.1
+      : 0;
+  return 12 + element.strokeWidth * 4 + bulge;
+}
+
+const painters = new WeakMap<object, RoughCanvas>();
+
+/** Draws an element with its top-left corner at the origin and no rotation. */
+export function paintShape(ctx: CanvasRenderingContext2D, element: Element, shape: Shape): void {
+  const { width: w, height: h } = element;
+  switch (element.type) {
+    case 'text': {
+      // Full text layout arrives with the text tool (phase 4).
+      ctx.fillStyle = element.strokeColor;
+      ctx.font = `${element.fontSize}px sans-serif`;
+      ctx.textBaseline = 'top';
+      const lines = element.text.split('\n');
+      lines.forEach((line, i) => ctx.fillText(line, 0, i * element.fontSize * element.lineHeight));
+      return;
+    }
+    case 'frame':
+      ctx.strokeStyle = '#868e96';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0, 0, w, h);
+      ctx.fillStyle = '#495057';
+      ctx.font = '14px sans-serif';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(element.name, 0, -4);
+      return;
+    case 'image':
+      // Pictures arrive in phase 5; until then their place is marked.
+      ctx.strokeStyle = '#868e96';
+      ctx.strokeRect(0, 0, w, h);
+      return;
+  }
+
+  if (shape.kind === 'ink') {
+    const { outline } = shape;
+    if (!outline.length) return;
+    ctx.beginPath();
+    ctx.moveTo(outline[0]![0]!, outline[0]![1]!);
+    for (let i = 0; i < outline.length; i++) {
+      const [x, y] = outline[i] as [number, number];
+      const [nx, ny] = outline[(i + 1) % outline.length] as [number, number];
+      ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+    }
+    ctx.closePath();
+    ctx.fillStyle = element.strokeColor;
+    ctx.fill();
+    return;
+  }
+
+  if (shape.kind === 'plain') {
+    ctx.strokeStyle = element.strokeColor;
+    ctx.lineWidth = element.strokeWidth;
+    ctx.beginPath();
+    if (element.type === 'line' || element.type === 'arrow' || element.type === 'freedraw') {
+      for (const [x, y] of element.points) ctx.lineTo(x, y);
+    } else if (element.type === 'ellipse') {
+      ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    } else if (element.type === 'diamond') {
+      ctx.moveTo(w / 2, 0);
+      ctx.lineTo(w, h / 2);
+      ctx.lineTo(w / 2, h);
+      ctx.lineTo(0, h / 2);
+      ctx.closePath();
+    } else ctx.rect(0, 0, w, h);
+    if (element.backgroundColor !== 'transparent' && element.type !== 'freedraw') {
+      ctx.fillStyle = element.backgroundColor;
+      // Hatching leaves gaps, so a paler wash stands in for it.
+      const solid = element.fillStyle === 'solid';
+      if (!solid) ctx.globalAlpha *= 0.6;
+      ctx.fill();
+      if (!solid) ctx.globalAlpha /= 0.6;
+    }
+    ctx.stroke();
+    return;
+  }
+
+  let painter = painters.get(ctx.canvas);
+  if (!painter) painters.set(ctx.canvas, (painter = new RoughCanvas(ctx.canvas as HTMLCanvasElement)));
+  for (const drawable of shape.drawables) painter.draw(drawable);
+}

@@ -18,6 +18,7 @@
   --step-high-level-design: #56b4e9;
   --step-deep-dives: #d55e00;
   --radius: 10px;
+  --canvas-filter: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,6 +34,7 @@
     --success: #83c79a;
     --warn: #dcb466;
     --danger: #e59a93;
+    --canvas-filter: invert(93%) hue-rotate(180deg);
   }
 }
 
@@ -48,6 +50,7 @@
   --success: #83c79a;
   --warn: #dcb466;
   --danger: #e59a93;
+  --canvas-filter: invert(93%) hue-rotate(180deg);
 }
 
 html,

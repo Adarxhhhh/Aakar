@@ -1,15 +1,131 @@
 {
-  "theme": { "label": "Theme: {{choice}}", "system": "System", "light": "Light", "dark": "Dark" },
+  "theme": {
+    "label": "Theme: {{choice}}",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "board": {
     "label": "Board",
     "empty": "A blank canvas. Start with a client, and see where it leads.",
-    "soon": "Drawing tools arrive in the next milestone."
+    "hint": "Press R to draw a box, or pick a tool above.",
+    "canvas": "Drawing canvas",
+    "back": "Scroll back to content",
+    "summary": "Shapes on the board: {{count}}. Selected: {{selected}}."
   },
-  "update": { "ready": "A new version is ready. Reload when you are ready.", "reload": "Reload" },
+  "update": {
+    "ready": "A new version is ready. Reload when you are ready.",
+    "reload": "Reload"
+  },
   "error": {
     "title": "Something went wrong on our side.",
     "safe": "Your saved work is still on this device.",
     "reload": "Reload"
   },
-  "framed": "For your safety, {{name}} does not run inside another page. Open it in its own tab."
+  "framed": "For your safety, {{name}} does not run inside another page. Open it in its own tab.",
+  "tool": {
+    "bar": "Tools",
+    "select": "Select",
+    "hand": "Hand",
+    "rectangle": "Rectangle",
+    "diamond": "Diamond",
+    "ellipse": "Ellipse",
+    "line": "Line",
+    "freedraw": "Pencil",
+    "keep": "Keep tool",
+    "title": "{{name}} ({{keys}})"
+  },
+  "style": {
+    "label": "Style",
+    "stroke": "Stroke",
+    "background": "Background",
+    "fill": "Fill",
+    "width": "Stroke width",
+    "line": "Stroke style",
+    "sloppiness": "Sloppiness",
+    "edges": "Edges",
+    "opacity": "Opacity",
+    "layers": "Layers",
+    "actions": "Actions",
+    "align": "Align",
+    "distribute": "Distribute",
+    "more": "More colours",
+    "hex": "{{name}} hex colour",
+    "pick": "Pick a colour from the screen",
+    "swatch": "{{name}}: {{colour}}",
+    "fillStyle": {
+      "hachure": "Hatched",
+      "cross-hatch": "Crossed",
+      "zigzag": "Zigzag",
+      "solid": "Solid"
+    },
+    "strokeWidth": {
+      "1": "Thin",
+      "2": "Medium",
+      "4": "Bold"
+    },
+    "strokeStyle": {
+      "solid": "Solid",
+      "dashed": "Dashed",
+      "dotted": "Dotted"
+    },
+    "roughness": {
+      "0": "Neat",
+      "1": "Sketchy",
+      "2": "Rough"
+    },
+    "edge": {
+      "sharp": "Sharp",
+      "round": "Round"
+    },
+    "colour": {
+      "default": "Black",
+      "transparent": "Transparent",
+      "white": "White",
+      "gray": "Grey",
+      "red": "Red",
+      "pink": "Pink",
+      "grape": "Grape",
+      "violet": "Violet",
+      "blue": "Blue",
+      "cyan": "Cyan",
+      "green": "Green",
+      "yellow": "Yellow",
+      "orange": "Orange"
+    },
+    "back": "To back",
+    "backward": "Backward",
+    "forward": "Forward",
+    "front": "To front",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "flipH": "Flip across",
+    "flipV": "Flip down",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "alignTo": {
+      "left": "Left",
+      "centre": "Centre",
+      "right": "Right",
+      "top": "Top",
+      "middle": "Middle",
+      "bottom": "Bottom"
+    },
+    "distributeBy": {
+      "horizontal": "Across",
+      "vertical": "Down"
+    }
+  },
+  "bar": {
+    "label": "View and history",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomReset": "Zoom {{zoom}}%, reset to 100%",
+    "fit": "Fit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "unsaved": "Boards are not saved yet",
+    "grid": "Grid",
+    "snap": "Snap"
+  }
 }

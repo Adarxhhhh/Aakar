@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "bench": "playwright test --config bench/playwright.config.ts",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "audit": "pnpm audit --audit-level low",
