@@ -1,8 +1,10 @@
 /** Sizes the two canvases, repaints them when the editor changes, and forwards input to it. */
 import { useEffect, type RefObject } from 'react';
 import type { Editor, PointerInput } from '../../editor/editor';
-import { framePoints, handlesOf } from '../../editor/handles';
+import { framePoints } from '../../editor/handles';
 import { BitmapCache } from '../../render/cache';
+import { fromDisplayed } from '../../render/darkMode';
+import { loadFonts } from '../../render/fonts';
 import { paintOverlay } from '../../render/overlay';
 import { paintScene } from '../../render/scene';
 
@@ -31,6 +33,7 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     const cache = new BitmapCache();
     let dpr = window.devicePixelRatio || 1;
     let accent = '';
+    let background = '#fbfbf9';
     let pending = 0;
     let sceneDirty = true;
     let fontsReady = false;
@@ -50,19 +53,24 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
           elements: editor.engine.elements(),
           draft: editor.draft,
           grid: editor.grid,
+          editing: editor.editingId,
+          background,
         };
         if (paintScene(sceneContext, frame, cache)) invalidate(true);
       }
-      const selected = editor.selectedElements();
-      const box = editor.frame();
+      // While typing, nothing is drawn around the text.
+      const typing = editor.editingId !== null;
+      const selected = typing ? [] : editor.selectedElements();
+      const box = typing ? null : editor.frame();
       const hovered = editor.hover ? editor.engine.get(editor.hover) : undefined;
       paintOverlay(overlayContext, {
         ...surface,
         accent,
         selected,
         hover: hovered?.isDeleted ? undefined : hovered,
-        outline: box ? framePoints(box) : null,
-        handles: box && !editor.busy ? handlesOf(box, editor.viewport.zoom) : [],
+        outline: box ? framePoints(box, editor.viewport.zoom) : null,
+        handles: editor.handles(),
+        binding: editor.binding,
         marquee: editor.marquee,
         guides: editor.guides,
       });
@@ -85,8 +93,11 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     };
 
     const readTheme = () => {
-      accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      invalidate(false);
+      const theme = getComputedStyle(document.documentElement);
+      accent = theme.getPropertyValue('--accent').trim();
+      const shown = theme.getPropertyValue('--bg').trim();
+      background = theme.getPropertyValue('--canvas-filter').trim() === 'none' ? shown : fromDisplayed(shown);
+      invalidate(true);
     };
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,12 +107,15 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       const bounds = overlay.getBoundingClientRect();
       return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     };
-    const input = (event: PointerEvent): PointerInput => ({
+    const clicked = (event: MouseEvent): PointerInput => ({
       ...local(event),
       shift: event.shiftKey,
       alt: event.altKey,
       mod: event.ctrlKey || event.metaKey,
       button: event.button,
+    });
+    const input = (event: PointerEvent): PointerInput => ({
+      ...clicked(event),
       pressure: event.pressure,
       pen: event.pointerType === 'pen',
     });
@@ -142,6 +156,7 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
         mod: event.ctrlKey || event.metaKey,
       });
     };
+    const onDoubleClick = (event: MouseEvent) => editor.doubleClick(clicked(event));
     let pinch = 1;
     const onPinch = (event: Event) => {
       event.preventDefault();
@@ -153,10 +168,10 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       pinch = scale;
     };
 
-    const typing = (target: EventTarget | null) =>
+    const typingIn = (target: EventTarget | null) =>
       target instanceof Element && target.closest('input, textarea, select, [contenteditable]');
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || typing(event.target)) return;
+      if (event.defaultPrevented || typingIn(event.target)) return;
       // Space and Enter on a focused button press that button.
       const onButton = event.target instanceof Element && event.target.closest('button, summary, a');
       if (onButton && (event.key === ' ' || event.key === 'Enter')) return;
@@ -184,8 +199,10 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     overlay.addEventListener('pointermove', onMove);
     overlay.addEventListener('pointerup', onUp);
     overlay.addEventListener('pointercancel', onCancel);
-    overlay.addEventListener('wheel', onWheel, { passive: false });
-    for (const type of ['gesturestart', 'gesturechange']) overlay.addEventListener(type, onPinch);
+    overlay.addEventListener('dblclick', onDoubleClick);
+    // On the parent, so that scrolling over the text field moves the board too.
+    root.addEventListener('wheel', onWheel, { passive: false });
+    for (const type of ['gesturestart', 'gesturechange']) root.addEventListener(type, onPinch);
     window.addEventListener('resize', resize);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -194,7 +211,8 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
     readMotion();
     resize();
     readTheme();
-    void document.fonts.ready.then(() => {
+    // A face that will not load must not leave the board blank.
+    void loadFonts().finally(() => {
       fontsReady = true;
       invalidate(true);
     });
@@ -217,8 +235,9 @@ export function useCanvases(editor: Editor, refs: CanvasRefs): void {
       overlay.removeEventListener('pointermove', onMove);
       overlay.removeEventListener('pointerup', onUp);
       overlay.removeEventListener('pointercancel', onCancel);
-      overlay.removeEventListener('wheel', onWheel);
-      for (const type of ['gesturestart', 'gesturechange']) overlay.removeEventListener(type, onPinch);
+      overlay.removeEventListener('dblclick', onDoubleClick);
+      root.removeEventListener('wheel', onWheel);
+      for (const type of ['gesturestart', 'gesturechange']) root.removeEventListener(type, onPinch);
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

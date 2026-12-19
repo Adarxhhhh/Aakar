@@ -1,0 +1,71 @@
+/** Where the text field sits over the canvas while text is being typed (section 4.6). */
+import {
+  arrowLabelRoom,
+  roomInside,
+  rotate,
+  type Element,
+  type ElementOf,
+  type FontFamily,
+} from '../engine/index.ts';
+import { toScreen, type Viewport } from '../render/viewport.ts';
+
+export interface TextBox {
+  id: string;
+  value: string;
+  /** The centre, in CSS pixels from the canvas's top-left corner. */
+  x: number;
+  y: number;
+  /** In scene units; the field is scaled by `zoom`. */
+  width: number;
+  height: number;
+  angle: number;
+  zoom: number;
+  fontSize: number;
+  fontFamily: FontFamily;
+  lineHeight: number;
+  align: 'left' | 'center' | 'right';
+  colour: string;
+  opacity: number;
+  wrap: boolean;
+  /** Select everything on opening, so that typing replaces it. */
+  replace: boolean;
+}
+
+export function textBox(
+  text: ElementOf<'text'>,
+  container: Element | undefined,
+  viewport: Viewport,
+  replace: boolean,
+): TextBox {
+  const line = text.fontSize * text.lineHeight;
+  const wrap = Boolean(container) || !text.autoResize;
+  const width = !container
+    ? text.width + (wrap ? 0 : text.fontSize)
+    : container.type === 'arrow'
+      ? arrowLabelRoom(container, text)
+      : roomInside(container.type, container.width);
+  // A field wider than its text grows away from the side the text is aligned to.
+  const side = text.textAlign === 'left' ? 1 : text.textAlign === 'right' ? -1 : 0;
+  const dx = container ? 0 : (side * (width - text.width)) / 2;
+  // One spare line below, so that nothing is cut off while the shape catches up.
+  const [ox, oy] = rotate([dx, line / 2], [0, 0], text.angle);
+  const [x, y] = toScreen(viewport, [text.x + text.width / 2 + ox, text.y + text.height / 2 + oy]);
+  return {
+    id: text.id,
+    value: text.originalText,
+    x,
+    y,
+    width,
+    height: text.height + line,
+    angle: text.angle,
+    zoom: viewport.zoom,
+    fontSize: text.fontSize,
+    fontFamily: text.fontFamily,
+    lineHeight: text.lineHeight,
+    align: text.textAlign,
+    colour: text.strokeColor,
+    opacity: text.opacity / 100,
+    wrap,
+    replace,
+  };
+}

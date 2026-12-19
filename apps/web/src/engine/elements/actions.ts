@@ -1,10 +1,12 @@
 /** Every user mutation is a named, serialisable action (architecture rule 3). */
 import { generateNKeysBetween } from 'fractional-indexing';
 import { boundsOf, centre, commonBounds, type Box } from '../geometry/bounds.ts';
+import type { Binding } from '../geometry/binding.ts';
 import { rotate } from '../geometry/math.ts';
 import type { Environment } from './random.ts';
 import type { Scene } from './scene.ts';
-import { isLinear, type Element, type ElementStyle, type Point } from './types.ts';
+import { pathGeometry } from './settle.ts';
+import { isLinear, type Element, type ElementOf, type ElementStyle, type Point } from './types.ts';
 
 export type Action =
   | { type: 'addElements'; elements: readonly Element[] }
@@ -20,10 +22,29 @@ export type Action =
   | { type: 'reorderElements'; ids: readonly string[]; to: 'front' | 'back' | 'forward' | 'backward' }
   | { type: 'duplicateElements'; ids: readonly string[]; offset: Point }
   | { type: 'group'; ids: readonly string[]; groupId: string }
+  | {
+      type: 'editPath';
+      id: string;
+      /** In scene coordinates. */
+      points: readonly Point[];
+      startBinding?: Binding | null;
+      endBinding?: Binding | null;
+    }
+  | { type: 'editText'; id: string; text: string }
+  | { type: 'setTextStyle'; ids: readonly string[]; style: TextStyle }
+  | { type: 'setArrowheads'; ids: readonly string[]; heads: Arrowheads }
   | { type: 'ungroup'; ids: readonly string[] };
 
 /** `points` and `angle` override what resizing would otherwise work out, for example after a flip. */
-export type ElementBox = Box & { id: string; points?: readonly Point[]; angle?: number };
+export type ElementBox = Box & {
+  id: string;
+  points?: readonly Point[];
+  angle?: number;
+  /** For text: take the new width and wrap to it, instead of scaling the letters. */
+  rewrap?: boolean;
+};
+export type TextStyle = Partial<Pick<ElementOf<'text'>, 'fontSize' | 'fontFamily' | 'textAlign'>>;
+export type Arrowheads = Partial<Pick<ElementOf<'arrow'>, 'startArrowhead' | 'endArrowhead'>>;
 export type Alignment = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
 
 /** What an action wants to change. Nothing is applied until all of it has been checked. */
@@ -46,6 +67,35 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
   const unlocked = (ids: readonly string[]) => live(ids).filter((element) => !element.locked);
   const update = (element: Element, patch: Record<string, unknown>) =>
     change.update.push({ id: element.id, patch });
+  /** The elements plus the labels bound to them. */
+  const withLabels = (elements: Element[]): Element[] => [
+    ...elements,
+    ...elements.flatMap((element) =>
+      (element.boundElements ?? []).flatMap((bound) => {
+        const other = bound.type === 'text' ? scene.get(bound.id) : undefined;
+        return other && !other.isDeleted && !elements.includes(other) ? [other] : [];
+      }),
+    ),
+  ];
+  /** An arrow taken somewhere without any shape it is bound to lets go of them. */
+  const release = (targets: Element[]): void => {
+    const moving = new Set(targets.map((element) => element.id));
+    for (const element of targets) {
+      if (element.type !== 'arrow') continue;
+      const ends = [element.startBinding, element.endBinding];
+      if (ends.some((end) => end && moving.has(end.elementId))) continue;
+      if (ends.some(Boolean)) update(element, { startBinding: null, endBinding: null });
+    }
+  };
+  /** Aligning moves shapes; the arrows bound to them follow on their own. */
+  const leading = (targets: Element[]): Element[] => {
+    const ids = new Set(targets.map((element) => element.id));
+    return targets.filter(
+      (element) =>
+        element.type !== 'arrow' ||
+        ![element.startBinding, element.endBinding].some((end) => end && ids.has(end.elementId)),
+    );
+  };
 
   switch (action.type) {
     case 'addElements': {
@@ -56,13 +106,17 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
     case 'deleteElements':
       for (const element of unlocked(action.ids)) update(element, { isDeleted: true });
       break;
-    case 'moveElements':
-      for (const element of unlocked(action.ids)) {
+    case 'moveElements': {
+      const targets = unlocked(action.ids);
+      if (action.dx || action.dy) release(targets);
+      for (const element of targets) {
         update(element, { x: element.x + action.dx, y: element.y + action.dy });
       }
       break;
+    }
     case 'resizeElements':
-      for (const { id, x, y, width, height, points, angle } of action.boxes) {
+      release(unlocked(action.boxes.map((box) => box.id)));
+      for (const { id, x, y, width, height, points, angle, rewrap } of action.boxes) {
         const element = scene.get(id);
         if (!element || element.isDeleted || element.locked) continue;
         const sx = element.width ? width / element.width : 1;
@@ -70,14 +124,19 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
         const patch: Record<string, unknown> = { x, y, width, height };
         if (isLinear(element)) patch.points = points ?? element.points.map(([px, py]) => [px * sx, py * sy]);
         if (angle !== undefined) patch.angle = normaliseAngle(angle);
-        if (element.type === 'text') {
+        if (element.type === 'text' && rewrap) {
+          // The height follows from the wrapping.
+          delete patch.height;
+          patch.autoResize = false;
+        } else if (element.type === 'text') {
           patch.fontSize = Math.min(1000, Math.max(1, element.fontSize * Math.abs(sy)));
         }
         update(element, patch);
       }
       break;
     case 'alignElements': {
-      const targets = unlocked(action.ids);
+      const targets = leading(unlocked(action.ids));
+      release(targets);
       const all = commonBounds(targets);
       for (const element of targets) {
         const box = boundsOf(element);
@@ -97,12 +156,16 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       }
       break;
     }
-    case 'distributeElements':
-      planDistribute(action.axis, unlocked(action.ids), update);
+    case 'distributeElements': {
+      const targets = leading(unlocked(action.ids));
+      release(targets);
+      planDistribute(action.axis, targets, update);
       break;
+    }
     case 'rotateElements': {
       const targets = unlocked(action.ids);
       const pivot = action.pivot ?? centre(commonBounds(targets));
+      if (action.angle) release(targets);
       for (const element of targets) {
         const [cx, cy] = rotate(centre(element), pivot, action.angle);
         update(element, {
@@ -117,6 +180,7 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       const targets = unlocked(action.ids);
       const [mx, my] = centre(commonBounds(targets));
       const horizontal = action.axis === 'horizontal';
+      release(targets);
       for (const element of targets) {
         const [cx, cy] = centre(element);
         const patch: Record<string, unknown> = { angle: normaliseAngle(-element.angle) };
@@ -127,21 +191,39 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
             horizontal ? [element.width - px, py] : [px, element.height - py],
           );
         }
+        // A mirror image aims at the other side of the shape.
+        if (element.type === 'arrow') {
+          for (const end of ['startBinding', 'endBinding'] as const) {
+            const binding = element[end];
+            if (binding && targets.some((other) => other.id === binding.elementId)) {
+              patch[end] = { ...binding, focus: -binding.focus };
+            }
+          }
+        }
         update(element, patch);
       }
       break;
     }
-    case 'setStyle':
-      for (const element of unlocked(action.ids)) update(element, { ...action.style });
+    case 'setStyle': {
+      const targets = unlocked(action.ids);
+      for (const element of targets) update(element, { ...action.style });
+      // A label takes its shape's colour and fade, and nothing else.
+      const { strokeColor, opacity } = action.style;
+      const shared = {
+        ...(strokeColor === undefined ? {} : { strokeColor }),
+        ...(opacity === undefined ? {} : { opacity }),
+      };
+      for (const label of withLabels(targets).slice(targets.length)) update(label, shared);
       break;
+    }
     case 'setLocked':
-      for (const element of live(action.ids)) update(element, { locked: action.locked });
+      for (const element of withLabels(live(action.ids))) update(element, { locked: action.locked });
       break;
     case 'reorderElements':
       planReorder(action, scene, unlocked(action.ids), update);
       break;
     case 'duplicateElements':
-      change.add = duplicate(live(action.ids), action.offset, scene, env);
+      change.add = duplicate(withLabels(live(action.ids)), action.offset, scene, env);
       break;
     case 'group': {
       const targets = unlocked(action.ids);
@@ -160,6 +242,35 @@ export function plan(action: Action, scene: Scene, env: Environment): Change {
       }
       break;
     }
+    case 'editPath': {
+      const element = scene.get(action.id);
+      if (!element || element.isDeleted || element.locked) break;
+      if (element.type !== 'arrow' && element.type !== 'line') break;
+      if (action.points.length < 2) break;
+      const patch: Record<string, unknown> = pathGeometry(action.points);
+      if (element.type === 'arrow') {
+        if (action.startBinding !== undefined) patch.startBinding = action.startBinding;
+        if (action.endBinding !== undefined) patch.endBinding = action.endBinding;
+      }
+      update(element, patch);
+      break;
+    }
+    case 'editText': {
+      const element = scene.get(action.id);
+      if (element?.type !== 'text' || element.isDeleted || element.locked) break;
+      update(element, { originalText: action.text, text: action.text });
+      break;
+    }
+    case 'setTextStyle':
+      for (const element of withLabels(unlocked(action.ids))) {
+        if (element.type === 'text') update(element, { ...action.style });
+      }
+      break;
+    case 'setArrowheads':
+      for (const element of unlocked(action.ids)) {
+        if (element.type === 'arrow') update(element, { ...action.heads });
+      }
+      break;
   }
   return change;
 }

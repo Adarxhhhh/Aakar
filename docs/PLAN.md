@@ -98,10 +98,17 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       snapping and `pnpm bench`. M1 is done. With 2,000 elements on an Apple M2 in Chromium, pan, zoom and
       one-element drag hold 60 fps at 100% and with everything on screen. Dragging all 2,000 at once runs at
       about 40 fps (about 10 ms of each step is the engine). No section 15.4 item is due yet.
-- Phase 4 notes: bound labels and arrows do not yet follow their shape, and deleting a shape does not unbind.
-  Text, arrows and frames are drawn only roughly, since no tool makes them yet. Add the Caveat font (D12).
-- Phase 5 notes: pictures must be exempt from the dark-mode filter (section 4.10). The context menu,
-  clipboard, groups (selecting one member selects all) and frame clipping are still to do.
+- [x] Phase 4 (M2a): text, labels, arrows and bindings. Arrows bind to shapes and follow them, labels
+      wrap and grow their shapes, and one undo takes back an edit with everything that followed from it.
+      174 unit and property tests and the browser tests in three engines pass. With 2,000 linked and
+      labelled elements, pan, zoom and one-element drag run at 58 to 60 fps. Dragging all of them at once
+      runs at about 25 fps (about 12 ms of each step is the engine). M2 finishes in phase 5. No section
+      15.4 item is due yet.
+- Phase 5 notes: pictures must be exempt from the dark-mode filter (section 4.10). Quick connect, elbow
+  arrows, the context menu, clipboard, groups (selecting one member selects all), images, eraser and laser
+  are still to do. Frames are drawn only roughly and have no clipping.
+- Phase 6 notes: `engine.load()` does not yet repair bindings, containers or `boundElements` in the data
+  it is given. A dangling one is ignored, and dropped when its element next changes.
 - Phase 19 notes: two-finger pinch on a touch screen, and screenshot tests of rough rendering (section 15).
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createElement, type ElementType } from '../apps/web/src/engine/index.ts';
+import { createElement, Engine, type Element, type ElementType } from '../apps/web/src/engine/index.ts';
 import { testEnvironment } from '../apps/web/src/engine/testing.ts';
 import type { Editor } from '../apps/web/src/editor/editor.ts';
 
@@ -38,6 +38,41 @@ function board(count: number) {
     );
     return { ...element, index: `a${String(i).padStart(5, '0')}1` };
   });
+}
+
+/** The same number of elements as a diagram: labelled boxes, each pair joined by a labelled arrow. */
+function linked(count: number) {
+  const env = testEnvironment();
+  const engine = new Engine(env);
+  const add = (init: Parameters<typeof createElement>[0]) => {
+    const element = createElement(init, env) as Element;
+    engine.dispatch({ type: 'addElements', elements: [element] });
+    return element.id;
+  };
+  const label = (containerId: string, text: string) =>
+    add({ type: 'text', x: 0, y: 0, text, originalText: text, containerId, textAlign: 'center' });
+  // Two boxes, an arrow and three labels make six elements.
+  for (let i = 0; i < count / 6; i++) {
+    const [x, y] = [(i % 16) * 620, Math.floor(i / 16) * 120];
+    const [a, b] = [0, 360].map((dx) => add({ type: 'rectangle', x: x + dx, y, width: 160, height: 80 }));
+    label(a!, 'service');
+    label(b!, 'database');
+    const arrow = add({
+      type: 'arrow',
+      x,
+      y,
+      width: 100,
+      height: 0,
+      points: [
+        [0, 0],
+        [100, 0],
+      ],
+      startBinding: { elementId: a!, focus: 0, gap: 6 },
+      endBinding: { elementId: b!, focus: 0, gap: 6 },
+    });
+    label(arrow, 'SQL');
+  }
+  return engine.elements();
 }
 
 interface Result {
@@ -112,21 +147,22 @@ function measure(
   );
 }
 
-for (const [count, budget] of [
-  [2_000, 55],
-  [10_000, 30],
+for (const [count, budget, make, name] of [
+  [2_000, 55, board, 'elements'],
+  [2_000, 55, linked, 'linked and labelled elements'],
+  [10_000, 30, board, 'elements'],
 ] as const) {
-  test(`${count} elements keep ${budget} frames a second or better`, async ({ page }) => {
+  test(`${count} ${name} keep ${budget} frames a second or better`, async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
-    const elements = board(count);
+    const elements = make(count);
     const load = await page.evaluate(async (elements) => {
       const start = performance.now();
       window.aakarBench.engine.load(elements);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       return performance.now() - start;
     }, elements);
-    console.log(`${count} elements: loaded and first painted in ${load.toFixed(0)} ms`);
+    console.log(`${count} ${name}: loaded and first painted in ${load.toFixed(0)} ms`);
 
     for (const zoom of ['full', 'all'] as const) {
       for (const scenario of ['pan', 'zoom', 'drag'] as const) {

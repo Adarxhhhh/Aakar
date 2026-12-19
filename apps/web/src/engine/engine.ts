@@ -1,13 +1,18 @@
 /** The imperative API the app talks to. No React here (architecture rule 1). */
 import { plan, type Action } from './elements/actions.ts';
+import { Draft } from './elements/draft.ts';
 import { browserEnvironment, type Environment } from './elements/random.ts';
 import { Scene } from './elements/scene.ts';
 import { LIMITS } from './elements/schema.ts';
-import type { Element, Point } from './elements/types.ts';
-import { parseElement, validatePatch } from './elements/validate.ts';
+import { settle } from './elements/settle.ts';
+import type { Element, ElementOf, Point } from './elements/types.ts';
+import { parseElement } from './elements/validate.ts';
 import { EngineError } from './errors.ts';
+import { BIND_REACH, insideShape, isBindable, outlineDistance } from './geometry/binding.ts';
 import { boundsOf, type Box } from './geometry/bounds.ts';
 import { hitElement, hitTolerance, inSelectionBox } from './geometry/hit.ts';
+import { bulge } from './geometry/path.ts';
+import { approximateMeasure, type Measure } from './geometry/text.ts';
 import { History, mergeDelta, type Delta, type Entry, type Patch } from './history/history.ts';
 
 export interface ChangeEvent {
@@ -31,7 +36,10 @@ export class Engine {
   private open: Entry | null = null;
   private listeners = new Set<(event: ChangeEvent) => void>();
 
-  constructor(private readonly env: Environment = browserEnvironment) {}
+  constructor(
+    private readonly env: Environment = browserEnvironment,
+    private readonly measure: Measure = approximateMeasure,
+  ) {}
 
   /** Replaces the board with stored elements. All are checked first; history starts again. */
   load(elements: readonly unknown[]): void {
@@ -79,29 +87,33 @@ export class Engine {
   /** Applies one action, all or nothing. Returns the ids it changed or created. */
   dispatch(action: Action): string[] {
     const change = plan(action, this.scene, this.env);
-    const records: Element[] = [];
-    const deltas: [string, Delta][] = [];
-
     if (this.scene.size + change.add.length > LIMITS.elements) throw new EngineError('Too many elements');
+
+    const draft = new Draft(this.scene);
     const added = new Set<string>();
     for (const input of change.add) {
       const element = parseElement(input);
       if (this.scene.get(element.id) || added.has(element.id)) throw new EngineError('Id already in use');
       added.add(element.id);
-      records.push(element);
-      deltas.push([element.id, { before: { isDeleted: true }, after: { isDeleted: element.isDeleted } }]);
+      draft.add(element);
     }
+    for (const { id, patch } of change.update) draft.patch(id, patch);
+    settle(draft, this.measure);
 
-    // One patch per element, so that each delta describes the whole change to it.
-    const patches = new Map<string, Patch>();
-    for (const { id, patch } of change.update) patches.set(id, { ...patches.get(id), ...patch });
-    for (const [id, patch] of patches) {
+    const records: Element[] = [];
+    const deltas: [string, Delta][] = [];
+    // One delta per element, describing the whole change to it.
+    for (const id of draft.touched()) {
       const current = this.scene.get(id);
-      if (!current) continue;
-      validatePatch(current.type, patch);
+      const next = draft.get(id)!;
+      if (!current) {
+        records.push(parseElement(next));
+        deltas.push([id, { before: { isDeleted: true }, after: { isDeleted: next.isDeleted } }]);
+        continue;
+      }
       const before: Patch = {};
       const after: Patch = {};
-      for (const [key, value] of Object.entries(patch)) {
+      for (const [key, value] of Object.entries(next)) {
         const old = (current as unknown as Patch)[key];
         if (same(old, value)) continue;
         before[key] = old;
@@ -136,7 +148,12 @@ export class Engine {
   commit(): void {
     const entry = this.open;
     this.open = null;
-    if (!entry?.deltas.size) return;
+    if (!entry) return;
+    // Something changed and then changed back leaves no step to undo.
+    for (const [id, delta] of entry.deltas) {
+      if (same(delta.before, delta.after)) entry.deltas.delete(id);
+    }
+    if (!entry.deltas.size) return;
     entry.selectionAfter = this.selected;
     this.history.push(entry);
   }
@@ -160,29 +177,70 @@ export class Engine {
     return Boolean(entry);
   }
 
-  /** The topmost element under a point, or undefined. */
+  /** The topmost element under a point, or undefined. A label stands for what it is bound to. */
   hitTest(point: Point, zoom = 1, includeLocked = false): Element | undefined {
     const tolerance = hitTolerance(zoom);
     const [x, y] = point;
     if (!Number.isFinite(x + y + tolerance)) return undefined;
-    const near = this.scene.grid.query({
-      x: x - tolerance,
-      y: y - tolerance,
-      width: tolerance * 2,
-      height: tolerance * 2,
-    });
     let best: Element | undefined;
-    for (const id of near) {
-      const element = this.scene.get(id)!;
-      if (element.locked && !includeLocked) continue;
-      if (best && element.index < best.index) continue;
+    for (const element of this.near(point, tolerance)) {
+      const target = this.containerOf(element) ?? element;
+      if (target.locked && !includeLocked) continue;
+      if (best && target.index < best.index) continue;
       // A rotated shape reaches outside its upright box, so test the box it really covers.
       const box = boundsOf(element);
-      if (x < box.x - tolerance || x > box.x + box.width + tolerance) continue;
-      if (y < box.y - tolerance || y > box.y + box.height + tolerance) continue;
-      if (hitElement(element, point, tolerance)) best = element;
+      const reach = tolerance + bulge(element);
+      if (x < box.x - reach || x > box.x + box.width + reach) continue;
+      if (y < box.y - reach || y > box.y + box.height + reach) continue;
+      if (hitElement(element, point, tolerance)) best = target;
     }
     return best;
+  }
+
+  /** The topmost bindable shape that a point is inside, whether or not it is filled. */
+  shapeAt(point: Point): Element | undefined {
+    let best: Element | undefined;
+    for (const element of this.near(point, 0)) {
+      if (element.locked || !isBindable(element) || !insideShape(element, point)) continue;
+      if (!best || element.index > best.index) best = element;
+    }
+    return best;
+  }
+
+  /**
+   * The shape an arrow end at this point would take hold of: the smallest one that the point is
+   * inside or close to the outline of.
+   */
+  bindingTarget(point: Point, zoom = 1): { shape: Element; onOutline: boolean } | undefined {
+    const reach = BIND_REACH / zoom;
+    if (!Number.isFinite(point[0] + point[1] + reach)) return undefined;
+    let best: { shape: Element; onOutline: boolean } | undefined;
+    const area = (element: Element) => element.width * element.height;
+    for (const element of this.near(point, reach)) {
+      if (!isBindable(element)) continue;
+      const onOutline = outlineDistance(element, point) <= reach;
+      if (!onOutline && !insideShape(element, point)) continue;
+      const smaller = !best || area(element) < area(best.shape);
+      if (smaller || (area(element) === area(best!.shape) && element.index > best!.shape.index)) {
+        best = { shape: element, onOutline };
+      }
+    }
+    return best;
+  }
+
+  /** The text bound inside a shape or onto an arrow. */
+  labelOf(id: string): ElementOf<'text'> | undefined {
+    for (const bound of this.scene.get(id)?.boundElements ?? []) {
+      const other = this.scene.get(bound.id);
+      if (other?.type === 'text' && !other.isDeleted && other.containerId === id) return other;
+    }
+  }
+
+  /** What a bound text belongs to, while that still exists. */
+  containerOf(element: Element): Element | undefined {
+    if (element.type !== 'text' || !element.containerId) return undefined;
+    const container = this.scene.get(element.containerId);
+    return container?.isDeleted ? undefined : container;
   }
 
   /** Elements picked by a drag box, bottom first. */
@@ -190,7 +248,18 @@ export class Engine {
     const near = this.scene.grid.query(box);
     return this.scene
       .all()
-      .filter((element) => near.has(element.id) && !element.locked && inSelectionBox(element, box, mode));
+      .filter(
+        (element) =>
+          near.has(element.id) &&
+          !element.locked &&
+          !this.containerOf(element) &&
+          inSelectionBox(element, box, mode),
+      );
+  }
+
+  private near([x, y]: Point, reach: number): Element[] {
+    const ids = this.scene.grid.query({ x: x - reach, y: y - reach, width: reach * 2, height: reach * 2 });
+    return [...ids].map((id) => this.scene.get(id)!);
   }
 
   private revise(current: Element, patch: Patch): Element {
@@ -216,8 +285,12 @@ export class Engine {
     this.emit(changed);
   }
 
+  /** What can be selected: existing elements, and never a bound label by itself. */
   private visibleIds(ids: readonly string[]): string[] {
-    return [...new Set(ids)].filter((id) => this.scene.get(id)?.isDeleted === false);
+    return [...new Set(ids)].filter((id) => {
+      const element = this.scene.get(id);
+      return element?.isDeleted === false && !this.containerOf(element);
+    });
   }
 
   private emit(changed: ReadonlySet<string>): void {

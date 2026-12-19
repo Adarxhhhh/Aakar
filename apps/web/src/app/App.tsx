@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Editor } from '../editor/editor';
 import { browserEnvironment, Engine } from '../engine';
+import { canvasMeasure } from '../render/fonts';
 import { APP_NAME } from '../shared/appName';
 import styles from './App.module.css';
 import { Board } from './board/Board';
@@ -9,7 +10,7 @@ import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { applyTheme, loadTheme, nextTheme } from './theme';
 
 function createEditor(): Editor {
-  const editor = new Editor(new Engine(browserEnvironment), browserEnvironment);
+  const editor = new Editor(new Engine(browserEnvironment, canvasMeasure()), browserEnvironment);
   // Only the benchmark build exposes the editor; `pnpm check:bundle` fails if a release does.
   if (import.meta.env.MODE === 'bench') Object.assign(window, { aakarBench: editor });
   return editor;

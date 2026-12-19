@@ -200,7 +200,7 @@ describe('actions', () => {
     const { engine, add, rect } = setup();
     const outside = rect(500, 500);
     const box = rect(0, 0);
-    const label = add({ type: 'text', x: 0, y: 0, text: 'api', containerId: box.id });
+    const label = add({ type: 'text', x: 0, y: 0, text: 'api', originalText: 'api', containerId: box.id });
     const arrow = add({
       type: 'arrow',
       x: 0,
@@ -211,10 +211,12 @@ describe('actions', () => {
     engine.dispatch({ type: 'group', ids: [box.id, label.id], groupId: 'g1' });
     engine.dispatch({ type: 'duplicateElements', ids: [box.id, label.id, arrow.id], offset: [10, 10] });
 
-    const [boxCopy, labelCopy, arrowCopy] = engine.selection.map((id) => engine.get(id)!);
-    expect(order(engine).slice(-3)).toEqual(engine.selection);
+    // The label copy comes along but is never selected by itself.
+    const [boxCopy, arrowCopy] = engine.selection.map((id) => engine.get(id)!);
+    const labelCopy = engine.labelOf(boxCopy!.id)!;
+    expect(order(engine).slice(-3)).toEqual([boxCopy!.id, labelCopy.id, arrowCopy!.id]);
     expect(boxCopy).toMatchObject({ x: 10, y: 10 });
-    expect(labelCopy).toMatchObject({ containerId: boxCopy!.id, groupIds: boxCopy!.groupIds });
+    expect(labelCopy).toMatchObject({ containerId: boxCopy!.id, originalText: 'api' });
     expect(boxCopy!.groupIds).not.toEqual(['g1']);
     expect(arrowCopy).toMatchObject({ startBinding: { elementId: boxCopy!.id }, endBinding: null });
   });

@@ -39,7 +39,10 @@ describe('parsing untrusted elements', () => {
 
   it('caps text and point counts', () => {
     const text = createElement({ type: 'text', x: 0, y: 0 }, env);
-    expect(() => parseElement({ ...text, text: 'a'.repeat(LIMITS.text + 1) })).toThrow(EngineError);
+    const long = 'a'.repeat(LIMITS.text + 1);
+    expect(() => parseElement({ ...text, originalText: long })).toThrow(EngineError);
+    // The wrapped copy has room for the line breaks, and no more.
+    expect(() => parseElement({ ...text, text: long.repeat(2) })).toThrow(EngineError);
     const line = createElement({ type: 'line', x: 0, y: 0 }, env);
     const points = Array.from({ length: LIMITS.points + 1 }, () => [0, 0]);
     expect(() => parseElement({ ...line, points })).toThrow(EngineError);

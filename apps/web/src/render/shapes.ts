@@ -3,7 +3,19 @@ import getStroke from 'perfect-freehand';
 import { RoughCanvas } from 'roughjs/bin/canvas';
 import { RoughGenerator } from 'roughjs/bin/generator';
 import type { Drawable, Options } from 'roughjs/bin/core';
-import type { Element, ElementOf, Point } from '../engine/index.ts';
+import {
+  bulge,
+  curveSegments,
+  endDirection,
+  isCurved,
+  type Element,
+  type ElementOf,
+  type Point,
+} from '../engine/index.ts';
+import { arrowhead } from './arrowheads.ts';
+import { fontOf } from './fonts.ts';
+
+const HEAD = 16;
 
 /** Beyond this size a sketchy outline and fill cost far too much to compute, so it is drawn plainly. */
 const HUGE = 20_000;
@@ -57,6 +69,26 @@ function roundedPath(corners: readonly Point[], radius: number): string {
   return `${parts.join(' ')} Z`;
 }
 
+const curvePath = (points: readonly Point[], closed: boolean): string => {
+  const parts = curveSegments(points).map(([, b, c, d]) => `C ${b.join(' ')} ${c.join(' ')} ${d.join(' ')}`);
+  return `M ${points[0]!.join(' ')} ${parts.join(' ')}${closed ? ' Z' : ''}`;
+};
+
+function heads(element: ElementOf<'arrow'>): Drawable[] {
+  const { points } = element;
+  const curved = isCurved(element);
+  const base = { ...options(element, false), roughness: element.roughness / 2 };
+  return (['start', 'end'] as const).flatMap((end) => {
+    const kind = end === 'start' ? element.startArrowhead : element.endArrowhead;
+    if (!kind) return [];
+    const [tip, next] = end === 'start' ? [points[0]!, points[1]!] : [points.at(-1)!, points.at(-2)!];
+    // A short arrow gets a smaller head, so the head never swallows it.
+    const reach = Math.hypot(tip[0] - next[0], tip[1] - next[1]);
+    const size = Math.max(6, Math.min(HEAD, reach / 2)) + element.strokeWidth;
+    return arrowhead(generator, kind, tip, endDirection(points, curved, end), size, base);
+  });
+}
+
 function roughDrawables(element: Element): Drawable[] {
   const { width: w, height: h } = element;
   const radius = element.roundness ? Math.min(w, h) * 0.25 : 0;
@@ -96,8 +128,12 @@ function roughDrawables(element: Element): Drawable[] {
       if (points.length < 2) return [];
       const closed = element.type === 'line' && element.polygon;
       const opts = options(element, closed);
-      if (element.roundness && points.length > 2) return [generator.curve(points, opts)];
-      return [closed ? generator.polygon(points, opts) : generator.linearPath(points, opts)];
+      const body = isCurved(element)
+        ? generator.path(curvePath(points, closed), opts)
+        : closed
+          ? generator.polygon(points, opts)
+          : generator.linearPath(points, opts);
+      return element.type === 'arrow' ? [body, ...heads(element)] : [body];
     }
     default:
       return [];
@@ -124,13 +160,9 @@ export function shapeOf(element: Element): Shape {
   return { kind: 'rough', drawables: roughDrawables(element) };
 }
 
-/** Room needed around the element's box for stroke width and wobble. */
+/** Room needed around the element's box for stroke width, wobble and arrowheads. */
 export function overhang(element: Element): number {
-  const bulge =
-    element.roundness && (element.type === 'line' || element.type === 'arrow')
-      ? Math.max(element.width, element.height) * 0.1
-      : 0;
-  return 12 + element.strokeWidth * 4 + bulge;
+  return 14 + element.strokeWidth * 4 + bulge(element);
 }
 
 const painters = new WeakMap<object, RoughCanvas>();
@@ -140,12 +172,15 @@ export function paintShape(ctx: CanvasRenderingContext2D, element: Element, shap
   const { width: w, height: h } = element;
   switch (element.type) {
     case 'text': {
-      // Full text layout arrives with the text tool (phase 4).
       ctx.fillStyle = element.strokeColor;
-      ctx.font = `${element.fontSize}px sans-serif`;
-      ctx.textBaseline = 'top';
-      const lines = element.text.split('\n');
-      lines.forEach((line, i) => ctx.fillText(line, 0, i * element.fontSize * element.lineHeight));
+      ctx.font = fontOf(element.fontFamily, element.fontSize);
+      // The middle of each line box, which is where the text editor puts it too.
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = element.textAlign;
+      const x = element.textAlign === 'left' ? 0 : element.textAlign === 'center' ? w / 2 : w;
+      const lineHeight = element.fontSize * element.lineHeight;
+      element.text.split('\n').forEach((line, i) => ctx.fillText(line, x, (i + 0.5) * lineHeight));
+      ctx.textAlign = 'start';
       return;
     }
     case 'frame':
@@ -153,7 +188,7 @@ export function paintShape(ctx: CanvasRenderingContext2D, element: Element, shap
       ctx.lineWidth = 1;
       ctx.strokeRect(0, 0, w, h);
       ctx.fillStyle = '#495057';
-      ctx.font = '14px sans-serif';
+      ctx.font = fontOf(2, 14);
       ctx.textBaseline = 'bottom';
       ctx.fillText(element.name, 0, -4);
       return;

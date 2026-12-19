@@ -11,19 +11,23 @@ import {
 
 export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';
 export const ROTATE_OFFSET = 24;
+/** Screen pixels between a text and its selection box, so no handle covers a letter. */
+export const TEXT_PADDING = 6;
 
 /** The box the handles sit on. One element keeps its own rotation; several share an upright box. */
 export interface Frame {
   box: Box;
   angle: number;
+  /** One text element, which is widened from its sides and scaled from its corners. */
+  text?: boolean;
 }
 
 export function frameOf(elements: readonly Element[]): Frame | null {
   const [first] = elements;
   if (!first) return null;
   if (elements.length > 1) return { box: commonBounds(elements), angle: 0 };
-  const { x, y, width, height, angle } = first;
-  return { box: { x, y, width, height }, angle };
+  const { x, y, width, height, angle, type } = first;
+  return { box: { x, y, width, height }, angle, ...(type === 'text' ? { text: true } : {}) };
 }
 
 /** Which way each handle pulls: -1 is left or top, 1 is right or bottom. */
@@ -34,7 +38,15 @@ export const direction = (handle: Handle): Point => [
 
 const middle = ({ x, y, width, height }: Box): Point => [x + width / 2, y + height / 2];
 
-export function framePoints({ box, angle }: Frame): Point[] {
+/** The box as drawn, which for a text stands a little clear of it. */
+function drawnBox({ box, text }: Frame, zoom: number): Box {
+  const pad = text ? TEXT_PADDING / zoom : 0;
+  return { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
+}
+
+export function framePoints(frame: Frame, zoom: number): Point[] {
+  const { angle } = frame;
+  const box = drawnBox(frame, zoom);
   const { x, y, width, height } = box;
   return (
     [
@@ -47,7 +59,8 @@ export function framePoints({ box, angle }: Frame): Point[] {
 }
 
 export function handlesOf(frame: Frame, zoom: number): { id: Handle; at: Point }[] {
-  const { box, angle } = frame;
+  const { angle } = frame;
+  const box = drawnBox(frame, zoom);
   const [cx, cy] = middle(box);
   const flatX = box.width * zoom < 1;
   const flatY = box.height * zoom < 1;
@@ -55,6 +68,7 @@ export function handlesOf(frame: Frame, zoom: number): { id: Handle; at: Point }
   const handles = ids
     .filter((id) => {
       const [hx, hy] = direction(id);
+      if (frame.text) return hx !== 0;
       // A flat line can only be stretched along itself.
       if ((flatX && hx) || (flatY && hy)) return false;
       // Tiny selections keep just their corners, so the handles do not cover one another.
@@ -85,6 +99,15 @@ export interface Resized {
  * The new box, in the frame's own unrotated axes, when a handle is dragged to `point`.
  * Dragging past the opposite side turns the box over.
  */
+/** Takes a pointer that grabbed a padded handle back to the edge it stands for. */
+export function unpadded(frame: Frame, handle: Handle, [x, y]: Point, zoom: number): Point {
+  if (!frame.text) return [x, y];
+  const [hx, hy] = direction(handle);
+  const pad = TEXT_PADDING / zoom;
+  const [dx, dy] = rotate([hx * pad, hy * pad], [0, 0], frame.angle);
+  return [x - dx, y - dy];
+}
+
 export function resizeBox(
   { box, angle }: Frame,
   handle: Handle,

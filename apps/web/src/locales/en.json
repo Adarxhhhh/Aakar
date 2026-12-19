@@ -8,10 +8,11 @@
   "board": {
     "label": "Board",
     "empty": "A blank canvas. Start with a client, and see where it leads.",
-    "hint": "Press R to draw a box, or pick a tool above.",
+    "hint": "Press R to draw a box and A to join two, or double-click to write.",
     "canvas": "Drawing canvas",
     "back": "Scroll back to content",
-    "summary": "Shapes on the board: {{count}}. Selected: {{selected}}."
+    "summary": "Shapes on the board: {{count}}. Selected: {{selected}}.",
+    "text": "Text"
   },
   "update": {
     "ready": "A new version is ready. Reload when you are ready.",
@@ -33,7 +34,9 @@
     "line": "Line",
     "freedraw": "Pencil",
     "keep": "Keep tool",
-    "title": "{{name}} ({{keys}})"
+    "title": "{{name}} ({{keys}})",
+    "arrow": "Arrow",
+    "text": "Text"
   },
   "style": {
     "label": "Style",
@@ -114,6 +117,48 @@
     "distributeBy": {
       "horizontal": "Across",
       "vertical": "Down"
+    },
+    "arrowKind": "Arrow type",
+    "kind": {
+      "sharp": "Straight",
+      "round": "Curved"
+    },
+    "startHead": "Start of arrow",
+    "endHead": "End of arrow",
+    "head": {
+      "none": "None",
+      "arrow": "Arrow",
+      "bar": "Bar",
+      "dot": "Dot",
+      "circle": "Circle",
+      "circle_outline": "Open circle",
+      "triangle": "Triangle",
+      "triangle_outline": "Open triangle",
+      "diamond": "Diamond",
+      "diamond_outline": "Open diamond",
+      "crowfoot_one": "Crow's foot: one",
+      "crowfoot_many": "Crow's foot: many",
+      "crowfoot_one_or_many": "Crow's foot: one or many"
+    },
+    "font": "Font",
+    "fonts": {
+      "1": "Hand-drawn",
+      "2": "Normal",
+      "3": "Code"
+    },
+    "size": "Text size",
+    "sizes": {
+      "16": "S",
+      "20": "M",
+      "28": "L",
+      "36": "XL"
+    },
+    "sizeExact": "Exact text size",
+    "textAlign": "Text alignment",
+    "textAlignTo": {
+      "left": "Left",
+      "center": "Centre",
+      "right": "Right"
     }
   },
   "bar": {

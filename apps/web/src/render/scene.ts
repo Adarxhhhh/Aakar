@@ -19,6 +19,10 @@ export interface Frame extends Surface {
   elements: readonly Element[];
   draft: Element | null;
   grid: boolean;
+  /** The text being typed, which the editor on top of the canvas shows instead. */
+  editing: string | null;
+  /** The page colour as stored colours go, for the patch behind an arrow's label. */
+  background: string;
 }
 
 function paintGrid(ctx: CanvasRenderingContext2D, { viewport, width, height }: Surface): void {
@@ -69,13 +73,39 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
     paint();
   };
 
+  // A label is drawn straight after what it is bound to, whatever its own place in the order.
+  const containers = new Set(elements.map((element) => element.id));
+  const labels = new Map<string, Element>();
   for (const element of elements) {
-    if (!boxesOverlap(wide, boundsOf(element))) continue;
+    if (element.type === 'text' && element.containerId && containers.has(element.containerId)) {
+      labels.set(element.containerId, element);
+    }
+  }
+  const draw = (element: Element) => {
+    if (element.id === frame.editing || !boxesOverlap(wide, boundsOf(element))) return;
     const tiny = Math.max(element.width, element.height) * viewport.zoom < TINY;
     place(element, () => {
       if (tiny && element.type !== 'text') paintShape(ctx, element, { kind: 'plain' });
       else cache.draw(ctx, element, scale);
     });
+  };
+
+  for (const element of elements) {
+    if (element.type === 'text' && element.containerId && containers.has(element.containerId)) continue;
+    draw(element);
+    const label = labels.get(element.id);
+    if (!label) continue;
+    // On an arrow the label gets a patch of canvas, so the line never strikes through it.
+    if (element.type === 'arrow' && label.type === 'text' && boxesOverlap(wide, boundsOf(label))) {
+      place(label, () => {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = frame.background;
+        // Only as tall as the letters, so a parallel arrow beside it stays whole.
+        const lead = (label.fontSize * (label.lineHeight - 1)) / 2;
+        ctx.fillRect(-4, lead, label.width + 8, label.height - lead * 2);
+      });
+    }
+    draw(label);
   }
   // The draft changes on every move, so caching it would be wasted work.
   if (draft) place(draft, () => paintShape(ctx, draft, shapeOf(draft)));

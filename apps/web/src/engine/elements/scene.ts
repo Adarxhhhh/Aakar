@@ -2,6 +2,7 @@ import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { EngineError } from '../errors.ts';
 import { boundsOf } from '../geometry/bounds.ts';
 import { SpatialGrid } from '../geometry/grid.ts';
+import { bulge } from '../geometry/path.ts';
 import { LIMITS } from './schema.ts';
 import type { Element } from './types.ts';
 import { parseElement } from './validate.ts';
@@ -60,7 +61,16 @@ export class Scene {
     this.cache = null;
     this.records.set(element.id, deepFreeze(element));
     if (element.isDeleted) this.grid.remove(element.id);
-    else this.grid.set(element.id, boundsOf(element));
+    else {
+      const { x, y, width, height } = boundsOf(element);
+      const spill = bulge(element);
+      this.grid.set(element.id, {
+        x: x - spill,
+        y: y - spill,
+        width: width + spill * 2,
+        height: height + spill * 2,
+      });
+    }
   }
 
   /** Builds a scene from stored or imported data, checking every element and repairing bad z-order. */

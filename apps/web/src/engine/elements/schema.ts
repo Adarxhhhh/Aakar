@@ -155,7 +155,8 @@ export const elementSchemas = {
   text: z.strictObject({
     ...base,
     type: z.literal('text'),
-    text: z.string().max(LIMITS.text),
+    // Wrapping adds line breaks to what was typed.
+    text: z.string().max(LIMITS.text * 2),
     originalText: z.string().max(LIMITS.text),
     fontSize: z.number().min(1).max(1000),
     fontFamily: z.union([z.literal(1), z.literal(2), z.literal(3)]),

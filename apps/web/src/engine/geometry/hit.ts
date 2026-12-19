@@ -1,6 +1,7 @@
 import { isLinear, type Element, type Point } from '../elements/types.ts';
 import { boxesOverlap, boxContains, boundsOf, centre, corners, type Box } from './bounds.ts';
 import { distanceToEllipse, distanceToPath, pointInPolygon, rotate } from './math.ts';
+import { bulge, flatten, isCurved } from './path.ts';
 
 /** Section 4.10: tolerance in scene pixels. */
 export const hitTolerance = (zoom: number): number => Math.max(8, 10 / zoom);
@@ -10,13 +11,15 @@ export function hitElement(element: Element, scenePoint: Point, tolerance: numbe
   const point = rotate(scenePoint, centre(element), -element.angle);
   const { x, y, width, height } = element;
   const [px, py] = point;
-  if (px < x - tolerance || py < y - tolerance || px > x + width + tolerance || py > y + height + tolerance) {
-    return false;
-  }
+  const reach = tolerance + bulge(element);
+  if (px < x - reach || py < y - reach || px > x + width + reach || py > y + height + reach) return false;
   const filled = element.backgroundColor !== 'transparent';
 
   if (isLinear(element)) {
-    const path = element.points.map(([dx, dy]): Point => [x + dx, y + dy]);
+    const path = flatten(
+      element.points.map(([dx, dy]): Point => [x + dx, y + dy]),
+      isCurved(element),
+    );
     const closed = element.type === 'line' && element.polygon;
     if (closed && filled && pointInPolygon(point, path)) return true;
     return distanceToPath(point, path, closed) <= tolerance;

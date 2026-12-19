@@ -12,6 +12,8 @@ export interface Overlay extends Surface {
   /** The box around the selection, with its handle positions in scene coordinates. */
   outline: readonly Point[] | null;
   handles: readonly { id: string; at: Point }[];
+  /** Shapes an arrow end would take hold of. */
+  binding: readonly Element[];
   marquee: Box | null;
   guides: readonly Guide[];
 }
@@ -28,11 +30,36 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): v
     ctx.stroke();
   };
 
+  for (const element of overlay.binding) {
+    const { x, y, width: w, height: h, angle, type } = element;
+    const [cx, cy] = toScreen(viewport, [x + w / 2, y + h / 2]);
+    // Just outside the shape, where the arrow will stop.
+    const [a, b] = [(w / 2) * viewport.zoom + 4, (h / 2) * viewport.zoom + 4];
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    if (type === 'ellipse') ctx.ellipse(0, 0, a, b, 0, 0, Math.PI * 2);
+    else if (type === 'diamond') {
+      ctx.moveTo(0, -b - 2);
+      ctx.lineTo(a + 2, 0);
+      ctx.lineTo(0, b + 2);
+      ctx.lineTo(-a - 2, 0);
+      ctx.closePath();
+    } else ctx.rect(-a, -b, a * 2, b * 2);
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   ctx.strokeStyle = accent;
   ctx.lineWidth = 1;
   if (overlay.hover) trace(corners(overlay.hover));
   // Several elements are outlined one by one, and so is a locked one, which has no handle box.
-  if (overlay.selected.length > 1 || !overlay.outline) {
+  const pointed = overlay.handles.some((handle) => handle.id === 'point');
+  if (!pointed && (overlay.selected.length > 1 || !overlay.outline)) {
     for (const element of overlay.selected) trace(corners(element));
   }
   if (overlay.outline) {
@@ -47,6 +74,8 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): v
     const [x, y] = toScreen(viewport, at);
     ctx.beginPath();
     if (id === 'rotate') ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    else if (id === 'point') ctx.arc(x, y, 5, 0, Math.PI * 2);
+    else if (id === 'mid') ctx.arc(x, y, 3.5, 0, Math.PI * 2);
     else ctx.rect(x - 4, y - 4, 8, 8);
     ctx.fill();
     ctx.stroke();

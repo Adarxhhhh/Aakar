@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { arrowheadSchema, type ElementOf } from '../../engine';
 import type { Editor, PanelState } from '../../editor/editor';
 import styles from './board.module.css';
 import { ColourField } from './ColourField';
@@ -44,6 +45,70 @@ function Commands(props: { name: string; items: readonly (readonly [string, () =
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const SIZES = [16, 20, 28, 36] as const;
+
+function FontSize({ editor, value }: { editor: Editor; value: number | undefined }) {
+  const { t } = useTranslation();
+  const apply = (text: string) => {
+    if (text && Number(text) !== value) editor.setStyle({ fontSize: Number(text) });
+  };
+  return (
+    <>
+      <Choices
+        name={t('style.size')}
+        options={SIZES}
+        value={value as (typeof SIZES)[number] | undefined}
+        label={(option) => t(`style.sizes.${option}`)}
+        onPick={(fontSize) => editor.setStyle({ fontSize })}
+      />
+      <input
+        key={value}
+        type="number"
+        min="1"
+        max="1000"
+        className={styles.size}
+        aria-label={t('style.sizeExact')}
+        defaultValue={value === undefined ? '' : Math.round(value * 10) / 10}
+        onBlur={(event) => {
+          if (event.target.value !== event.target.defaultValue) apply(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') apply(event.currentTarget.value);
+        }}
+      />
+    </>
+  );
+}
+
+function Arrowhead(props: {
+  name: string;
+  value: ElementOf<'arrow'>['endArrowhead'] | undefined;
+  onPick: (head: ElementOf<'arrow'>['endArrowhead']) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <label className={styles.group}>
+      <span>{props.name}</span>
+      <select
+        className={styles.select}
+        // An empty value shows when the selected arrows differ.
+        value={props.value === undefined ? '' : (props.value ?? 'none')}
+        onChange={(event) => {
+          const { value } = event.target;
+          props.onPick(value === 'none' ? null : arrowheadSchema.parse(value));
+        }}
+      >
+        {props.value === undefined && <option value="" disabled />}
+        {['none', ...arrowheadSchema.options].map((head) => (
+          <option key={head} value={head}>
+            {t(`style.head.${head}`)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -111,27 +176,31 @@ export function StylePanel({ editor, panel }: { editor: Editor; panel: PanelStat
           />
         </>
       )}
-      <Choices
-        name={t('style.width')}
-        options={[1, 2, 4] as const}
-        value={style.strokeWidth}
-        label={(option) => t(`style.strokeWidth.${option}`)}
-        onPick={(strokeWidth) => editor.setStyle({ strokeWidth })}
-      />
-      <Choices
-        name={t('style.line')}
-        options={['solid', 'dashed', 'dotted'] as const}
-        value={style.strokeStyle}
-        label={(option) => t(`style.strokeStyle.${option}`)}
-        onPick={(strokeStyle) => editor.setStyle({ strokeStyle })}
-      />
-      <Choices
-        name={t('style.sloppiness')}
-        options={[0, 1, 2] as const}
-        value={style.roughness}
-        label={(option) => t(`style.roughness.${option}`)}
-        onPick={(roughness) => editor.setStyle({ roughness })}
-      />
+      {panel.outline && (
+        <>
+          <Choices
+            name={t('style.width')}
+            options={[1, 2, 4] as const}
+            value={style.strokeWidth}
+            label={(option) => t(`style.strokeWidth.${option}`)}
+            onPick={(strokeWidth) => editor.setStyle({ strokeWidth })}
+          />
+          <Choices
+            name={t('style.line')}
+            options={['solid', 'dashed', 'dotted'] as const}
+            value={style.strokeStyle}
+            label={(option) => t(`style.strokeStyle.${option}`)}
+            onPick={(strokeStyle) => editor.setStyle({ strokeStyle })}
+          />
+          <Choices
+            name={t('style.sloppiness')}
+            options={[0, 1, 2] as const}
+            value={style.roughness}
+            label={(option) => t(`style.roughness.${option}`)}
+            onPick={(roughness) => editor.setStyle({ roughness })}
+          />
+        </>
+      )}
       {panel.edges && (
         <Choices
           name={t('style.edges')}
@@ -140,6 +209,46 @@ export function StylePanel({ editor, panel }: { editor: Editor; panel: PanelStat
           label={(option) => t(`style.edge.${option}`)}
           onPick={(edges) => editor.setStyle({ edges })}
         />
+      )}
+      {panel.arrow && (
+        <>
+          <Choices
+            name={t('style.arrowKind')}
+            options={['sharp', 'round'] as const}
+            value={style.curve}
+            label={(option) => t(`style.kind.${option}`)}
+            onPick={(curve) => editor.setStyle({ curve })}
+          />
+          <Arrowhead
+            name={t('style.startHead')}
+            value={style.startArrowhead}
+            onPick={(startArrowhead) => editor.setStyle({ startArrowhead })}
+          />
+          <Arrowhead
+            name={t('style.endHead')}
+            value={style.endArrowhead}
+            onPick={(endArrowhead) => editor.setStyle({ endArrowhead })}
+          />
+        </>
+      )}
+      {panel.text && (
+        <>
+          <Choices
+            name={t('style.font')}
+            options={[1, 2, 3] as const}
+            value={style.fontFamily}
+            label={(option) => t(`style.fonts.${option}`)}
+            onPick={(fontFamily) => editor.setStyle({ fontFamily })}
+          />
+          <FontSize editor={editor} value={style.fontSize} />
+          <Choices
+            name={t('style.textAlign')}
+            options={['left', 'center', 'right'] as const}
+            value={style.textAlign}
+            label={(option) => t(`style.textAlignTo.${option}`)}
+            onPick={(textAlign) => editor.setStyle({ textAlign })}
+          />
+        </>
       )}
       <Opacity editor={editor} value={style.opacity} />
 

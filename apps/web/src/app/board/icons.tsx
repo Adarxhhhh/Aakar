@@ -7,6 +7,8 @@ const PATHS: Record<Tool | 'keep', string> = {
   diamond: 'M12 3l9 9-9 9-9-9z',
   ellipse: 'M12 5c5 0 9 3.1 9 7s-4 7-9 7-9-3.1-9-7 4-7 9-7z',
   line: 'M4 19L20 5',
+  arrow: 'M4 19L19 5M11 5h8v8',
+  text: 'M5 7V5h14v2M12 5v14M9 19h6',
   freedraw: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   keep: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3',
 };

@@ -4,6 +4,7 @@ import type { Editor } from '../../editor/editor';
 import styles from './board.module.css';
 import { BottomBar } from './BottomBar';
 import { StylePanel } from './StylePanel';
+import { TextEditor } from './TextEditor';
 import { Toolbar } from './Toolbar';
 import { useCanvases } from './useCanvases';
 import { useUi } from './useUi';
@@ -26,6 +27,7 @@ export function Board({ editor }: { editor: Editor }) {
         <div ref={root} className={styles.canvases}>
           <canvas ref={scene} className={styles.scene} aria-hidden="true" />
           <canvas ref={overlay} className={styles.overlay} role="img" aria-label={t('board.canvas')} />
+          <TextEditor editor={editor} />
         </div>
         {ui.count === 0 && !ui.drawing && (
           <div className={styles.empty}>

@@ -4,6 +4,10 @@
   min-height: 0;
   overflow: hidden;
 }
+.canvases {
+  /* Unlike `hidden`, this cannot be scrolled by the caret in a text field near the edge. */
+  overflow: clip;
+}
 .canvases,
 .scene,
 .overlay {
@@ -19,6 +23,26 @@
 .overlay {
   touch-action: none;
   user-select: none;
+}
+
+.textField {
+  position: absolute;
+  box-sizing: content-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  /* Typed in the stored colours, shown the way the canvas shows them. */
+  filter: var(--canvas-filter);
+  caret-color: currentcolor;
+}
+/* The caret shows where the focus is. */
+.textField:focus-visible {
+  outline: none;
 }
 
 .toolbar,
@@ -170,6 +194,8 @@
   width: 26px;
   height: 26px;
 }
+.select,
+.size,
 .hex {
   font: inherit;
   width: 90px;
@@ -178,6 +204,13 @@
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 7px;
+}
+
+.select {
+  width: 100%;
+}
+.size {
+  width: 64px;
 }
 
 .empty {
