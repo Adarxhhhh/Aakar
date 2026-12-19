@@ -1,0 +1,15 @@
+{
+  "theme": { "label": "Theme: {{choice}}", "system": "System", "light": "Light", "dark": "Dark" },
+  "board": {
+    "label": "Board",
+    "empty": "A blank canvas. Start with a client, and see where it leads.",
+    "soon": "Drawing tools arrive in the next milestone."
+  },
+  "update": { "ready": "A new version is ready. Reload when you are ready.", "reload": "Reload" },
+  "error": {
+    "title": "Something went wrong on our side.",
+    "safe": "Your saved work is still on this device.",
+    "reload": "Reload"
+  },
+  "framed": "For your safety, {{name}} does not run inside another page. Open it in its own tab."
+}

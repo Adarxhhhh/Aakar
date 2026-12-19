@@ -1,0 +1,78 @@
+:root {
+  color-scheme: light;
+  --bg: #fbfbf9;
+  --surface: #ffffff;
+  --border: #dcdbd5;
+  --text: #1e1e1e;
+  --muted: #5f5e59;
+  --accent: #4b53bc;
+  --accent-soft: #e8e9fa;
+  --success: #2f6f45;
+  --warn: #855c10;
+  --danger: #9c3b34;
+  /* Okabe-Ito step colours (section 13.3). */
+  --step-requirements: #0072b2;
+  --step-core-entities: #e69f00;
+  --step-api: #009e73;
+  --step-data-flow: #cc79a7;
+  --step-high-level-design: #56b4e9;
+  --step-deep-dives: #d55e00;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #141416;
+    --surface: #1d1d20;
+    --border: #3a3a40;
+    --text: #ededea;
+    --muted: #aaa9a3;
+    --accent: #a6acf5;
+    --accent-soft: #2a2c4a;
+    --success: #83c79a;
+    --warn: #dcb466;
+    --danger: #e59a93;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141416;
+  --surface: #1d1d20;
+  --border: #3a3a40;
+  --text: #ededea;
+  --muted: #aaa9a3;
+  --accent: #a6acf5;
+  --accent-soft: #2a2c4a;
+  --success: #83c79a;
+  --warn: #dcb466;
+  --danger: #e59a93;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.5 'Inter Variable',
+    system-ui,
+    sans-serif;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

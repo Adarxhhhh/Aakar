@@ -1,0 +1,94 @@
+# Plan
+
+Each phase is sized to fit one Claude Code session and ends with: tests, a security check, a report,
+a commit, and a stop for review.
+
+`PROMPT.md`, the full specification, is kept on the maintainer's machine and is not in this repository.
+Section numbers in these documents refer to it.
+
+Do not name any other whiteboard product anywhere in the repository or the app, or support its file
+format, even where `PROMPT.md` asks for it (D11).
+
+## To keep token use low
+
+- Start every phase in a **new session** (or after `/clear`) with: `Read docs/PLAN.md and do phase N.`
+- In that session, read only the `PROMPT.md` lines listed for the phase, not the whole file.
+- If a phase runs long, commit what passes, note the rest under **Status**, and stop.
+
+## Phases
+
+Size: S, M, L, a rough guide to token use. L phases are the ones most worth a fresh session.
+
+| Phase | Milestone | Builds                                                                               | PROMPT.md lines                       | Size |
+| ----- | --------- | ------------------------------------------------------------------------------------ | ------------------------------------- | ---- |
+| 1     | M0        | Scaffolding, CI, security guardrails, PWA shell                                      | 1914-1918                             | M    |
+| 2     | M1a       | Element model, store, history, fractional index, geometry, hit testing (no UI)       | 171-236, 348-370                      | M    |
+| 3     | M1b       | Renderer, viewport, tools, selection, transforms, snapping, style panel, benchmark   | 245-376                               | L    |
+| 4     | M2a       | Text, labels, arrows, bindings                                                       | 298-326                               | L    |
+| 5     | M2b       | Elbow routing, quick connect, groups, frames, clipboard, menu, images, eraser, laser | 298-382                               | L    |
+| 6     | M3a       | Storage, autosave, tab lock, `.aakar` import and export (D11)                        | 1563-1647, 1807-1827                  | L    |
+| 7     | M3b       | PNG and SVG export, folder sync, home screen                                         | 1601-1662                             | M    |
+| 8     | M4        | Components, inspectors, templates, calculator, command palette                       | 384-488, 1741-1744                    | L    |
+| 9     | M5a       | Framework files, stepper, timer, notes, new-board flow, deep-dive frames             | 489-832                               | L    |
+| 10    | M5b       | 52 problem briefs (content)                                                          | 493-631                               | L    |
+| 11    | M6        | Scene graph, lints, snapshots, Outline view                                          | 833-974                               | M    |
+| 12    | M7a       | Built-in check engine, scoring, feedback panel, self review                          | 975-1090, 1175-1219, 1463-1525        | L    |
+| 13    | M7b       | Check data, problems 1-26                                                            | 537-613                               | L    |
+| 14    | M7c       | Check data, problems 27-52, and fixtures                                             | 537-613, 1951                         | L    |
+| 15    | M7d       | Meaning judge, copy-and-paste bridge, pre-flight dialog                              | 1126-1219, 1351-1461                  | L    |
+| 16    | M8        | Pins, sticky notes, re-review, compare, exports                                      | 1049-1066                             | M    |
+| 17    | M9a       | Local model routes, picker, download, fallbacks                                      | 1255-1348                             | L    |
+| 18    | M9b       | `aakar` command and local server route                                               | 1225-1228, 1327-1335, 1838, 1872-1886 | M    |
+| 19    | M10       | Onboarding, friendliness, accessibility, performance, documents, release             | 1765-2035                             | L    |
+
+Every phase also follows the architecture rules (lines 173-191) and, where it adds a risk, section 14.1.
+
+## Acceptance checklist (section 15.4), numbered in the order listed
+
+An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for each:
+
+| Item | Summary                                               | Phase | Needs you                 |
+| ---- | ----------------------------------------------------- | ----- | ------------------------- |
+| 1    | Draw, group, frame, bind, undo                        | 5     |                           |
+| 2    | 20 components in 5 minutes                            | 8     | a timed try               |
+| 3    | Boards, notes, reviews survive reload and round trips | 12    |                           |
+| 4    | `.aakar` round trip (D11)                             | 6     |                           |
+| 5    | First card within 8 s, cancel and resume              | 17    | a model                   |
+| 6    | No key, password or remote AI                         | 19    |                           |
+| 7    | Copy-and-paste bridge                                 | 15    | a chat window             |
+| 8    | Self review                                           | 12    |                           |
+| 9    | Comments cite ids, invalid targets dropped            | 12    |                           |
+| 10   | Network allowlist                                     | 18    |                           |
+| 11   | No secrets stored or logged                           | 19    |                           |
+| 12   | Performance budgets, offline                          | 19    |                           |
+| 13   | CI on three systems, installed app offline            | 19    | GitHub repo, a Windows PC |
+| 14   | `npx aakar` and global install                        | 18    | npm account, a Windows PC |
+| 15   | All 52 problems with no network                       | 14    |                           |
+| 16   | WCAG 2.2 AA, keyboard path                            | 19    |                           |
+| 17   | Licences green, documents present                     | 19    | GitHub repo               |
+| 18   | Starting point card within 1 s                        | 10    |                           |
+| 19   | First-time user with no setup                         | 19    | a stranger to try it      |
+| 20   | Reworded board scores alike                           | 15    |                           |
+| 21   | Local model download and fallback                     | 17    | Chrome or WebGPU          |
+| 22   | Network test with the local model                     | 18    |                           |
+| 23   | "Aakar" everywhere, one `APP_NAME`                    | 18    |                           |
+
+## Risks
+
+| Risk                                                                                                                                | Plan                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Content is the largest token cost: 52 briefs and about 1,200 check items.                                                           | Phases 10, 13 and 14 hold content only, in batches that are committed as they go. |
+| `@huggingface/transformers` may pull in `sharp`, whose libvips binary is LGPL.                                                      | Check before adding it (phase 15). Exclude it, or raise it with you.              |
+| GitHub Pages shares one origin across all of an account's project sites, so another project there could read Aakar's stored boards. | Recommend a custom domain or a dedicated account before release.                  |
+| Model downloads redirect to CDN hosts that must be in `connect-src`.                                                                | Read the real hosts in phase 17; the network test enforces the list.              |
+| A 23 MB model in the offline precache.                                                                                              | Cache it separately from the app shell (phase 15).                                |
+| 60 fps at 2,000 elements.                                                                                                           | Benchmark from phase 3, not at the end.                                           |
+| Some required tests need hardware or accounts that are not here.                                                                    | Left unticked and reported until you can run them.                                |
+
+## Status
+
+- [x] Phase 1 (M0): done. CI passes on Linux, Windows and macOS with the OSV scan, and GitHub Pages
+      serves the app at https://adarxhhhh.github.io/Aakar/ (checked in three browser engines).
+      No section 15.4 item is due at this milestone.
+
+Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

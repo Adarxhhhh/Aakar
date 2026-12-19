@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { scanText } from './bundle-rules.mjs';
+import { findViolations, isAllowed } from './license-policy.mjs';
+
+const pkg = (name: string) => [{ name }];
+
+describe('licence policy', () => {
+  it('reads dual and combined expressions', () => {
+    expect(isAllowed('(MPL-2.0 OR Apache-2.0)')).toBe(true);
+    expect(isAllowed('MIT AND GPL-3.0')).toBe(false);
+    expect(isAllowed('Unknown')).toBe(false);
+  });
+  it('fails on a copyleft dependency', () => {
+    expect(findViolations({}, { 'GPL-3.0': pkg('bad') })).toEqual(['bad: GPL-3.0 (development)']);
+  });
+  it('allows a named development tool', () => {
+    expect(findViolations({}, { 'MPL-2.0': pkg('axe-core') })).toEqual([]);
+  });
+  it('fails if that tool starts shipping', () => {
+    const listing = { 'MPL-2.0': pkg('axe-core') };
+    expect(findViolations(listing, listing)).toEqual(['axe-core: MPL-2.0 (ships to users)']);
+  });
+});
+
+describe('bundle rules', () => {
+  it.each([
+    'fetch("https://api.openai.com/v1")',
+    'headers["x-api-key"]',
+    'const k="sk-abcdefghijklmnopqrstuv"',
+    'src="https://cdn.example.com/a.js"',
+  ])('rejects %s', (text) => {
+    expect(scanText(text).length).toBeGreaterThan(0);
+  });
+  it('accepts namespace and loopback addresses', () => {
+    expect(scanText('"http://www.w3.org/2000/svg" http://127.0.0.1:11434')).toEqual([]);
+  });
+});

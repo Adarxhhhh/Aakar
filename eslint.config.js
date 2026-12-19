@@ -1,0 +1,53 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import hooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+
+/** Sinks that would let text from a file or a model become markup or code. */
+const unsafeSinks = [
+  { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Render text as text.' },
+  {
+    selector: 'AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]',
+    message: 'Use DOM text nodes.',
+  },
+  { selector: "CallExpression[callee.property.name='insertAdjacentHTML']", message: 'Use DOM text nodes.' },
+  {
+    selector: "CallExpression[callee.object.name='document'][callee.property.name='write']",
+    message: 'Not allowed.',
+  },
+];
+
+export default tseslint.config(
+  { ignores: ['**/dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    plugins: { 'react-hooks': hooks },
+    rules: {
+      ...hooks.configs.recommended.rules,
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-restricted-syntax': ['error', ...unsafeSinks],
+    },
+  },
+  {
+    files: ['apps/web/build/sw.template.js'],
+    languageOptions: { globals: { ...globals.serviceworker, __PRECACHE__: 'readonly' } },
+  },
+  {
+    // Architecture rule 1: the engine never imports from React or the app shell.
+    files: ['apps/web/src/engine/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['react', 'react/*', 'react-dom', 'react-dom/*', 'zustand', '**/app/**'] },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/engine/**', 'apps/web/src/serialize/**'],
+    rules: { '@typescript-eslint/no-explicit-any': 'error' },
+  },
+);

@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+savePrefix: ''
+# Supply chain: ignore releases younger than a day; no dependency may run install scripts.
+minimumReleaseAge: 1440
