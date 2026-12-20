@@ -5,7 +5,7 @@
  */
 import messages from '../data/check-messages.json' with { type: 'json' };
 import { frameworkOf, type CheckGroup, type Step } from '../interview/frameworks.ts';
-import { LIMITS, type ReviewEvent, type StepEvent, type Suggestion } from '../review/events.ts';
+import { LIMITS, type Finding, type ReviewEvent, type StepEvent, type Suggestion } from '../review/events.ts';
 import { readiness, scoresOf, statusOf, stepScore } from '../review/score.ts';
 import type { ReviewInput } from '../serialize/types.ts';
 import type { ProblemChecks } from './checks.ts';
@@ -109,6 +109,12 @@ function evidence(checks: readonly Check[]): string {
 
 const targets = (check: Check) => (check.targets.length ? { targets: check.targets } : {});
 
+/** A value given only in part is a detail; otherwise what counts for more is the greater gap. */
+function severityOf(check: Check): Finding['severity'] {
+  if (check.value) return 'nit';
+  return check.weight >= 2 || check.required ? 'major' : 'minor';
+}
+
 function suggestionOf(check: Check, index: number): Suggestion {
   const partial = check.notesOnly ? messages.whyNotesOnly : messages.whyPartial;
   const changes = ['labelled_edges', 'clean_paths', 'connected', 'redundancy'].includes(check.id);
@@ -194,11 +200,7 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
 
   const gap = (check: Check) => ({
     id: '',
-    severity: check.value
-      ? ('nit' as const)
-      : check.weight >= 2 || check.required
-        ? ('major' as const)
-        : ('minor' as const),
+    severity: severityOf(check),
     title: fill(check.value ? messages.partialGap : messages.gap, { label: check.label }),
     detail: check.hint,
     ...targets(check),

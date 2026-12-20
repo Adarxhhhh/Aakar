@@ -24,6 +24,37 @@ function reaches(next: ReadonlyMap<string, readonly string[]>, from: string, to:
   return false;
 }
 
+/** Depth first from each root in turn, keeping in `next` the edges that lead back to nothing open. */
+function withoutCircles(
+  roots: readonly GraphNode[],
+  out: ReadonlyMap<string, readonly string[]>,
+  next: ReadonlyMap<string, string[]>,
+): void {
+  const open = new Set<string>();
+  const done = new Set<string>();
+  for (const root of roots) {
+    if (done.has(root.id)) continue;
+    // A stack of its own, so that a very long chain cannot run out of the language's.
+    const stack = [{ id: root.id, at: 0 }];
+    open.add(root.id);
+    while (stack.length) {
+      const top = stack.at(-1)!;
+      const to = out.get(top.id)![top.at++];
+      if (to === undefined) {
+        stack.pop();
+        open.delete(top.id);
+        done.add(top.id);
+      } else if (!open.has(to)) {
+        next.get(top.id)!.push(to);
+        if (!done.has(to)) {
+          open.add(to);
+          stack.push({ id: to, at: 0 });
+        }
+      }
+    }
+  }
+}
+
 /**
  * Walks the synchronous edges depth first from the clients, dropping those that lead back, then adds
  * each asynchronous edge that closes no circle.
@@ -41,32 +72,8 @@ export function layered(nodes: readonly GraphNode[], edges: readonly GraphEdge[]
     if (node.kind.startsWith('client_')) return 0;
     return entered.has(node.id) ? 2 : 1;
   };
-  const open = new Set<string>();
-  const done = new Set<string>();
-  const finished: string[] = [];
-  for (const root of [...nodes].sort((a, b) => rank(a) - rank(b))) {
-    if (done.has(root.id)) continue;
-    // A stack of its own, so that a very long chain cannot run out of the language's.
-    const stack = [{ id: root.id, at: 0 }];
-    open.add(root.id);
-    while (stack.length) {
-      const top = stack.at(-1)!;
-      const to = out.get(top.id)![top.at++];
-      if (to === undefined) {
-        stack.pop();
-        open.delete(top.id);
-        done.add(top.id);
-        finished.push(top.id);
-        continue;
-      }
-      if (open.has(to)) continue;
-      next.get(top.id)!.push(to);
-      if (!done.has(to)) {
-        open.add(to);
-        stack.push({ id: to, at: 0 });
-      }
-    }
-  }
+  const roots = [...nodes].sort((a, b) => rank(a) - rank(b));
+  withoutCircles(roots, out, next);
   for (const edge of edges) {
     if (edge.mode === 'async' && !reaches(next, edge.to, edge.from)) next.get(edge.from)!.push(edge.to);
   }
@@ -98,14 +105,8 @@ function listed(names: readonly string[]): string {
   return [...counts].map(([name, count]) => (count > 1 ? `${name} x${count}` : name)).join(', ');
 }
 
-/** Such as `client_web -> cdn -> service -> cache, db_sql`, one chain for each joined group. */
-export function flowSummary(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): string {
-  const { order, next } = layered(nodes, edges);
-  const depth = new Map(order.map((id) => [id, 0]));
-  for (const id of order) {
-    for (const other of next.get(id)!) depth.set(other, Math.max(depth.get(other)!, depth.get(id)! + 1));
-  }
-  // Which group each node is in, edges taken both ways.
+/** The nodes of each group that edges, taken both ways, join together. */
+function joinedGroups(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): Set<string>[] {
   const beside = new Map<string, string[]>();
   const join = (a: string, b: string) => {
     const list = beside.get(a);
@@ -116,32 +117,40 @@ export function flowSummary(nodes: readonly GraphNode[], edges: readonly GraphEd
     join(from, to);
     join(to, from);
   }
-  const byId = new Map(nodes.map((node) => [node.id, node]));
   const seen = new Set<string>();
-  const groups: { client: boolean; text: string }[] = [];
+  const groups: Set<string>[] = [];
   for (const node of nodes) {
     if (seen.has(node.id) || !beside.has(node.id)) continue;
-    const members = [node.id];
-    seen.add(node.id);
-    for (const id of members) {
-      for (const other of beside.get(id)!) {
-        if (seen.has(other)) continue;
-        seen.add(other);
-        members.push(other);
-      }
-    }
-    const inGroup = new Set(members);
-    const layers: string[][] = [];
-    for (const other of nodes) {
-      if (inGroup.has(other.id)) (layers[depth.get(other.id)!] ??= []).push(nameOf(other));
-    }
-    groups.push({
-      client: members.some((id) => byId.get(id)!.kind.startsWith('client_')),
-      text: layers.filter(Boolean).map(listed).join(' -> '),
-    });
+    // A set takes in what is added while it is walked, and so the whole group.
+    const members = new Set([node.id]);
+    for (const id of members) for (const other of beside.get(id)!) members.add(other);
+    for (const id of members) seen.add(id);
+    groups.push(members);
   }
-  return groups
-    .sort((a, b) => Number(b.client) - Number(a.client))
-    .map((group) => group.text)
-    .join('; ');
+  return groups;
+}
+
+/** Such as `client_web -> cdn -> service -> cache, db_sql`, one chain for each joined group. */
+export function flowSummary(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): string {
+  const { order, next } = layered(nodes, edges);
+  const depth = new Map(order.map((id) => [id, 0]));
+  for (const id of order) {
+    for (const other of next.get(id)!) depth.set(other, Math.max(depth.get(other)!, depth.get(id)! + 1));
+  }
+  const groups = joinedGroups(nodes, edges).map((members) => {
+    const inside = nodes.filter((node) => members.has(node.id));
+    const layers: string[][] = [];
+    for (const node of inside) {
+      const at = depth.get(node.id)!;
+      const layer = layers[at] ?? [];
+      layer.push(nameOf(node));
+      layers[at] = layer;
+    }
+    return {
+      client: inside.some((node) => node.kind.startsWith('client_')),
+      text: layers.filter(Boolean).map(listed).join(' -> '),
+    };
+  });
+  groups.sort((a, b) => Number(b.client) - Number(a.client));
+  return groups.map((group) => group.text).join('; ');
 }

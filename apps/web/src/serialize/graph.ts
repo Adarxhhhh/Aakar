@@ -167,13 +167,8 @@ function foldLooseWords(
     folded.add(text.id);
   }
   for (const [id, inside] of found) {
-    words.set(
-      id,
-      inside
-        .sort(reading)
-        .map((text) => text.originalText.trim())
-        .join(' '),
-    );
+    inside.sort(reading);
+    words.set(id, inside.map((text) => text.originalText.trim()).join(' '));
   }
   return folded;
 }
@@ -298,7 +293,66 @@ function sort(shapes: readonly Shape[], words: Map<string, string>, joined: read
     } else if (shape.type === 'text' && !ends.has(shape.id) && !componentMeta(shape)) notes.push(shape);
     else nodes.push(shape);
   }
-  return { nodes: nodes.sort(reading), notes: notes.sort(reading) };
+  nodes.sort(reading);
+  notes.sort(reading);
+  return { nodes, notes };
+}
+
+interface Naming {
+  nodeIds: ReadonlyMap<string, string>;
+  noteIds: ReadonlyMap<string, string>;
+  words: ReadonlyMap<string, string>;
+  stepOf: (element: Element) => string;
+  /** Takes in the ids given to arrows here. */
+  ids: Record<string, string>;
+}
+
+/** What an edge's arrow says about it. */
+function edgeDetails(arrow: Arrow, label: string | undefined, stepId: string, snapped: boolean) {
+  const meta = edgeMeta(arrow);
+  return {
+    bidirectional: Boolean(arrow.startArrowhead && arrow.endArrowhead),
+    ...(label ? { label } : {}),
+    ...set(meta, ['protocol']),
+    mode: meta?.mode ?? (arrow.strokeStyle === 'dashed' ? 'async' : 'sync'),
+    ...set(meta, ['qps', 'payload', 'seq']),
+    stepId,
+    bindingSource: snapped ? ('snapped' as const) : ('bound' as const),
+  };
+}
+
+/** The arrows as edges, those with an end in the air, and what each remark points at. */
+function connect(
+  joined: readonly ReturnType<typeof join>[],
+  { nodeIds, noteIds, words, stepOf, ids }: Naming,
+) {
+  const edges: GraphEdge[] = [];
+  const dangling: LooseArrow[] = [];
+  const attached = new Map<string, string>();
+  for (const { arrow, start, end } of joined) {
+    const from = start && nodeIds.get(start.shape.id);
+    const to = end && nodeIds.get(end.shape.id);
+    const stepId = stepOf(arrow);
+    if (!start || !end) {
+      const near = from ?? to;
+      const id = `d${dangling.length + 1}`;
+      ids[id] = arrow.id;
+      dangling.push({ id, ...(near ? { near } : {}), stepId });
+      continue;
+    }
+    if (!from || !to) {
+      // An arrow from a remark points at what the remark is about.
+      const note = noteIds.get(start.shape.id) ?? noteIds.get(end.shape.id);
+      const node = from ?? to;
+      if (note && node && !attached.has(note)) attached.set(note, node);
+      continue;
+    }
+    const id = `e${edges.length + 1}`;
+    ids[id] = arrow.id;
+    const snapped = start.snapped || end.snapped;
+    edges.push({ id, from, to, ...edgeDetails(arrow, words.get(arrow.id), stepId, snapped) });
+  }
+  return { edges, dangling, attached };
 }
 
 export function buildSceneGraph(source: GraphSource): BuiltGraph {
@@ -373,44 +427,7 @@ export function buildSceneGraph(source: GraphSource): BuiltGraph {
     };
   });
 
-  const edges: GraphEdge[] = [];
-  const dangling: LooseArrow[] = [];
-  const attached = new Map<string, string>();
-  for (const { arrow, start, end } of joined) {
-    const from = start && nodeIds.get(start.shape.id);
-    const to = end && nodeIds.get(end.shape.id);
-    const stepId = stepOf(arrow);
-    if (!start || !end) {
-      const near = from ?? to;
-      const id = `d${dangling.length + 1}`;
-      ids[id] = arrow.id;
-      dangling.push({ id, ...(near ? { near } : {}), stepId });
-      continue;
-    }
-    if (!from || !to) {
-      // An arrow from a remark points at what the remark is about.
-      const note = noteIds.get(start.shape.id) ?? noteIds.get(end.shape.id);
-      const node = from ?? to;
-      if (note && node && !attached.has(note)) attached.set(note, node);
-      continue;
-    }
-    const meta = edgeMeta(arrow);
-    const id = `e${edges.length + 1}`;
-    ids[id] = arrow.id;
-    const label = words.get(arrow.id);
-    edges.push({
-      id,
-      from,
-      to,
-      bidirectional: Boolean(arrow.startArrowhead && arrow.endArrowhead),
-      ...(label ? { label } : {}),
-      ...set(meta, ['protocol']),
-      mode: meta?.mode ?? (arrow.strokeStyle === 'dashed' ? 'async' : 'sync'),
-      ...set(meta, ['qps', 'payload', 'seq']),
-      stepId,
-      bindingSource: start.snapped || end.snapped ? 'snapped' : 'bound',
-    });
-  }
+  const { edges, dangling, attached } = connect(joined, { nodeIds, noteIds, words, stepOf, ids });
 
   const nodePlaces = placed(parts.nodes);
   const annotations: GraphAnnotation[] = parts.notes.map((shape) => {

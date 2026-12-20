@@ -8,7 +8,7 @@ import en from '../locales/en.json' with { type: 'json' };
 import { componentOf } from '../palette/catalogue.ts';
 import { layered } from './flow.ts';
 import type { LooseArrow } from './graph.ts';
-import type { GraphNode, LintFinding, SceneGraph } from './types.ts';
+import type { GraphEdge, GraphNode, LintFinding, SceneGraph } from './types.ts';
 
 export type LintId = keyof typeof en.lints;
 
@@ -67,7 +67,8 @@ const isReplica = (node: GraphNode) =>
 function spokenOf(node: GraphNode): string {
   if (node.label) {
     const words = node.label.replace(/\s+/g, ' ');
-    return `“${words.length > 40 ? `${words.slice(0, 39)}…` : words}”`;
+    const short = words.length > 40 ? `${words.slice(0, 39)}…` : words;
+    return `“${short}”`;
   }
   const name = componentOf(node.kind)?.name ?? 'component';
   // "Cache" reads as "the cache", while "API gateway" keeps its capitals.
@@ -153,7 +154,20 @@ function entry({ graph }: LintSource, links: Links): LintFinding[] {
   return bare.length ? [finding('no_entry_point', ids(bare))] : [];
 }
 
-function stores({ graph }: LintSource, links: Links): LintFinding[] {
+/** Whether a database or cache stands with no copy of itself. */
+function unreplicated(
+  node: GraphNode,
+  links: Links,
+  byId: ReadonlyMap<string, GraphNode>,
+  replicatedKinds: ReadonlySet<string>,
+): boolean {
+  if (!isReplicated(node.kind) || isReplica(node) || replicatedKinds.has(node.kind)) return false;
+  const beside = [...links.from.get(node.id)!, ...links.into.get(node.id)!];
+  return !beside.some((id) => isReplica(byId.get(id)!));
+}
+
+/** Stores that nothing writes to, and entries and stores there is only one of. */
+function alone({ graph }: LintSource, links: Links): LintFinding[] {
   const found: LintFinding[] = [];
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const replicatedKinds = new Set(graph.nodes.filter(isReplica).map((node) => node.kind));
@@ -167,11 +181,16 @@ function stores({ graph }: LintSource, links: Links): LintFinding[] {
     if (ENTRY.has(node.kind) && node.kind !== 'cdn' && node.kind !== 'reverse_proxy') {
       found.push(finding('single_instance_entry', [node.id], { name }, extra));
     }
-    if (!isReplicated(node.kind) || isReplica(node) || replicatedKinds.has(node.kind)) continue;
-    const beside = [...links.from.get(node.id)!, ...links.into.get(node.id)!];
-    if (beside.some((id) => isReplica(byId.get(id)!))) continue;
-    found.push(finding('single_instance_datastore', [node.id], { name }, extra));
+    if (unreplicated(node, links, byId, replicatedKinds)) {
+      found.push(finding('single_instance_datastore', [node.id], { name }, extra));
+    }
   }
+  return found;
+}
+
+/** Queues and streams that lack a sender or a reader. */
+function halfQueues({ graph }: LintSource, links: Links): LintFinding[] {
+  const found: LintFinding[] = [];
   for (const node of graph.nodes) {
     if (!QUEUES.has(node.kind)) continue;
     const produced = links.into.get(node.id)!.length;
@@ -185,14 +204,16 @@ function stores({ graph }: LintSource, links: Links): LintFinding[] {
   return found;
 }
 
-/** The longest chain of synchronous calls from a client to where data is kept. */
-function depth({ graph }: LintSource): LintFinding[] {
-  const sync = graph.edges.filter((edge) => edge.mode === 'sync');
-  const { order, next } = layered(graph.nodes, sync);
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+function stores(source: LintSource, links: Links): LintFinding[] {
+  return [...alone(source, links), ...halfQueues(source, links)];
+}
+
+/** The most calls from a client to each node that one reaches, and the node before it on that path. */
+function hopsFromClients(nodes: readonly GraphNode[], edges: readonly GraphEdge[]) {
+  const { order, next } = layered(nodes, edges);
   const hops = new Map<string, number>();
   const before = new Map<string, string>();
-  for (const node of graph.nodes) if (node.kind.startsWith('client_')) hops.set(node.id, 0);
+  for (const node of nodes) if (node.kind.startsWith('client_')) hops.set(node.id, 0);
   for (const id of order) {
     const so = hops.get(id);
     if (so === undefined) continue;
@@ -202,6 +223,14 @@ function depth({ graph }: LintSource): LintFinding[] {
       before.set(other, id);
     }
   }
+  return { hops, before };
+}
+
+/** The longest chain of synchronous calls from a client to where data is kept. */
+function depth({ graph }: LintSource): LintFinding[] {
+  const sync = graph.edges.filter((edge) => edge.mode === 'sync');
+  const { hops, before } = hopsFromClients(graph.nodes, sync);
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   let deepest: string | undefined;
   for (const node of graph.nodes) {
     const count = hops.get(node.id) ?? 0;

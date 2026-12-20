@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
@@ -172,6 +173,16 @@ export function Outline({
     act();
   };
 
+  // The pointer's way to what Enter does. A click counts on a row's own words only.
+  const onClick = (event: ReactMouseEvent) => {
+    const at = (event.target as Element).closest<HTMLElement>('[data-row]');
+    const hit = at && rows.find((one) => one.item.key === at.dataset.row)?.item;
+    if (!hit) return;
+    at.parentElement!.focus();
+    if (hit.type === 'group') fold(hit.key, !closed.has(hit.key));
+    else editor.show(hit.key);
+  };
+
   const branch = (list: readonly OutlineItem[], level: number) =>
     list.map((one) => {
       const open = one.children !== undefined && !closed.has(one.key);
@@ -188,20 +199,21 @@ export function Outline({
             if (event.target === event.currentTarget) setCurrent(one.key);
           }}
         >
-          {/* The keys are the tree's; this is the pointer's way to the same. */}
           <span
             className={styles.row}
             style={{ paddingInlineStart: `${level * 12 - 4}px` }}
-            onClick={(event) => {
-              event.currentTarget.parentElement!.focus();
-              if (one.type === 'group') fold(one.key, open);
-              else editor.show(one.key);
-            }}
+            data-row={one.key}
           >
             <span className={styles.name}>{named(one)}</span>
             {one.ref && <code className={styles.ref}>{one.ref}</code>}
           </span>
-          {open && one.children!.length > 0 && <ul role="group">{branch(one.children!, level + 1)}</ul>}
+          {open && one.children!.length > 0 && (
+            <ul // NOSONAR: a tree's branches are groups, as ARIA describes it
+              role="group"
+            >
+              {branch(one.children!, level + 1)}
+            </ul>
+          )}
         </li>
       );
     });
@@ -222,6 +234,7 @@ export function Outline({
           aria-label={t('outline.tree')}
           aria-describedby="outline-help"
           onKeyDown={onKeyDown}
+          onClick={onClick}
         >
           {branch(items, 1)}
         </ul>

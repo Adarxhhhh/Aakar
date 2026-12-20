@@ -40,6 +40,25 @@ async function add(page: Page, words: string) {
   await page.keyboard.press('Escape');
 }
 
+/** How many suggestions the stored reviews have marked as addressed. */
+async function addressedInStorage(page: Page) {
+  const rows = await page.evaluate(
+    () =>
+      new Promise<{ addressed: string[] }[]>((resolve, reject) => {
+        const opening = indexedDB.open('aakar');
+        opening.onerror = () => reject(new Error('The database did not open.'));
+        opening.onsuccess = () => {
+          const reading = opening.result.transaction('reviews').objectStore('reviews').getAll();
+          reading.onsuccess = () => {
+            opening.result.close();
+            resolve(reading.result);
+          };
+        };
+      }),
+  );
+  return rows.flatMap((row) => row.addressed).length;
+}
+
 test('checks a board, shows where, and keeps the feedback', async ({ page }) => {
   test.slow();
   const errors = watch(page);
@@ -74,7 +93,8 @@ test('checks a board, shows where, and keeps the feedback', async ({ page }) => 
   const addressed = card.getByRole('checkbox', { name: 'Mark addressed' }).first();
   await addressed.check();
   await expect(addressed).toBeChecked();
-  await page.waitForTimeout(700);
+  // The box is ticked before the review is written.
+  await expect.poll(() => addressedInStorage(page)).toBe(1);
 
   await page.reload();
   await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
