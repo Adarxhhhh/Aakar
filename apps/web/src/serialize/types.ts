@@ -52,6 +52,7 @@ export interface GraphAnnotation {
   id: string;
   text: string;
   attachedTo?: string;
+  stepId?: string;
 }
 
 export interface SceneGraph {
@@ -109,7 +110,10 @@ export interface ReviewInput {
   schemaVersion: 1;
   problem: { title: string; summary: string; brief?: ProblemBrief };
   level: Level;
-  framework: { id: string; steps: { id: string; title: string; timeShare: number }[] };
+  framework: {
+    id: string;
+    steps: { id: string; title: string; timeShare: number; optional?: boolean }[];
+  };
   timing: { totalSec: number; perStepSec: Record<string, number> };
   notes: Notes;
   graph: SceneGraph;

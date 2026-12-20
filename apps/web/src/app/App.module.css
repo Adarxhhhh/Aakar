@@ -36,8 +36,23 @@
   cursor: pointer;
 }
 
+.short {
+  display: none;
+}
+
 /* On a narrow screen the board's name matters more than the app's. */
 @media (max-width: 560px) {
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+  /* First, so that it is never the one pushed off the edge. */
+  .submit {
+    order: -1;
+    margin-inline-start: 0;
+  }
   .topBar {
     gap: 8px;
     padding: 0 8px;

@@ -9,6 +9,8 @@ import {
   type Picture,
 } from '../files/board.ts';
 import type { Notes } from '../files/notes.ts';
+import { byTime, readRecord, type ReviewRecord } from '../review/record.ts';
+import { without } from '../serialize/tidy.ts';
 import { logError } from '../shared/logger.ts';
 import type { AakarDB, BoardRow, SceneRow } from './db.ts';
 
@@ -31,16 +33,25 @@ export async function listBoards(db: AakarDB): Promise<BoardSummary[]> {
   return rows.map(({ id, meta, createdAt, updatedAt }) => ({ id, title: meta.title, createdAt, updatedAt }));
 }
 
-const tables = (db: AakarDB) => [db.boards, db.scenes, db.elements, db.files, db.notes];
+const tables = (db: AakarDB) => [db.boards, db.scenes, db.elements, db.files, db.notes, db.reviews];
 
 export async function createBoard(db: AakarDB, id: string, data: BoardData): Promise<void> {
-  const { meta, createdAt, updatedAt, elements, appState, files, notes } = data;
+  const { meta, createdAt, updatedAt, elements, appState, files, notes, reviews = [] } = data;
   await db.transaction('rw', tables(db), async () => {
     await db.boards.add({ id, meta, createdAt, updatedAt });
     await db.scenes.add({ boardId: id, owner: '', appState, viewport: null });
     await db.elements.bulkAdd(elements.map((element) => ({ boardId: id, id: element.id, element })));
     await db.files.bulkAdd(files.map((file) => ({ ...file, boardId: id })));
     await db.notes.add({ boardId: id, notes });
+    for (const review of reviews) {
+      // A copy of a board that is already here brings reviews with names that are taken.
+      const taken = (await db.reviews.get(review.id)) !== undefined;
+      await db.reviews.add({
+        ...review,
+        id: taken ? `${id}-${review.id}`.slice(0, 64) : review.id,
+        boardId: id,
+      });
+    }
   });
 }
 
@@ -51,6 +62,7 @@ export async function deleteBoard(db: AakarDB, id: string): Promise<void> {
   await db.transaction('rw', everything(db), async () => {
     await db.elements.where('boardId').equals(id).delete();
     await db.files.where('boardId').equals(id).delete();
+    await db.reviews.where('boardId').equals(id).delete();
     for (const table of [db.boards, db.scenes, db.notes, db.thumbnails, db.mirrored]) {
       await table.delete(id);
     }
@@ -61,8 +73,11 @@ export async function deleteBoard(db: AakarDB, id: string): Promise<void> {
 export async function replaceBoard(db: AakarDB, id: string, data: BoardData): Promise<void> {
   await db.transaction('rw', everything(db), async () => {
     const record = await db.mirrored.get(id);
+    // A file that has not seen some of the reviews here does not take them away.
+    const kept = new Map((await readReviews(db, id)).map((review) => [review.id, review]));
+    for (const review of data.reviews ?? []) kept.set(review.id, review);
     await deleteBoard(db, id);
-    await createBoard(db, id, data);
+    await createBoard(db, id, { ...data, reviews: [...kept.values()].sort(byTime) });
     if (record) await db.mirrored.put(record);
   });
 }
@@ -85,18 +100,41 @@ const checkedPicture = ({ created, id, mimeType, data, width, height }: Picture)
   }
 };
 
+/** Oldest first. One that cannot be read is left where it is and not shown. */
+export async function readReviews(db: AakarDB, boardId: string): Promise<ReviewRecord[]> {
+  const rows = await db.reviews.where('boardId').equals(boardId).toArray();
+  return rows
+    .flatMap((row) => {
+      try {
+        return [readRecord(without(row, 'boardId'))];
+      } catch (error) {
+        logError('stored review skipped', error);
+        return [];
+      }
+    })
+    .sort(byTime);
+}
+
+/** The problems that have been submitted on some board. */
+export async function submittedProblems(db: AakarDB): Promise<Set<string>> {
+  const boards = (await db.reviews.orderBy('boardId').uniqueKeys()) as string[];
+  const rows = await db.boards.bulkGet(boards);
+  return new Set(rows.flatMap((row) => row?.meta.problem.id ?? []));
+}
+
 /**
  * Undefined if there is no such board. Throws if what is stored cannot be read, in which case nothing
  * of it is touched.
  */
 export async function readBoard(db: AakarDB, id: string): Promise<StoredBoard | undefined> {
-  const [row, scene, elements, files, notes] = await db.transaction('r', tables(db), () =>
+  const [row, scene, elements, files, notes, reviews] = await db.transaction('r', tables(db), () =>
     Promise.all([
       db.boards.get(id),
       db.scenes.get(id),
       db.elements.where('boardId').equals(id).toArray(),
       db.files.where('boardId').equals(id).toArray(),
       db.notes.get(id),
+      readReviews(db, id),
     ]),
   );
   if (!row) return undefined;
@@ -110,6 +148,7 @@ export async function readBoard(db: AakarDB, id: string): Promise<StoredBoard | 
     viewport: usableViewport(scene?.viewport),
     files: files.flatMap(checkedPicture),
     notes: notes?.notes ?? {},
+    ...(reviews.length ? { reviews } : {}),
   };
 }
 
@@ -177,6 +216,21 @@ export function writeOnClose(db: AakarDB, board: BoardRow, owner: string, change
   store('scenes').put({ boardId, owner, ...view });
   if (updatedAt !== null) store('boards').put({ ...board, updatedAt });
   transaction.commit?.();
+}
+
+/** Adds a review, or writes one again, if this session still owns the board. */
+export async function writeReview(
+  db: AakarDB,
+  boardId: string,
+  owner: string,
+  review: ReviewRecord,
+  updatedAt: number,
+): Promise<void> {
+  await db.transaction('rw', db.scenes, db.reviews, db.boards, async () => {
+    if ((await db.scenes.get(boardId))?.owner !== owner) throw new LostBoard();
+    await db.reviews.put({ ...review, boardId });
+    await db.boards.update(boardId, { updatedAt });
+  });
 }
 
 /** Writes a board's notes, if this session still owns the board. */

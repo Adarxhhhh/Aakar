@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest';
+import { FRAMEWORKS, frameworkOf } from '../interview/frameworks.ts';
+import { eventOf, stepEvents } from '../review/events.ts';
+import { makeRecord } from '../review/record.ts';
+import { buildReview, type ReviewOptions } from '../serialize/reviewInput.ts';
+import { sketch } from '../serialize/testing.ts';
+import type { BoardData } from '../files/board.ts';
+import { runCheck } from './builtin.ts';
+import { problemChecksSchema, type ProblemChecks } from './checks.ts';
+import { corpusOf } from './corpus.ts';
+import { matchComponent, matchFlow } from './match.ts';
+import { goodBoard, LINKS, thinBoard } from './testing.ts';
+import { searchable, says, phrase, stem } from './words.ts';
+
+function reviewed(board: BoardData, checks?: ProblemChecks, options?: ReviewOptions) {
+  const { input, ids } = buildReview(board, options);
+  const events = runCheck(input, checks);
+  return makeRecord({ id: 'r', createdAt: 0, engine: 'builtin', inputHash: '', ids, input, events });
+}
+
+const stepOf = (record: ReturnType<typeof reviewed>, id: string) =>
+  stepEvents(record.events).find((event) => event.stepId === id)!;
+
+describe('words', () => {
+  it('brings the forms of a word to one', () => {
+    for (const word of ['cache', 'caches', 'cached', 'caching']) expect(stem(word)).toBe('cach');
+    expect(stem('stores')).toBe(stem('storing'));
+    expect(stem('queries')).toBe(stem('query'));
+    expect(stem('logging')).toBe(stem('log'));
+    expect([stem('redis'), stem('status'), stem('class')]).toEqual(['redis', 'status', 'class']);
+  });
+
+  it('takes a known tool for what it is, and a phrase only whole', () => {
+    expect(says(searchable('Memcached cluster'), [phrase('cache')])).toBe(true);
+    expect(says(searchable('Events go to Kafka'), [phrase('queue')])).toBe(true);
+    expect(says(searchable('a read replica'), [phrase('replicas')])).toBe(true);
+    expect(says(searchable('cache'), [phrase('redis')])).toBe(false);
+    expect(says(searchable('catalogue'), [phrase('log')])).toBe(false);
+  });
+});
+
+describe('flows', () => {
+  const graphOf = (links: readonly [string, string][], kinds: Record<string, string>) => {
+    const s = sketch();
+    const ids = new Map(
+      Object.entries(kinds).map(([name, kind], i) => [name, s.box(i * 300, 0, name, { kind })]),
+    );
+    for (const [from, to] of links) s.arrow(ids.get(from)!, ids.get(to)!);
+    return buildReview(s.board()).input.graph;
+  };
+  const path = ['client_web', 'service', 'cache', 'db_sql|db_key_value'];
+  const kinds = { web: 'client_web', gate: 'api_gateway', api: 'service', hot: 'cache', rows: 'db_sql' };
+
+  it('is met along a path, whatever else it passes through', () => {
+    const graph = graphOf(
+      [
+        ['web', 'gate'],
+        ['gate', 'api'],
+        ['api', 'hot'],
+        ['hot', 'rows'],
+      ],
+      kinds,
+    );
+    expect(matchFlow(path, graph)).toMatchObject({ value: 1 });
+    expect(matchFlow(path, graph).targets).toHaveLength(4);
+  });
+
+  it('is partial when hops are missing, and nothing against the arrows', () => {
+    expect(
+      matchFlow(
+        path,
+        graphOf(
+          [
+            ['web', 'api'],
+            ['api', 'rows'],
+          ],
+          kinds,
+        ),
+      ).value,
+    ).toBe(0.5);
+    expect(
+      matchFlow(
+        path,
+        graphOf(
+          [
+            ['api', 'web'],
+            ['rows', 'hot'],
+          ],
+          kinds,
+        ),
+      ).value,
+    ).toBe(0);
+  });
+
+  it('ends on a board that goes in circles', () => {
+    const graph = graphOf(
+      [
+        ['web', 'api'],
+        ['api', 'web'],
+        ['api', 'hot'],
+        ['hot', 'api'],
+        ['hot', 'rows'],
+      ],
+      kinds,
+    );
+    expect(matchFlow(path, graph).value).toBe(1);
+  });
+});
+
+describe('the built-in check', () => {
+  it('is a valid list of expected parts in the test', () => {
+    expect(problemChecksSchema.safeParse(LINKS).error).toBeUndefined();
+  });
+
+  it('scores a full design high and a thin one low, with a list or without', () => {
+    for (const checks of [LINKS, undefined]) {
+      expect(reviewed(goodBoard(), checks).scores.overall).toBeGreaterThanOrEqual(60);
+      expect(reviewed(thinBoard(), checks).scores.overall).toBeLessThanOrEqual(40);
+    }
+  });
+
+  it('gives the same result every time', () => {
+    const board = goodBoard();
+    const { input } = buildReview(board);
+    expect(JSON.stringify(runCheck(input, LINKS))).toBe(JSON.stringify(runCheck(input, LINKS)));
+  });
+
+  it('writes one event for each step asked for, and the whole', () => {
+    const record = reviewed(goodBoard(), LINKS, { stepIds: ['api', 'deep_dives'] });
+    expect(record.events.map((event) => event.t)).toEqual([
+      'meta',
+      'step',
+      'step',
+      'cross',
+      'overall',
+      'end',
+    ]);
+    expect(stepEvents(record.events).map((event) => event.stepId)).toEqual(['api', 'deep_dives']);
+    expect(eventOf(record.events, 'meta')).toMatchObject({ confidence: 'low' });
+  });
+
+  it('works with every framework', () => {
+    for (const framework of FRAMEWORKS) {
+      const board = goodBoard();
+      const record = reviewed({ ...board, meta: { ...board.meta, frameworkId: framework.id } }, LINKS);
+      expect(stepEvents(record.events).map((event) => event.stepId)).toEqual(
+        framework.steps.map((s) => s.id),
+      );
+    }
+  });
+
+  it('marks a step with nothing in it as not yet covered, and still says what to add', () => {
+    const record = reviewed(thinBoard(), LINKS);
+    const api = stepOf(record, 'api');
+    expect(api.coverage).toBe('none');
+    expect(api.criteria.every((criterion) => criterion.score === 0)).toBe(true);
+    expect(api.gaps.map((gap) => gap.title)).toEqual(['Nothing here yet']);
+    expect(api.suggestions[0]!.how).toContain('creating');
+  });
+
+  it('points at what it saw, with ids that are on the board', () => {
+    const record = reviewed(goodBoard(), LINKS);
+    const targets = stepEvents(record.events).flatMap((event) =>
+      [...event.didWell, ...event.gaps, ...event.suggestions].flatMap((item) => item.targets ?? []),
+    );
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) expect(record.ids).toHaveProperty(target);
+  });
+
+  it('counts a part that is only written down as half there', () => {
+    const s = sketch();
+    s.box(0, 0, 'Server', { kind: 'service' });
+    const board = s.board({}, { high_level_design: { summary: 'A cache sits in front.', decisions: [] } });
+    const hld = stepOf(reviewed(board, LINKS), 'high_level_design');
+    expect(hld.criteria[0]!.evidence).toContain('Partly seen: a cache.');
+    const { input } = buildReview(board);
+    const units = corpusOf(input, frameworkOf(input.framework.id));
+    expect(matchComponent(['cache'], input.graph, [...units.board, ...units.notes])).toMatchObject({
+      value: 0.5,
+      notesOnly: true,
+    });
+  });
+
+  it('does not take a drawn component for writing about another step', () => {
+    const s = sketch();
+    s.box(0, 0, 'Web client', { kind: 'client_web', step: 'requirements' });
+    s.box(300, 0, 'Server', { kind: 'service', step: 'requirements' });
+    const record = reviewed(s.board());
+    expect(stepOf(record, 'requirements').coverage).toBe('none');
+    expect(stepOf(record, 'high_level_design').coverage).toBe('partial');
+  });
+
+  it('asks for more deep dives of a senior than of a junior', () => {
+    const board = goodBoard();
+    const [first] = board.notes.deep_dives!.topics;
+    const one = { ...board, notes: { ...board.notes, deep_dives: { topics: [first!] } } };
+    const score = (level: 'junior' | 'senior') => reviewed(one, LINKS, { level }).scores.steps.deep_dives!;
+    expect(score('junior')).toBeGreaterThan(score('senior'));
+  });
+
+  it('keeps quick on a very large board', () => {
+    const s = sketch();
+    const nodes = Array.from({ length: 400 }, (_, i) =>
+      s.box((i % 20) * 200, Math.floor(i / 20) * 120, `Service ${i}`, { kind: 'service' }),
+    );
+    for (let i = 1; i < nodes.length; i++) s.arrow(nodes[i - 1]!, nodes[i]!);
+    const long = 'word '.repeat(2000);
+    const { input } = buildReview(
+      s.board({}, { data_flow: { steps: Array.from({ length: 200 }, () => long) } }),
+    );
+    const started = performance.now();
+    runCheck(input, LINKS);
+    // Far under the two seconds allowed, with room for a slow machine.
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe('notes filled in part', () => {
+  it('are read whichever parts are left empty', () => {
+    const empty = { functional: [], nonFunctional: [], outOfScope: [], assumptions: [], clarifyingQs: [] };
+    const board = sketch().board(
+      {},
+      {
+        requirements: { ...empty, functional: ['one'] },
+        core_entities: { entities: [] },
+        api: { endpoints: [], auth: 'Token' },
+        high_level_design: { summary: 'Something', decisions: [] },
+        deep_dives: { topics: [], wrapUp: { monitoring: 'Alerts' } },
+      },
+    );
+    const s = sketch();
+    s.box(0, 0, 'Server');
+    expect(() => reviewed({ ...board, elements: s.board().elements }, LINKS)).not.toThrow();
+  });
+});

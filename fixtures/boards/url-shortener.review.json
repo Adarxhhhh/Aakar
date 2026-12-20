@@ -47,7 +47,8 @@
       {
         "id": "data_flow",
         "title": "Data flow",
-        "timeShare": 0.08
+        "timeShare": 0.08,
+        "optional": true
       },
       {
         "id": "high_level_design",
@@ -369,7 +370,8 @@
     "annotations": [
       {
         "id": "a1",
-        "text": "Codes are base62 of a counter"
+        "text": "Codes are base62 of a counter",
+        "stepId": "high_level_design"
       }
     ],
     "flowSummary": "client_web -> load_balancer -> service -> cache, stream_log -> worker -> db_key_value; service -> coordination",

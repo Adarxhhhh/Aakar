@@ -1,0 +1,113 @@
+/** Whether each thing a problem expects is seen (section 10.6). */
+import type { ReviewInput, SceneGraph } from '../serialize/types.ts';
+import { estimatesSchema } from '../palette/estimate.ts';
+import type { ProblemChecks } from './checks.ts';
+import type { Corpus, Unit } from './corpus.ts';
+import { phrase, says, searchable } from './words.ts';
+
+export interface Seen {
+  /** 1 met, 0.5 partial, 0 missing. */
+  value: 0 | 0.5 | 1;
+  /** Graph ids of what showed it. */
+  targets: string[];
+  /** Written down, but not on the diagram where it belongs. */
+  notesOnly?: boolean;
+}
+
+const MISSING: Seen = { value: 0, targets: [] };
+const MOST_TARGETS = 8;
+
+const refs = (units: readonly Unit[]): string[] =>
+  [...new Set(units.flatMap((unit) => unit.ref ?? []))].slice(0, MOST_TARGETS);
+
+/** The step's own notes, and anything on the board. */
+export function inScope(corpus: Corpus, stepId: string): Unit[] {
+  return [...corpus.board, ...corpus.notes.filter((unit) => unit.stepId === stepId)];
+}
+
+export function matchWords(aliases: readonly string[], units: readonly Unit[]): Seen {
+  const wanted = aliases.map(phrase);
+  const found = units.filter((unit) => says(unit.words, wanted));
+  return found.length ? { value: 1, targets: refs(found) } : MISSING;
+}
+
+export function matchComponent(anyOf: readonly string[], graph: SceneGraph, units: readonly Unit[]): Seen {
+  const kinds = new Set(anyOf);
+  const wanted = anyOf.map(phrase);
+  const drawn = [
+    ...graph.nodes.filter((node) => kinds.has(node.kind)).map((node) => node.id),
+    ...refs(units.filter((unit) => unit.diagram && says(unit.words, wanted))),
+  ];
+  if (drawn.length) return { value: 1, targets: [...new Set(drawn)].slice(0, MOST_TARGETS) };
+  const written = units.filter((unit) => !unit.diagram && says(unit.words, wanted));
+  return written.length ? { value: 0.5, targets: refs(written), notesOnly: true } : MISSING;
+}
+
+/**
+ * The most of a flow's kinds that appear in order along a path, and the nodes that showed them. One
+ * pass over the graph for each kind in the flow.
+ */
+export function matchFlow(path: readonly string[], graph: SceneGraph): Seen {
+  const index = new Map(graph.nodes.map((node, i) => [node.id, i]));
+  const next: number[][] = graph.nodes.map(() => []);
+  for (const { from, to, bidirectional } of graph.edges) {
+    const [a, b] = [index.get(from), index.get(to)];
+    if (a === undefined || b === undefined) continue;
+    next[a]!.push(b);
+    if (bidirectional) next[b]!.push(a);
+  }
+  const names = graph.nodes.map((node) => searchable(`${node.label} ${node.tech ?? ''}`));
+  /** The longest chain of matches ending at each node. */
+  const best: string[][] = graph.nodes.map(() => []);
+  for (const hop of path) {
+    const either = hop.split('|');
+    const phrases = either.map(phrase);
+    // The longest chain that can walk to each node, from at least one arrow back.
+    const reaching: (string[] | undefined)[] = [];
+    const starts = best.map((_, i) => i).filter((i) => best[i]!.length);
+    starts.sort((a, b) => best[b]!.length - best[a]!.length || a - b);
+    for (const start of starts) {
+      const chain = best[start]!;
+      const waiting = [...next[start]!];
+      for (const at of waiting) {
+        if (reaching[at]) continue;
+        reaching[at] = chain;
+        for (const after of next[at]!) waiting.push(after);
+      }
+    }
+    const found: [number, string[]][] = graph.nodes.flatMap((node, i) =>
+      either.includes(node.kind) || says(names[i]!, phrases) ? [[i, [...(reaching[i] ?? []), node.id]]] : [],
+    );
+    for (const [i, chain] of found) if (chain.length > best[i]!.length) best[i] = chain;
+  }
+  const chain = best.reduce((longest, one) => (one.length > longest.length ? one : longest), []);
+  if (chain.length === path.length) return { value: 1, targets: chain };
+  return chain.length >= 2 ? { value: 0.5, targets: chain } : MISSING;
+}
+
+const QUANTITY_WORDS: Record<ProblemChecks['estimates'][number]['quantity'], readonly string[]> = {
+  users: ['users', 'dau', 'mau'],
+  qps: ['qps', 'rps', 'requests per second', 'reads per second', 'writes per second'],
+  storage: ['storage', 'gb', 'tb', 'pb'],
+  bandwidth: ['bandwidth', 'gbps', 'mbps', 'egress'],
+};
+
+/** A figure worked out in the calculator, or written down beside its name. */
+export function matchEstimate(
+  quantity: ProblemChecks['estimates'][number]['quantity'],
+  input: ReviewInput,
+  units: readonly Unit[],
+): Seen {
+  const calculator = estimatesSchema.safeParse(input.notes.requirements?.estimates);
+  const worked = calculator.success ? calculator.data : undefined;
+  const known = {
+    users: worked?.dau,
+    qps: worked?.results?.avgReadQps,
+    storage: worked?.results?.totalStorageBytes,
+    bandwidth: worked?.results?.bandwidthBytesPerSec,
+  }[quantity];
+  if (known) return { value: 1, targets: [] };
+  const wanted = QUANTITY_WORDS[quantity].map(phrase);
+  const found = units.filter((unit) => /\d/.test(unit.text) && says(unit.words, wanted));
+  return found.length ? { value: 1, targets: refs(found) } : MISSING;
+}

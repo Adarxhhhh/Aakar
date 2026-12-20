@@ -20,11 +20,14 @@ const TIMES = ['35', '45', '60', ''] as const;
 
 export function NewBoardDialog({
   problem: asked,
+  done,
   onStart,
   onClose,
 }: Readonly<{
   /** A problem already chosen, from the home screen or the command palette. */
   problem?: Problem;
+  /** The problems submitted at least once. */
+  done: ReadonlySet<string>;
   onStart: (setup: BoardSetup) => void;
   onClose: () => void;
 }>) {
@@ -130,7 +133,9 @@ export function NewBoardDialog({
               </p>
             )}
             {/* With a name of one's own, the card comes next, not the whole list. */}
-            {(!named || narrowed) && <ProblemList problems={PROBLEMS} query={typed} onPick={pick} />}
+            {(!named || narrowed) && (
+              <ProblemList problems={PROBLEMS} query={typed} done={done} onPick={pick} />
+            )}
           </>
         )}
         {(own || named) && (

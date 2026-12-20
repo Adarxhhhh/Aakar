@@ -10,6 +10,7 @@
     {
       "id": "requirements",
       "title": "Requirements",
+      "checks": ["requirements", "estimates"],
       "short": "Reqs",
       "goal": "Agree what to build.",
       "timeShare": 0.15,
@@ -19,6 +20,7 @@
       "criteria": [
         {
           "id": "features",
+          "signals": ["points"],
           "label": "Features are chosen",
           "weight": 0.6,
           "anchors": {
@@ -29,6 +31,7 @@
         },
         {
           "id": "targets",
+          "signals": ["numbers"],
           "label": "Targets are stated",
           "weight": 0.4,
           "anchors": {
@@ -49,6 +52,7 @@
     {
       "id": "architecture",
       "title": "Architecture",
+      "checks": ["components", "flows"],
       "short": "Arch",
       "goal": "Draw the parts and their jobs.",
       "timeShare": 0.25,
@@ -58,6 +62,7 @@
       "criteria": [
         {
           "id": "parts",
+          "signals": ["drawn"],
           "label": "The parts are right",
           "weight": 0.6,
           "anchors": {
@@ -68,6 +73,7 @@
         },
         {
           "id": "flow",
+          "signals": ["path", "labelled_edges"],
           "label": "Data can be followed",
           "weight": 0.4,
           "anchors": {
@@ -88,6 +94,7 @@
     {
       "id": "data_model",
       "title": "Data model",
+      "checks": ["entities"],
       "short": "Data",
       "goal": "Define what is stored and where.",
       "timeShare": 0.2,
@@ -97,6 +104,7 @@
       "criteria": [
         {
           "id": "entities",
+          "signals": ["points"],
           "label": "Entities are complete",
           "weight": 0.6,
           "anchors": {
@@ -107,6 +115,7 @@
         },
         {
           "id": "access",
+          "signals": ["identifiers", "relations"],
           "label": "Access is considered",
           "weight": 0.4,
           "anchors": {
@@ -127,6 +136,7 @@
     {
       "id": "interface",
       "title": "Interface",
+      "checks": ["api"],
       "short": "API",
       "goal": "Define how the parts talk.",
       "timeShare": 0.15,
@@ -136,6 +146,7 @@
       "criteria": [
         {
           "id": "endpoints",
+          "signals": ["endpoints", "clean_paths"],
           "label": "Every feature has one",
           "weight": 0.6,
           "anchors": {
@@ -146,6 +157,7 @@
         },
         {
           "id": "contracts",
+          "signals": ["contracts", "safety"],
           "label": "Contracts are safe",
           "weight": 0.4,
           "anchors": {
@@ -166,6 +178,7 @@
     {
       "id": "optimisations",
       "title": "Optimisations",
+      "checks": ["deepDives"],
       "short": "Optimise",
       "goal": "Improve the weak points.",
       "timeShare": 0.25,
@@ -175,6 +188,7 @@
       "criteria": [
         {
           "id": "depth",
+          "signals": ["topics", "reasons"],
           "label": "It goes deep",
           "weight": 0.6,
           "anchors": {
@@ -185,6 +199,7 @@
         },
         {
           "id": "relevance",
+          "signals": ["numbers", "failures"],
           "label": "It serves the targets",
           "weight": 0.4,
           "anchors": {

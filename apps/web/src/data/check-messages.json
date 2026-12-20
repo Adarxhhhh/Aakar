@@ -1,0 +1,141 @@
+{
+  "assumptions": {
+    "method": "This check matches words and shapes only.",
+    "noList": "This problem has no list of expected parts yet, so only general checks were run."
+  },
+  "summary": {
+    "none": "Nothing is recorded for {{step}} yet.",
+    "worth": "{{met}} of {{total}} expected points were seen. This step is worth strengthening.",
+    "solid": "{{met}} of {{total}} expected points were seen. This step is in good shape.",
+    "strong": "{{met}} of {{total}} expected points were seen. This step reads well."
+  },
+  "evidence": {
+    "seen": "Seen: {{list}}.",
+    "partly": "Partly seen: {{list}}.",
+    "notSeen": "Not seen yet: {{list}}.",
+    "nothing": "Nothing here yet."
+  },
+  "point": "Seen: {{label}}.",
+  "gap": "Not seen yet: {{label}}",
+  "partialGap": "Partly seen: {{label}}",
+  "why": "It was not seen in what you wrote or drew.",
+  "whyPartial": "Only part of it was seen.",
+  "whyNotesOnly": "It is written down, but not seen on the diagram.",
+  "empty": {
+    "title": "Nothing here yet",
+    "detail": "Add a note or draw something for this step, then submit again."
+  },
+  "estimateHint": "Work this out with the calculator, or write the number down.",
+  "signals": {
+    "points": {
+      "label": "several points written down",
+      "hint": "Write the main points down, one to a line."
+    },
+    "numbers": {
+      "label": "numbers to work with",
+      "hint": "Put figures on it, such as a latency target or requests per second."
+    },
+    "estimates": { "label": "capacity estimates", "hint": "Work out load and storage with the calculator." },
+    "scope": {
+      "label": "scope, assumptions or questions",
+      "hint": "Say what is left out, what you assume and what you would ask."
+    },
+    "relations": { "label": "how things relate", "hint": "Say which thing owns or has which, and how many." },
+    "identifiers": { "label": "identifiers", "hint": "Name the id or key that tells each thing apart." },
+    "endpoints": {
+      "label": "endpoints for the main actions",
+      "hint": "Give each main action an endpoint, such as GET /items/{id}."
+    },
+    "clean_paths": {
+      "label": "paths that name things",
+      "hint": "Let the verb say the action and the path name the thing."
+    },
+    "contracts": {
+      "label": "request and response shapes",
+      "hint": "Say what each endpoint takes and what it returns."
+    },
+    "safety": {
+      "label": "access, retries and paging",
+      "hint": "Say who may call it, how lists are paged and what makes a retry safe."
+    },
+    "flow_written": {
+      "label": "a numbered path through the design",
+      "hint": "Number the arrows, or write the main read and write step by step."
+    },
+    "async_or_failure": {
+      "label": "asynchronous and failure paths",
+      "hint": "Show what happens later, and what happens when a part fails."
+    },
+    "drawn": {
+      "label": "the main components drawn",
+      "hint": "Draw the parts a request passes through, from client to storage."
+    },
+    "path": {
+      "label": "a path from a client to stored data",
+      "hint": "Join a client through to the place its data is kept."
+    },
+    "labelled_edges": {
+      "label": "labelled arrows",
+      "hint": "Say on each arrow what it carries, or its protocol."
+    },
+    "connected": {
+      "label": "every part connected",
+      "hint": "Join each part to what it talks to, at both ends."
+    },
+    "reasons": {
+      "label": "reasons for choices",
+      "hint": "Say why, and what you would give up: “because”, “instead of”."
+    },
+    "redundancy": {
+      "label": "no single point of failure",
+      "hint": "Give the parts that must stay up a second copy or a replica."
+    },
+    "topics": {
+      "label": "deep dives taken further",
+      "hint": "Pick a hard part, add a deep-dive topic and work through it."
+    },
+    "failures": {
+      "label": "failure handling and monitoring",
+      "hint": "Say what can fail, how you would notice and what happens then."
+    }
+  },
+  "lintHints": {
+    "empty_board": "Start with a client, and see where it leads.",
+    "unlabelled_node": "Give each component a name.",
+    "dangling_arrow": "Drag the loose end onto the component it means.",
+    "orphan_node": "Connect it, or take it off if it is not needed.",
+    "no_client": "Add the client that makes the requests.",
+    "no_entry_point": "Consider what should stand in front of the services.",
+    "datastore_without_writer": "Show which part puts data there.",
+    "single_instance_datastore": "Consider a replica, and say how it takes over.",
+    "single_instance_entry": "Consider a second copy.",
+    "unlabelled_edges_ratio": "Label the arrows that matter.",
+    "sync_chain_depth": "Consider what could happen later, through a queue.",
+    "async_without_consumer": "Show which part takes the work off it.",
+    "step_notes_empty": "A few lines are enough.",
+    "estimates_missing": "The calculator works them out from a few inputs.",
+    "time_overrun": "Next time, move on when the step reaches its share.",
+    "unknown_kind_ratio": "Components from the library say what they are."
+  },
+  "unclear": {
+    "unlabelled_node": "What are the unlabelled components meant to be?",
+    "unlabelled_edges_ratio": "What do the unlabelled arrows carry?",
+    "unknown_kind_ratio": "What kind of component is each plain shape?"
+  },
+  "self": {
+    "method": "Scored from your own ratings.",
+    "summary": "You rated {{rated}} of {{total}} points for this step.",
+    "notRated": "Not rated.",
+    "point": "You rated this well: {{label}}.",
+    "overall": "Your own view of this board. Compare it with a check to see where you differ.",
+    "toReach": "Full marks look like this: {{anchor}}"
+  },
+  "littleTime": "{{step}} had little of the time.",
+  "overall": {
+    "nothing": "Nothing was seen to score yet. Start with the requirements, and build from there.",
+    "below": "There is a start here. The priorities below are good places to go next.",
+    "borderline": "Much of the outline is there. A few additions would make a clear difference.",
+    "meets": "This covers most of what was looked for. The priorities below would round it out.",
+    "strong": "Nearly everything looked for was seen."
+  }
+}

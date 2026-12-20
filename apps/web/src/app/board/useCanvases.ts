@@ -77,8 +77,10 @@ export function useCanvases(
       const box = typing ? null : editor.frame();
       const hovered = editor.hover ? editor.engine.get(editor.hover) : undefined;
       const laser = editor.laserTrail();
+      const spotlight = editor.spotlight(now);
       paintOverlay(overlayContext, {
         ...surface,
+        spotlight,
         marks: editor.stepColours ? stepMarks() : undefined,
         accent,
         selected,
@@ -91,6 +93,7 @@ export function useCanvases(
         laser,
       });
       if (animating) invalidate(true);
+      else if (spotlight.pulsing) invalidate(false);
       // The trail fades by itself, so keep painting until it is gone.
       else if (laser.length) invalidate(false);
     };

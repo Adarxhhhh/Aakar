@@ -18,6 +18,8 @@ export interface Overlay extends Surface {
   guides: readonly Guide[];
   /** A mark on each element's corner for the step it was drawn in. */
   marks?: readonly { at: Point; colour: string; number: number }[];
+  /** What feedback points at. */
+  spotlight?: { elements: readonly Element[]; strength: number };
   /** The laser pointer's path, with how faded each point is. */
   laser?: readonly { at: Point; age: number; starts: boolean }[];
 }
@@ -165,11 +167,33 @@ function paintLaser(ctx: CanvasRenderingContext2D, { viewport, laser = [] }: Ove
   ctx.lineCap = 'butt';
 }
 
+/** A thick ring just outside each element, so that it shows round a shape of any colour. */
+function paintSpotlight(ctx: CanvasRenderingContext2D, { viewport, spotlight, accent }: Overlay): void {
+  if (!spotlight?.elements.length) return;
+  ctx.save();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = spotlight.strength;
+  for (const element of spotlight.elements) {
+    const [first, ...rest] = corners(element).map((point) => toScreen(viewport, point));
+    const points = [first!, ...rest];
+    const cx = points.reduce((sum, [x]) => sum + x, 0) / points.length;
+    const cy = points.reduce((sum, [, y]) => sum + y, 0) / points.length;
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x + Math.sign(x - cx) * 7, y + Math.sign(y - cy) * 7);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): void {
   const { width, height, dpr } = overlay;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   for (const element of overlay.binding) paintBinding(ctx, overlay, element);
+  paintSpotlight(ctx, overlay);
   paintOutlines(ctx, overlay);
   paintHandles(ctx, overlay);
   paintMarquee(ctx, overlay);

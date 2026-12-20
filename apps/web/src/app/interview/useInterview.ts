@@ -1,7 +1,7 @@
 /** What the interview screens remember of themselves, and the clock they read. */
 import { useEffect, useState } from 'react';
 
-export type Tab = 'problem' | 'notes';
+export type Tab = 'problem' | 'notes' | 'feedback';
 
 export const PANEL_WIDTH = { least: 320, most: 560, usual: 380 } as const;
 
@@ -22,7 +22,7 @@ function load(): Kept {
     const { open, tab, width } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>;
     return {
       open: open === true,
-      tab: tab === 'problem' ? 'problem' : 'notes',
+      tab: tab === 'problem' || tab === 'feedback' ? tab : 'notes',
       width: typeof width === 'number' && Number.isFinite(width) ? within(width) : usual.width,
     };
   } catch {

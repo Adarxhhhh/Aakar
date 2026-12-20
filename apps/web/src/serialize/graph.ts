@@ -418,7 +418,8 @@ export function buildSceneGraph(source: GraphSource): BuiltGraph {
     const under = smallest(nodePlaces.at(centre(boundsOf(shape))), (node) => node.id !== shape.id);
     const about = attached.get(id) ?? (under && nodeIds.get(under.id));
     const own = shape.type === 'text' ? shape.originalText.trim() : '';
-    return { id, text: words.get(shape.id) ?? own, ...(about ? { attachedTo: about } : {}) };
+    const text = words.get(shape.id) ?? own;
+    return { id, text, ...(about ? { attachedTo: about } : {}), stepId: stepOf(shape) };
   });
 
   return {

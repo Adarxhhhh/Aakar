@@ -2,11 +2,14 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runCheck } from '../check/builtin.ts';
 import { setup } from '../editor/testing.ts';
 import { browserEnvironment } from '../engine/index.ts';
 import type { Settings } from '../files/archive.ts';
 import { fullBoard } from '../files/testing.ts';
-import { claimBoard, createBoard, LostBoard, readBoard, writeChanges } from './boards.ts';
+import { recordOf } from '../review/build.ts';
+import { buildReview } from '../serialize/reviewInput.ts';
+import { claimBoard, createBoard, LostBoard, readBoard, replaceBoard, writeChanges } from './boards.ts';
 import { AakarDB } from './db.ts';
 import { Session, type SessionOptions } from './session.ts';
 
@@ -441,5 +444,126 @@ describe('estimates and templates', () => {
     await db.templates.add({ id: 'bad', name: 'Bad', createdAt: 1, json: '{"type":"other"}' });
     db.close();
     expect(await open.session.templates()).toEqual([]);
+  });
+});
+
+describe('reviews', () => {
+  const review = async (open: Tab, id: string) => {
+    const built = buildReview(open.session.reviewBoard());
+    return recordOf(built, runCheck(built.input), { id, now: env.now(), engine: 'builtin' });
+  };
+  const shapes = async (database: string) => {
+    const open = await tab(database);
+    open.draw('r', [100, 100], [200, 180]);
+    return open;
+  };
+
+  it('are kept with their board, and read again after a reload', async () => {
+    const name = fresh();
+    const first = await shapes(name);
+    const before = state(first).reviewed;
+    expect(await first.session.saveReview(state(first).boardId!, await review(first, 'one'))).toBe(true);
+    expect(state(first).reviewed).toBeGreaterThan(before);
+    await close(first);
+
+    const second = await tab(name);
+    const [kept] = await second.session.reviews();
+    expect(kept).toMatchObject({ id: 'one', engine: 'builtin' });
+  });
+
+  it('go into the board file and come back with it, beside the board already here', async () => {
+    const open = await shapes(fresh());
+    await open.session.saveReview(state(open).boardId!, await review(open, 'one'));
+    const { blob } = await open.session.exportBoard();
+    const first = state(open).boardId;
+    await open.session.importFile(blob);
+    expect(state(open).boardId).not.toBe(first);
+    const copied = await open.session.reviews();
+    expect(copied).toHaveLength(1);
+    // The same file again brings another board, and neither takes the other's review.
+    await open.session.importFile(blob);
+    expect(await open.session.reviews()).toHaveLength(1);
+    await open.session.open(first!);
+    expect(await open.session.reviews()).toHaveLength(1);
+  });
+
+  it('are part of exporting everything, and a board restored unchanged is skipped', async () => {
+    const open = await shapes(fresh());
+    await open.session.saveReview(state(open).boardId!, await review(open, 'one'));
+    const { blob } = await open.session.exportAll();
+    await open.session.importFile(blob);
+    expect(state(open).notice).toMatchObject({ values: { added: 0, same: 1 } });
+
+    const other = await tab(fresh());
+    await other.session.importFile(blob);
+    const [board] = await other.session.boards();
+    expect(board).toBeDefined();
+    const boards = await other.session.boards();
+    const counts = [];
+    for (const { id } of boards) {
+      await other.session.open(id);
+      counts.push((await other.session.reviews()).length);
+    }
+    expect(counts.sort()).toEqual([0, 1]);
+  });
+
+  it('are removed with their board', async () => {
+    const name = fresh();
+    const open = await shapes(name);
+    const id = state(open).boardId!;
+    await open.session.saveReview(id, await review(open, 'one'));
+    await open.session.remove(id);
+    const db = new AakarDB(name);
+    expect(await db.reviews.count()).toBe(0);
+    db.close();
+  });
+
+  it('are not written by a tab that is only looking', async () => {
+    const name = fresh();
+    const first = await shapes(name);
+    await first.session.flush();
+    const second = await tab(name);
+    await becomes(second, 'blocked');
+    await second.session.openReadOnly();
+    const built = await review(second, 'two');
+    expect(await second.session.saveReview(state(second).boardId!, built)).toBe(false);
+    expect(await second.session.reviews()).toEqual([]);
+  });
+
+  it('name the problems that have been submitted', async () => {
+    const open = await tab(fresh());
+    const problem = { id: 'bitly', title: 'Bitly', summary: 'Short links' };
+    await open.session.newBoard({
+      problem,
+      level: 'mid',
+      frameworkId: 'standard-v1',
+      mode: 'practice',
+      durationMin: null,
+    });
+    open.draw('r', [100, 100], [200, 180]);
+    expect(await open.session.submitted()).toEqual(new Set());
+    await open.session.saveReview(state(open).boardId!, await review(open, 'one'));
+    expect(await open.session.submitted()).toEqual(new Set(['bitly']));
+  });
+});
+
+describe('replacing a board with its file', () => {
+  it('keeps the reviews the file has not seen', async () => {
+    const name = fresh();
+    const open = await tab(name);
+    open.draw('r', [100, 100], [200, 180]);
+    const id = state(open).boardId!;
+    const built = buildReview(open.session.reviewBoard());
+    const record = await recordOf(built, runCheck(built.input), {
+      id: 'here',
+      now: env.now(),
+      engine: 'builtin',
+    });
+    await open.session.saveReview(id, record);
+    const db = new AakarDB(name);
+    const data = (await readBoard(db, id))!;
+    await replaceBoard(db, id, { ...data, reviews: [{ ...record, id: 'there' }] });
+    expect((await readBoard(db, id))!.reviews!.map((review) => review.id)).toEqual(['here', 'there']);
+    db.close();
   });
 });

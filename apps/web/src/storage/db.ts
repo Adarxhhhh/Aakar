@@ -7,6 +7,7 @@ import type { Element } from '../engine/index.ts';
 import type { AppState, BoardMeta, Picture } from '../files/board.ts';
 import type { Notes } from '../files/notes.ts';
 import type { TemplateRow } from '../files/template.ts';
+import type { ReviewRecord } from '../review/record.ts';
 
 export interface BoardRow {
   id: string;
@@ -23,6 +24,8 @@ export interface SceneRow {
   /** Where the view was, or null to fit everything on opening. */
   viewport: { scrollX: number; scrollY: number; zoom: number } | null;
 }
+
+export type ReviewRow = ReviewRecord & { boardId: string };
 
 /** One row for each element, so that saving writes only what changed. */
 export interface ElementRow {
@@ -60,6 +63,8 @@ export class AakarDB extends Dexie {
   thumbnails!: Table<ThumbnailRow, string>;
   mirrored!: Table<MirroredRow, string>;
   templates!: Table<TemplateRow, string>;
+  /** Made with the first version, and written to since reviews came. */
+  reviews!: Table<ReviewRow, string>;
 
   constructor(name = 'aakar') {
     super(name);

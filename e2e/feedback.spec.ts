@@ -1,0 +1,162 @@
+/** Milestone M7a in real browsers: the built-in check, its feedback and self review. */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+function watch(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    // A check that fell back to the page's own thread says so here, and is a failure.
+    if (m.type() === 'error' || /content.security.policy/i.test(m.text())) errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Interview notes' });
+const overview = (page: Page) => panel(page).getByRole('region', { name: 'Overview' });
+const submit = (page: Page) => page.getByRole('button', { name: 'Submit for feedback' });
+const count = (page: Page, n: number) =>
+  expect(page.getByTestId('board-summary')).toContainText(`Shapes on the board: ${n}.`);
+
+async function accessible(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations).toEqual([]);
+}
+
+async function start(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
+}
+
+async function add(page: Page, words: string) {
+  await page.keyboard.press('/');
+  const find = page.getByRole('searchbox', { name: 'Find a component' });
+  await expect(find).toBeFocused();
+  await find.fill(words);
+  await find.press('Enter');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+}
+
+test('checks a board, shows where, and keeps the feedback', async ({ page }) => {
+  test.slow();
+  const errors = watch(page);
+  await start(page);
+
+  // With nothing drawn there is nothing to check, and it says what to do.
+  await submit(page).click();
+  await expect(panel(page)).toContainText('There is nothing on the board yet');
+
+  await add(page, 'web client');
+  await add(page, 'service');
+  await add(page, 'sql');
+  await count(page, 3);
+  await page.keyboard.press('ControlOrMeta+Shift+Enter');
+
+  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(overview(page)).toContainText('out of 100');
+  await expect(panel(page)).toContainText('cannot judge trade-offs in depth');
+  await accessible(page);
+
+  // A step card opens, and a chip shows its element on the board.
+  const card = panel(page).locator('details[data-step="high_level_design"]');
+  await card.locator('summary').first().click();
+  await expect(card).toContainText('Criteria');
+  await expect(card.getByRole('heading', { name: 'Suggestions' })).toBeVisible();
+  await card
+    .getByRole('button', { name: /^Show n\d/ })
+    .first()
+    .click();
+  await accessible(page);
+
+  const addressed = card.getByRole('checkbox', { name: 'Mark addressed' }).first();
+  await addressed.check();
+  await expect(addressed).toBeChecked();
+  await page.waitForTimeout(700);
+
+  await page.reload();
+  await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
+  await expect(overview(page)).toContainText('out of 100');
+  await card.locator('summary').first().click();
+  await expect(card.getByRole('checkbox', { name: 'Mark addressed' }).first()).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('takes a self review and keeps both to choose between', async ({ page }) => {
+  test.slow();
+  const errors = watch(page);
+  await start(page);
+  await add(page, 'service');
+  await count(page, 1);
+  await submit(page).click();
+  await expect(panel(page)).toContainText('Feedback ready');
+
+  await panel(page).getByRole('button', { name: 'Self review' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rate your own design' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('The built-in check:');
+  await expect(dialog.getByRole('button', { name: 'Save review' })).toBeDisabled();
+  await dialog
+    .getByRole('group', { name: 'The main features are chosen and ordered' })
+    .getByLabel('4')
+    .check();
+  await accessible(page);
+  await dialog.getByRole('button', { name: 'Save review' }).click();
+  await expect(dialog).toBeHidden();
+
+  const earlier = panel(page).getByRole('combobox', { name: 'Earlier feedback' });
+  await expect(earlier.locator('option')).toHaveCount(2);
+  await expect(earlier.locator('option').nth(1)).toContainText('Self review');
+  await expect(panel(page).locator('footer')).toContainText('Self review');
+  expect(errors).toEqual([]);
+});
+
+test('fills a problem’s circle once it is submitted', async ({ page }) => {
+  test.slow();
+  const errors = watch(page);
+  await start(page);
+  await page.getByRole('button', { name: 'Boards' }).click();
+  // In the problem list; once the board is made it has a card of the same name.
+  const bitly = page.getByRole('list', { name: 'Problems' }).getByRole('button', { name: /^Bitly/ });
+  await expect(bitly).toContainText('Not submitted yet');
+  await bitly.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click();
+  await expect(panel(page)).toBeVisible();
+  await add(page, 'service');
+  await count(page, 1);
+  await submit(page).click();
+  await expect(panel(page)).toContainText('Feedback ready');
+  // The reference notes come out only now.
+  await expect(panel(page)).toContainText('Notes on this problem');
+
+  await page.getByRole('button', { name: 'Boards' }).click();
+  await expect(bitly).not.toContainText('Not submitted yet');
+  await expect(bitly).toContainText('Submitted');
+  expect(errors).toEqual([]);
+});
+
+test('keeps the submit button on screen at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await start(page);
+  await expect(submit(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('checks offline, in its worker', async ({ page, context, browserName }) => {
+  // As in the shell tests: only Chromium can be taken offline with its service worker still serving.
+  test.skip(browserName !== 'chromium', 'offline emulation');
+  const errors = watch(page);
+  await start(page);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
+  await context.setOffline(true);
+  await add(page, 'service');
+  await count(page, 1);
+  await submit(page).click();
+  await expect(panel(page)).toContainText('Feedback ready');
+  expect(errors).toEqual([]);
+});

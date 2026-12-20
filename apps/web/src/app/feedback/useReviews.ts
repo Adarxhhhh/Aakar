@@ -1,0 +1,147 @@
+/** The open board's reviews, and making one. */
+import { useEffect, useRef, useState } from 'react';
+import { check } from '../../check/run';
+import type { Editor } from '../../editor/editor';
+import { browserEnvironment } from '../../engine';
+import { PROBLEMS } from '../../interview/library';
+import { recordOf } from '../../review/build';
+import type { ReviewRecord } from '../../review/record';
+import { selfEvents, type Ratings } from '../../review/self';
+import { buildReview, type Review } from '../../serialize/reviewInput';
+import { logError } from '../../shared/logger';
+import type { Session, SessionState } from '../../storage/session';
+
+/** `empty`: nothing to check yet. `unsaved`: shown, but the board cannot be written to. */
+export type ReviewStatus = 'idle' | 'preparing' | 'complete' | 'empty' | 'failed' | 'cancelled' | 'unsaved';
+
+export interface SelfReviewing {
+  review: Review;
+  /** What the built-in check saw, to show beside each rating. */
+  seen: ReviewRecord;
+}
+
+interface Kept {
+  boardId: string | null;
+  list: readonly ReviewRecord[];
+}
+
+const problemChecks = (id: string | undefined) => PROBLEMS.find((one) => one.id === id)?.checks;
+
+export function useReviews(editor: Editor, session: Session, state: SessionState) {
+  const [kept, setKept] = useState<Kept>({ boardId: null, list: [] });
+  const [status, setStatus] = useState<ReviewStatus>('idle');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [rating, setRating] = useState<SelfReviewing | null>(null);
+  /** A review of a board that could not keep it. */
+  const [passing, setPassing] = useState<{ boardId: string; record: ReviewRecord } | null>(null);
+  const running = useRef<AbortController | null>(null);
+  const { boardId, reviewed } = state;
+
+  useEffect(() => {
+    let stale = false;
+    session.reviews().then(
+      (list) => !stale && setKept({ boardId, list }),
+      (error: unknown) => logError('reviews not read', error),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [session, boardId, reviewed]);
+
+  // Another board starts with nothing said about it, and nothing still running.
+  const [shownFor, setShownFor] = useState(boardId);
+  if (shownFor !== boardId) {
+    setShownFor(boardId);
+    setStatus('idle');
+    setChosen(null);
+    setRating(null);
+  }
+  useEffect(() => () => running.current?.abort(), [boardId]);
+
+  const stored = kept.boardId === boardId ? kept.list : [];
+  const list =
+    passing?.boardId === boardId && !stored.some((one) => one.id === passing.record.id)
+      ? [...stored, passing.record]
+      : stored;
+  const current = list.find((one) => one.id === chosen) ?? list.at(-1) ?? null;
+
+  const keep = async (board: string, record: ReviewRecord) => {
+    const saved = await session.saveReview(board, record);
+    if (!saved) setPassing({ boardId: board, record });
+    setChosen(record.id);
+    setStatus(saved ? 'complete' : 'unsaved');
+  };
+
+  /** Takes the board as it is now, and runs the built-in check on it. */
+  const prepare = async (signal: AbortSignal) => {
+    const board = session.reviewBoard();
+    const now = Date.now();
+    const review = buildReview(board, { now });
+    if (review.input.lints.some((lint) => lint.severity === 'error')) return null;
+    const events = await check({ input: review.input, checks: problemChecks(board.meta.problem.id) }, signal);
+    const id = browserEnvironment.id();
+    return { review, seen: await recordOf(review, events, { id, now, engine: 'builtin' }) };
+  };
+
+  const run = async (then: (made: SelfReviewing, board: string) => Promise<void> | void) => {
+    if (!boardId || running.current) return;
+    const abort = new AbortController();
+    running.current = abort;
+    setStatus('preparing');
+    try {
+      const made = await prepare(abort.signal);
+      if (abort.signal.aborted) return;
+      if (made) await then(made, boardId);
+      else setStatus('empty');
+    } catch (error) {
+      if (!abort.signal.aborted) {
+        logError('check failed', error);
+        setStatus('failed');
+      }
+    } finally {
+      if (running.current === abort) running.current = null;
+    }
+  };
+
+  return {
+    list,
+    current,
+    status,
+    rating,
+    choose: setChosen,
+    submit: () => run(({ seen }, board) => keep(board, seen)),
+    startSelfReview: () =>
+      run((made) => {
+        setStatus('idle');
+        setRating(made);
+      }),
+    closeSelfReview: () => setRating(null),
+    saveSelfReview: async (ratings: Ratings) => {
+      if (!rating || !boardId) return;
+      const { review } = rating;
+      setRating(null);
+      const made = { id: browserEnvironment.id(), now: Date.now(), engine: 'self' as const };
+      await keep(boardId, await recordOf(review, selfEvents(review.input, ratings), made));
+    },
+    cancel: () => {
+      running.current?.abort();
+      running.current = null;
+      setStatus('cancelled');
+    },
+    setAddressed: async (record: ReviewRecord, suggestion: string, done: boolean) => {
+      if (!boardId) return;
+      const others = record.addressed.filter((id) => id !== suggestion);
+      const changed = { ...record, addressed: done ? [...others, suggestion] : others };
+      // Shown at once; the tick must not wait for the database.
+      setKept((now) => ({ ...now, list: now.list.map((one) => (one.id === changed.id ? changed : one)) }));
+      if (!(await session.saveReview(boardId, changed))) setPassing({ boardId, record: changed });
+    },
+    /** Shows the elements the ids of a review stand for. */
+    locate: (record: ReviewRecord, targets: readonly string[]) =>
+      editor.locate(targets.flatMap((target) => record.ids[target] ?? [])),
+    highlight: (record: ReviewRecord, targets: readonly string[]) =>
+      editor.highlight(targets.flatMap((target) => record.ids[target] ?? [])),
+  };
+}
+
+export type Reviews = ReturnType<typeof useReviews>;

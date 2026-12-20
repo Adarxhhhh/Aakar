@@ -9,8 +9,9 @@ home screen, and can be exported as PNG, SVG or `.aakar` files.
 
 Since 1.0: a new board can be an interview, with a problem and its starting point, steps, a timer and notes
 for each step. 52 practice problems are built in. An outline lists the board as a tree, from which it can be
-renamed and joined up by keyboard. Feedback on your design is not built yet. See
-[docs/PLAN.md](docs/PLAN.md).
+renamed and joined up by keyboard. **Submit for feedback** runs a check on your own computer that matches
+words and shapes, and you can also rate the design yourself. Lists of what each problem expects, written
+feedback and comparing reviews are not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
@@ -38,6 +39,14 @@ pnpm audit                     # known vulnerabilities
 pnpm check:problems            # the 52 problem files (also part of the unit tests)
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M7a
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Press `/` and add a web client, a service and a database. Press **Submit for feedback** or
+   `Ctrl/Cmd Shift Enter`.
+3. Open a step card. Press a chip such as `n1` to be shown that component.
+4. Press **Self review**, rate a few points and save. Choose between the two reviews above the result.
 
 ## Demo: M6
 

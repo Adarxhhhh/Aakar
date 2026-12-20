@@ -1,0 +1,399 @@
+/** The feedback tab (section 9.4). */
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Editor } from '../../editor/editor';
+import { PROBLEMS } from '../../interview/library';
+import { eventOf, stepEvents, type Finding, type StepEvent } from '../../review/events';
+import type { ReviewRecord } from '../../review/record';
+import { readiness, statusOf } from '../../review/score';
+import app from '../App.module.css';
+import interview from '../interview/interview.module.css';
+import styles from './feedback.module.css';
+import type { Reviews } from './useReviews';
+
+interface Shared {
+  editor: Editor;
+  reviews: Reviews;
+  record: ReviewRecord;
+}
+
+/** How a chip speaks of an element: its id, and its words if it has any. */
+function labelOf({ input }: ReviewRecord, id: string): string {
+  const { nodes, edges, zones, annotations } = input.graph;
+  const node = nodes.find((one) => one.id === id);
+  if (node) return node.label;
+  const edge = edges.find((one) => one.id === id);
+  if (edge) return edge.label ?? '';
+  return zones.find((one) => one.id === id)?.name ?? annotations.find((one) => one.id === id)?.text ?? '';
+}
+
+function Chips({ reviews, record, targets }: Readonly<Shared & { targets?: readonly string[] }>) {
+  const { t } = useTranslation();
+  if (!targets?.length) return null;
+  const clear = () => reviews.highlight(record, []);
+  return (
+    <span className={styles.chips}>
+      {targets.map((id) => {
+        const words = labelOf(record, id).replace(/\s+/g, ' ').slice(0, 30);
+        return (
+          <button
+            key={id}
+            type="button"
+            className={styles.chip}
+            aria-label={t('feedback.show', { id, words })}
+            onClick={() => reviews.locate(record, [id])}
+            onMouseEnter={() => reviews.highlight(record, [id])}
+            onMouseLeave={clear}
+            onFocus={() => reviews.highlight(record, [id])}
+            onBlur={clear}
+          >
+            {words ? `${id} ${words}` : id}
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+function Findings({ items, ...shared }: Readonly<Shared & { items: readonly Finding[] }>) {
+  const { t } = useTranslation();
+  return (
+    <ul className={styles.list}>
+      {items.map((item) => (
+        <li key={item.id}>
+          <span className={styles.severity} data-severity={item.severity}>
+            {t(`feedback.severity.${item.severity}`)}
+          </span>{' '}
+          <strong>{item.title}</strong>
+          {item.detail && <p className={interview.note}>{item.detail}</p>}
+          <Chips {...shared} targets={item.targets} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Suggestions({ step, ...shared }: Readonly<Shared & { step: StepEvent }>) {
+  const { t } = useTranslation();
+  const { record, reviews } = shared;
+  return (
+    <ul className={styles.list}>
+      {step.suggestions.map((one) => {
+        const done = record.addressed.includes(one.id);
+        return (
+          <li key={one.id} data-done={done || undefined}>
+            <strong>{one.title}</strong>
+            <span className={interview.note}>
+              {' '}
+              {t(`feedback.kind.${one.kind}`)} · {t('feedback.priority', { priority: one.priority })}
+            </span>
+            {one.why && <p>{one.why}</p>}
+            {one.how && <p>{one.how}</p>}
+            {one.tradeoffs && <p>{t('feedback.tradeoffs', { words: one.tradeoffs })}</p>}
+            <Chips {...shared} targets={one.targets} />
+            <span className={styles.row}>
+              {one.targets && (
+                <button
+                  type="button"
+                  className={app.button}
+                  onClick={() => reviews.locate(record, one.targets!)}
+                >
+                  {t('feedback.locate')}
+                </button>
+              )}
+              <label className={app.check}>
+                <input
+                  type="checkbox"
+                  checked={done}
+                  onChange={(event) => void reviews.setAddressed(record, one.id, event.target.checked)}
+                />
+                {t('feedback.addressed')}
+              </label>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function StepCard({
+  step,
+  title,
+  open,
+  onToggle,
+  ...shared
+}: Readonly<Shared & { step: StepEvent; title: string; open: boolean; onToggle: (open: boolean) => void }>) {
+  const { t } = useTranslation();
+  const { record } = shared;
+  const score = record.scores.steps[step.stepId] ?? 0;
+  const status = statusOf(step.coverage, score);
+  const criteria = record.input.rubric[step.stepId]?.criteria ?? [];
+  return (
+    <details
+      className={styles.card}
+      data-step={step.stepId}
+      open={open}
+      onToggle={(event) => onToggle(event.currentTarget.open)}
+    >
+      <summary>
+        <strong>{title}</strong>
+        <span className={styles.status} data-status={status}>
+          {t(`feedback.status.${status}`)}
+        </span>
+        <span className={interview.note}>
+          {t('feedback.outOf4', { score: Math.round(score * 10) / 10 })}
+          {step.suggestions.length > 0 &&
+            ` · ${t('feedback.suggestions', { count: step.suggestions.length })}`}
+        </span>
+      </summary>
+      {step.summary && <p>{step.summary}</p>}
+      {step.didWell.length > 0 && (
+        <>
+          <h4>{t('feedback.didWell')}</h4>
+          <ul className={styles.list}>
+            {step.didWell.map((point) => (
+              <li key={point.text}>
+                {point.text}
+                <Chips {...shared} targets={point.targets} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {step.gaps.length > 0 && (
+        <>
+          <h4>{t('feedback.gaps')}</h4>
+          <Findings {...shared} items={step.gaps} />
+        </>
+      )}
+      {step.suggestions.length > 0 && (
+        <>
+          <h4>{t('feedback.suggest')}</h4>
+          <Suggestions {...shared} step={step} />
+        </>
+      )}
+      {step.followUps.length > 0 && (
+        <details>
+          <summary>{t('feedback.followUps')}</summary>
+          <ul>
+            {step.followUps.map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <h4>{t('feedback.criteria')}</h4>
+      <ul className={styles.criteria}>
+        {step.criteria.map((criterion) => (
+          <li key={criterion.id}>
+            <span>{criteria.find((one) => one.id === criterion.id)?.label ?? criterion.id}</span>
+            <span className={interview.note}>{t('feedback.outOf4', { score: criterion.score })}</span>
+            <span className={styles.bar} aria-hidden="true">
+              <span style={{ width: `${criterion.score * 25}%` }} />
+            </span>
+            <span className={`${interview.note} ${styles.wide}`}>{criterion.evidence}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function ReviewView({
+  editor,
+  reviews,
+  record,
+  problemId,
+}: Readonly<Shared & { problemId: string | undefined }>) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const root = useRef<HTMLDivElement>(null);
+  const shared = { editor, reviews, record };
+  const { events, scores, input, engine } = record;
+  const steps = stepEvents(events);
+  const overall = eventOf(events, 'overall');
+  const cross = eventOf(events, 'cross');
+  const notes = PROBLEMS.find((one) => one.id === problemId)?.referenceNotes;
+  const titleOf = (stepId: string) =>
+    input.framework.steps.find((step) => step.id === stepId)?.title ?? stepId;
+  const toggle = (stepId: string, now: boolean) =>
+    setOpen((before) => {
+      if (before.has(stepId) === now) return before;
+      const next = new Set(before);
+      if (now) next.add(stepId);
+      else next.delete(stepId);
+      return next;
+    });
+  const goTo = (stepId: string) => {
+    toggle(stepId, true);
+    const card = root.current?.querySelector(`[data-step="${CSS.escape(stepId)}"]`);
+    card?.querySelector('summary')?.focus();
+    card?.scrollIntoView({ block: 'start' });
+  };
+
+  return (
+    <div ref={root}>
+      {engine === 'builtin' && <p className={styles.banner}>{t('feedback.banner')}</p>}
+      <section className={styles.overview} aria-label={t('feedback.overview')}>
+        <span className={styles.readiness} data-readiness={readiness(scores.overall)}>
+          {t(`feedback.readiness.${readiness(scores.overall)}`)}
+        </span>
+        <p className={styles.score}>{t('feedback.outOf100', { score: scores.overall })}</p>
+        <span className={styles.bar} aria-hidden="true">
+          <span style={{ width: `${scores.overall}%` }} />
+        </span>
+        {overall && (
+          <>
+            <p>{overall.summary}</p>
+            {overall.strengths.length > 0 && (
+              <>
+                <h3>{t('feedback.strengths')}</h3>
+                <ul>
+                  {overall.strengths.map((strength) => (
+                    <li key={strength}>{strength}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {overall.priorities.length > 0 && (
+              <>
+                <h3>{t('feedback.priorities')}</h3>
+                <ol>
+                  {overall.priorities.map((priority) => (
+                    <li key={`${priority.stepId} ${priority.title}`}>
+                      <button type="button" className={styles.link} onClick={() => goTo(priority.stepId)}>
+                        {titleOf(priority.stepId)}: {priority.title}
+                      </button>
+                      <p className={interview.note}>{priority.why}</p>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </>
+        )}
+      </section>
+      {steps.map((step) => (
+        <StepCard
+          key={step.stepId}
+          {...shared}
+          step={step}
+          title={titleOf(step.stepId)}
+          open={open.has(step.stepId)}
+          onToggle={(now) => toggle(step.stepId, now)}
+        />
+      ))}
+      {cross && cross.inconsistencies.length + cross.risks.length > 0 && (
+        <section>
+          <h3>{t('feedback.across')}</h3>
+          <Findings {...shared} items={[...cross.inconsistencies, ...cross.risks]} />
+        </section>
+      )}
+      {cross && cross.unclear.length > 0 && (
+        <section>
+          <h3>{t('feedback.unclear')}</h3>
+          <ul>
+            {cross.unclear.map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {notes && (
+        <details className={styles.card}>
+          <summary>
+            <strong>{t('feedback.notes')}</strong>
+          </summary>
+          {(['scaleHints', 'keyChallenges', 'commonDeepDives'] as const).map((part) => (
+            <div key={part}>
+              <h4>{t(`feedback.${part}`)}</h4>
+              <ul>
+                {notes[part].map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
+      )}
+      <footer className={interview.note}>
+        {[t(`feedback.engine.${engine}`), record.model, new Date(record.createdAt).toLocaleString()]
+          .filter(Boolean)
+          .join(' · ')}
+      </footer>
+    </div>
+  );
+}
+
+export function FeedbackPanel({
+  editor,
+  reviews,
+  problemId,
+}: Readonly<{ editor: Editor; reviews: Reviews; problemId: string | undefined }>) {
+  const { t } = useTranslation();
+  const { current, list, status } = reviews;
+  const readOnly = useSyncExternalStore(editor.subscribe, () => editor.ui().readOnly);
+
+  // No outline is left behind when the tab is closed with the pointer over a chip.
+  useEffect(() => () => editor.highlight([]), [editor]);
+
+  return (
+    <>
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={app.button}
+          disabled={status === 'preparing' || readOnly}
+          onClick={() => void reviews.startSelfReview()}
+        >
+          {t('selfReview.open')}
+        </button>
+        {list.length > 1 && (
+          <label className={styles.choose}>
+            <span className={interview.hidden}>{t('feedback.choose')}</span>
+            <select
+              className={interview.input}
+              value={current?.id}
+              onChange={(event) => reviews.choose(event.target.value)}
+            >
+              {list.map((one, i) => (
+                <option key={one.id} value={one.id}>
+                  {t('feedback.entry', {
+                    number: i + 1,
+                    engine: t(`feedback.engine.${one.engine}`),
+                    score: one.scores.overall,
+                  })}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {/* Read out as it changes, without moving focus. */}
+      <output aria-live="polite" className={styles.state}>
+        {status === 'preparing' && t('feedback.loading')}
+        {status === 'empty' && t('feedback.empty')}
+        {status === 'failed' && t('feedback.failed')}
+        {status === 'cancelled' && t('feedback.cancelled')}
+        {status === 'unsaved' && t('feedback.unsaved')}
+        {status === 'complete' && current && t('feedback.ready', { score: current.scores.overall })}
+      </output>
+      {status === 'preparing' && (
+        <button type="button" className={app.button} onClick={reviews.cancel}>
+          {t('feedback.cancel')}
+        </button>
+      )}
+      {!current && status === 'idle' && <p className={interview.note}>{t('feedback.none')}</p>}
+      {current && (
+        <ReviewView
+          key={current.id}
+          editor={editor}
+          reviews={reviews}
+          record={current}
+          problemId={problemId}
+        />
+      )}
+    </>
+  );
+}

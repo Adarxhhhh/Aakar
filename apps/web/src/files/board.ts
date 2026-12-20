@@ -1,6 +1,7 @@
 /** What a board is, apart from its elements: the parts stored in the database and written to a file. */
 import { z } from 'zod';
 import { colourSchema, type Element, type FileData } from '../engine/index.ts';
+import type { ReviewRecord } from '../review/record.ts';
 import type { Notes } from './notes.ts';
 
 const short = z.string().max(200);
@@ -53,6 +54,8 @@ export interface BoardData {
   appState: AppState;
   files: readonly Picture[];
   notes: Notes;
+  /** Oldest first. Left out where there are none, and by whatever does not need them. */
+  reviews?: readonly ReviewRecord[];
 }
 
 export const newMeta = (title: string): BoardMeta => ({

@@ -1,0 +1,31 @@
+{
+  "cache": ["redis", "memcached", "memcache", "in memory store", "keep in memory"],
+  "queue": ["kafka", "sqs", "rabbitmq", "kinesis", "pub sub", "pubsub", "message broker", "event stream"],
+  "database": [
+    "db",
+    "data store",
+    "datastore",
+    "postgres",
+    "postgresql",
+    "mysql",
+    "dynamodb",
+    "cassandra",
+    "mongodb",
+    "spanner"
+  ],
+  "object storage": ["s3", "blob storage", "blob store", "gcs", "object store"],
+  "cdn": ["cloudfront", "akamai", "fastly", "content delivery network", "edge cache"],
+  "load balancer": ["lb", "elb", "alb", "nginx", "haproxy"],
+  "api gateway": ["gateway"],
+  "search index": ["elasticsearch", "opensearch", "inverted index", "solr"],
+  "shard": ["partition", "sharding", "partitioning"],
+  "replica": ["read replica", "follower", "standby", "secondary", "replication"],
+  "rate limit": ["throttle", "throttling", "rate limiter", "token bucket", "leaky bucket"],
+  "websocket": ["web socket", "server sent events", "long polling"],
+  "latency": ["response time"],
+  "availability": ["uptime", "highly available"],
+  "authentication": ["auth", "login", "sign in", "oauth"],
+  "idempotency": ["idempotent", "dedupe", "deduplicate", "deduplication", "exactly once"],
+  "monitoring": ["metrics", "alerting", "observability"],
+  "user": ["users", "account", "member"]
+}

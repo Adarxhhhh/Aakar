@@ -90,8 +90,8 @@ describe('nodes', () => {
     expect(graph.edges).toEqual([]);
     expect(loose).toEqual([]);
     expect(graph.annotations).toEqual([
-      { id: 'a1', text: 'Is this needed?', attachedTo: 'n1' },
-      { id: 'a2', text: 'Read path first' },
+      { id: 'a1', text: 'Is this needed?', attachedTo: 'n1', stepId: 'high_level_design' },
+      { id: 'a2', text: 'Read path first', stepId: 'high_level_design' },
     ]);
   });
 

@@ -26,7 +26,8 @@
       {
         "id": "data_flow",
         "title": "Data flow",
-        "timeShare": 0.08
+        "timeShare": 0.08,
+        "optional": true
       },
       {
         "id": "high_level_design",

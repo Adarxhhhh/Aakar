@@ -3,6 +3,7 @@
  * in `data/problems/`.
  */
 import { z } from 'zod';
+import { problemChecksSchema } from '../check/checks.ts';
 import { logError } from '../shared/logger.ts';
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
@@ -56,6 +57,8 @@ export const problemSchema = z.strictObject({
     .strictObject({ scaleHints: some(1, 10), keyChallenges: some(1, 10), commonDeepDives: some(1, 10) })
     .optional(),
   author: z.string().max(80).optional(),
+  /** Not every problem has its list yet; the built-in check then runs its general checks alone. */
+  checks: problemChecksSchema.optional(),
   license: z.enum(['CC0-1.0', 'MIT']),
 });
 

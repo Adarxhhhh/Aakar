@@ -316,7 +316,9 @@
     "panel": "Show or hide the interview notes",
     "colours": "Show or hide step colours",
     "problem": "New board: {{name}}",
-    "outline": "Show or hide the outline"
+    "outline": "Show or hide the outline",
+    "submit": "Submit for feedback",
+    "selfReview": "Self review"
   },
   "connect": {
     "label": "Add a component",
@@ -462,7 +464,8 @@
     "noNudges": "Turn off nudges",
     "tab": {
       "problem": "Problem",
-      "notes": "Notes"
+      "notes": "Notes",
+      "feedback": "Feedback"
     },
     "setup": "{{level}} · {{framework}} · {{mode}}",
     "statement": "Problem statement",
@@ -510,7 +513,9 @@
       "easy": "Easy",
       "medium": "Medium",
       "hard": "Hard"
-    }
+    },
+    "submitted": "Submitted",
+    "notSubmitted": "Not submitted yet"
   },
   "brief": {
     "title": "Starting point",
@@ -665,6 +670,87 @@
     "async": "Does not wait (async)",
     "save": "Save",
     "join": "Connect",
+    "cancel": "Cancel"
+  },
+  "feedback": {
+    "submit": "Submit for feedback",
+    "submitShort": "Submit",
+    "banner": "This check looks for the expected parts by matching words and shapes. It can miss good ideas, and it cannot judge trade-offs in depth.",
+    "loading": "Reading your design carefully...",
+    "empty": "There is nothing on the board yet. Add a first component, then submit again.",
+    "failed": "The check did not finish. Your board is safe. Please try again.",
+    "cancelled": "Cancelled. Your board is as it was.",
+    "unsaved": "This board cannot be written to here, so the feedback is not kept.",
+    "ready": "Feedback ready: {{score}} out of 100.",
+    "cancel": "Cancel",
+    "none": "No feedback yet. Use Submit for feedback when you are ready.",
+    "choose": "Earlier feedback",
+    "entry": "{{number}}. {{engine}}, {{score}} out of 100",
+    "overview": "Overview",
+    "readiness": {
+      "below": "Below bar",
+      "borderline": "Borderline",
+      "meets": "Meets bar",
+      "strong": "Strong"
+    },
+    "status": {
+      "none": "Not yet covered",
+      "worth": "Worth strengthening",
+      "solid": "Solid",
+      "strong": "Strong"
+    },
+    "outOf100": "{{score}} out of 100",
+    "outOf4": "{{score}} of 4",
+    "suggestions_one": "{{count}} suggestion",
+    "suggestions_other": "{{count}} suggestions",
+    "strengths": "What went well",
+    "priorities": "Where to go next",
+    "didWell": "What you did well",
+    "gaps": "Gaps",
+    "suggest": "Suggestions",
+    "followUps": "Questions an interviewer might ask next",
+    "criteria": "Criteria",
+    "across": "Across the whole design",
+    "unclear": "Things I could not tell",
+    "notes": "Notes on this problem",
+    "scaleHints": "Scale",
+    "keyChallenges": "Key challenges",
+    "commonDeepDives": "Common deep dives",
+    "severity": {
+      "critical": "Critical",
+      "major": "Major",
+      "minor": "Minor",
+      "nit": "Small"
+    },
+    "kind": {
+      "add": "Add",
+      "change": "Change",
+      "remove": "Remove",
+      "clarify": "Clarify",
+      "discuss": "Discuss"
+    },
+    "priority": "priority {{priority}}",
+    "tradeoffs": "Trade-off to discuss: {{words}}",
+    "locate": "Locate on board",
+    "addressed": "Mark addressed",
+    "show": "Show {{id}} {{words}} on the board",
+    "engine": {
+      "builtin": "Built-in check",
+      "local": "Local model",
+      "manual": "Pasted reply",
+      "self": "Self review"
+    },
+    "tabNew": "Feedback (new)"
+  },
+  "selfReview": {
+    "open": "Self review",
+    "title": "Rate your own design",
+    "how": "Rate each point from 0 to 4. The notes under each say what 0, 2 and 4 look like. Leave any you would rather not judge.",
+    "lints_one": "{{count}} thing worth a look",
+    "lints_other": "{{count}} things worth a look",
+    "good": "What good looks like",
+    "seen": "The built-in check: {{evidence}}",
+    "save": "Save review",
     "cancel": "Cancel"
   }
 }

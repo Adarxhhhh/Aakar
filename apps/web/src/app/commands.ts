@@ -31,6 +31,8 @@ export interface AppActions {
   newBoard: (problem?: Problem) => void;
   togglePanel: () => void;
   toggleOutline: () => void;
+  submit: () => void;
+  selfReview: () => void;
   setStep: (stepId: string) => void;
   toggleTimer: () => void;
   setTheme: (theme: ThemeChoice) => void;
@@ -135,6 +137,8 @@ function interviewCommands({ t, editor, app, framework, timing, ui }: CommandSou
     ...(ui.readOnly
       ? []
       : [
+          { id: 'submit', label: t('commands.submit'), hint: `${mod()}Shift+Enter`, run: app.submit },
+          { id: 'selfReview', label: t('commands.selfReview'), run: app.selfReview },
           {
             id: 'timer',
             label: t(timing ? 'commands.timerPause' : 'commands.timerStart'),

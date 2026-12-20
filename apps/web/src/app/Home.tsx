@@ -8,6 +8,7 @@ import type { BoardSummary } from '../storage/boards';
 import type { Session, SessionState } from '../storage/session';
 import styles from './App.module.css';
 import { download } from './download';
+import { useSubmitted } from './feedback/useSubmitted';
 import { FolderPanel } from './FolderPanel';
 import { ProblemList } from './interview/ProblemList';
 import { useThumbnails } from './thumbnails';
@@ -47,6 +48,7 @@ export function Home({
   const picker = useRef<HTMLInputElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const pictures = useThumbnails(session, boards);
+  const done = useSubmitted(session, state);
 
   useEffect(() => first.current?.focus(), []);
 
@@ -222,7 +224,7 @@ export function Home({
         )}
         <section aria-labelledby="home-problems">
           <h3 id="home-problems">{t('boards.problems')}</h3>
-          <ProblemList problems={PROBLEMS} onPick={onNewBoard} />
+          <ProblemList problems={PROBLEMS} done={done} onPick={onNewBoard} />
         </section>
       </div>
       {children}

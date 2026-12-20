@@ -15,7 +15,7 @@ const directives: readonly (readonly [string, string])[] = [
   ['base-uri', "'none'"],
   ['form-action', "'none'"],
   ['require-trusted-types-for', "'script'"],
-  ['trusted-types', 'aakar-sw'],
+  ['trusted-types', 'aakar-sw aakar-check'],
 ];
 
 const join = (list: readonly (readonly [string, string])[]) => list.map(([k, v]) => `${k} ${v}`).join('; ');

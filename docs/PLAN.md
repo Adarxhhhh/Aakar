@@ -135,17 +135,27 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       the boards in `fixtures/boards/`, 497 unit and property tests and the browser tests in three engines
       pass. For 500 elements the input is built well inside 50 ms and the pictures in about 0.3 s. M6 is
       complete. No section 15.4 item is due yet. Nothing in the app sends or shows a review yet.
+- [x] Phase 12 (M7a): the built-in check in a worker (`check/`), reviews, their scores and storage
+      (`review/`), **Submit for feedback**, the Feedback tab, self review, and a status circle on each problem
+      (D72 to D80). Reviews are kept with their board and go into `.aakar` files and archives. 532 unit and
+      property tests and the browser tests in three engines pass. Section 15.4 items 3 and 8 are met. Item 9
+      is not ticked: invalid targets are dropped and tested, and there is no AI comment to cite ids until
+      phase 15. M7 finishes in phase 15.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
 - Phase 13 and 14 notes: add a `checks` block to each file in `apps/web/src/data/problems/`, in the order of
-  the titles in `apps/web/src/interview/problemFiles.test.ts`, and add it to `problemSchema`.
-- Phase 12 notes: `buildReview(board)` gives the input and which element each id stands for; store both
-  (section 8.2, step 6). The **Gentle checks** list is `input.lints`.
+  the titles in `apps/web/src/interview/problemFiles.test.ts`. The shape is `check/checks.ts`, and
+  `problemSchema` already accepts it: make it required once all 52 have one. Criterion ids are those of the
+  six-step framework (D74). `check/testing.ts` shows one written out.
+- Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
+  **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
+  which drops what names nothing and adds up the scores. Add "meaning" to the banner and the assumption line.
 - Phase 15 notes: pictures come from `planImages` and `reviewImages`; pass `compactTo: COMPACT_TOKENS` for a
   pasted prompt. `previousReview` is typed and left empty until phase 16.
+- Phase 16 notes: `addressed` is already stored; add tone, depth and run mode to the record's schema when
+  the dialog can set them.
+- Phase 17 notes: add the **Get written feedback with a local model** link under the built-in result.
 - Phase 17 notes: add **Describe this product for me** to the Starting point card (section 6.2).
-- Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists. Give
-  each problem in the lists its status circle (section 6.2), which needs submissions.
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
   Settings, "Delete all my data" (section 12.7). Move folder sync from the home screen into Settings (D44).

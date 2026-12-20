@@ -43,6 +43,8 @@ export default tseslint.config(
       'apps/web/src/render/**',
       'apps/web/src/editor/**',
       'apps/web/src/serialize/**',
+      'apps/web/src/check/**',
+      'apps/web/src/review/**',
     ],
     rules: {
       'no-restricted-imports': [
@@ -52,7 +54,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web/src/engine/**', 'apps/web/src/serialize/**'],
+    files: ['apps/web/src/engine/**', 'apps/web/src/serialize/**', 'apps/web/src/check/**'],
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
 );

@@ -14,12 +14,15 @@ export function ProblemList({
   problems,
   query,
   chosen,
+  done,
   onPick,
 }: Readonly<{
   problems: readonly Problem[];
   /** What has been typed elsewhere. Without it, the list has a search box of its own. */
   query?: string;
   chosen?: string;
+  /** The problems submitted at least once. */
+  done: ReadonlySet<string>;
   onPick: (problem: Problem) => void;
 }>) {
   const { t } = useTranslation();
@@ -77,10 +80,20 @@ export function ProblemList({
               aria-current={problem.id === chosen ? 'true' : undefined}
               onClick={() => onPick(problem)}
             >
-              <strong>{problem.title}</strong>
+              <strong>
+                <span
+                  className={styles.status}
+                  data-done={done.has(problem.id) || undefined}
+                  aria-hidden="true"
+                />
+                {problem.title}
+              </strong>
               <span>{firstSentence(problem.brief.whatItIs)}</span>
               <span className={styles.note}>
                 {[t(`problems.level.${problem.difficulty}`), ...problem.tags].join(' · ')}
+              </span>
+              <span className={styles.hidden}>
+                {t(done.has(problem.id) ? 'problems.submitted' : 'problems.notSubmitted')}
               </span>
             </button>
           </li>

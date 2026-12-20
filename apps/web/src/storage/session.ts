@@ -16,6 +16,7 @@ import {
 import { emptyBoard, newMeta, type BoardData, type BoardMeta } from '../files/board.ts';
 import type { Notes } from '../files/notes.ts';
 import { frameworkOf, stepOf } from '../interview/frameworks.ts';
+import { byTime, type ReviewRecord } from '../review/record.ts';
 import { isRunning, leaveStep, pause, reopened, start } from '../interview/timer.ts';
 import { estimatesSchema, type Estimates } from '../palette/estimate.ts';
 import { readTemplate, type SavedTemplate } from '../files/template.ts';
@@ -28,9 +29,12 @@ import {
   deleteBoard,
   listBoards,
   readBoard,
+  readReviews,
   replaceBoard,
+  submittedProblems,
   writeMeta,
   writeNotes,
+  writeReview,
   type BoardSummary,
   type StoredBoard,
 } from './boards.ts';
@@ -64,6 +68,8 @@ export interface SessionState {
   notice: Notice | null;
   /** Counts changes to the list of boards, so that anything showing it can look again. */
   listed: number;
+  /** The same for the open board's reviews. */
+  reviewed: number;
   folder: FolderState;
   /** The board whose file in the folder says something else, until the user chooses. */
   conflict: { boardId: string; title: string } | null;
@@ -110,6 +116,7 @@ export class Session {
     usage: null,
     notice: null,
     listed: 0,
+    reviewed: 0,
     folder: { status: 'unsupported', name: '', failed: false },
     conflict: null,
   };
@@ -123,6 +130,8 @@ export class Session {
   private owner = '';
   /** The parts of the open board that the editor does not hold. */
   private board: BoardData;
+  /** Where the browser stores nothing, the reviews of the board on screen. */
+  private unstored: ReviewRecord[] = [];
   private stopWatching: (() => void) | null = null;
   private starting: Promise<void> | null = null;
   /** Opening, closing and importing happen one at a time. */
@@ -237,6 +246,43 @@ export class Session {
     this.board = { ...this.board, notes, updatedAt };
     this.set({ notes });
     await this.persist(boardId, updatedAt, (db, owner) => writeNotes(db, boardId, owner, notes, updatedAt));
+  }
+
+  /** The open board as it stands, for a check to be made of. */
+  reviewBoard(): BoardData {
+    this.options.editor.finish();
+    return this.snapshot();
+  }
+
+  /** The open board's reviews, oldest first. */
+  async reviews(): Promise<ReviewRecord[]> {
+    const { boardId } = this.state;
+    if (!this.db) return [...this.unstored].sort(byTime);
+    return boardId ? readReviews(this.db, boardId) : [];
+  }
+
+  /** Keeps a review. False if the board is only being looked at, or it could not be written. */
+  async saveReview(boardId: string, review: ReviewRecord): Promise<boolean> {
+    if (this.state.status !== 'ready' || boardId !== this.state.boardId) return false;
+    if (!this.db) {
+      this.unstored = [...this.unstored.filter(({ id }) => id !== review.id), review];
+      this.set({ reviewed: this.state.reviewed + 1 });
+      return true;
+    }
+    const updatedAt = this.options.env.now();
+    this.board = { ...this.board, updatedAt };
+    let written = false;
+    await this.persist(boardId, updatedAt, async (db, owner) => {
+      await writeReview(db, boardId, owner, review, updatedAt);
+      written = true;
+    });
+    this.set({ reviewed: this.state.reviewed + 1 });
+    return written;
+  }
+
+  /** The problems submitted at least once, on any board. */
+  async submitted(): Promise<Set<string>> {
+    return this.db ? submittedProblems(this.db) : new Set();
   }
 
   /** Makes a step the one being worked on: what is drawn and timed from now on belongs to it. */
@@ -428,7 +474,7 @@ export class Session {
     const { editor, env } = this.options;
     editor.finish();
     await this.flush();
-    const text = writeAakar(this.snapshot(), new Date(env.now()));
+    const text = writeAakar({ ...this.snapshot(), reviews: await this.reviews() }, new Date(env.now()));
     const blob = new Blob([text], { type: 'application/json' });
     if (blob.size > FILE_LIMIT) this.set({ notice: { key: 'file.tooBigToImport' } });
     return { name: fileName(this.board.meta.title, this.state.boardId ?? env.id()), blob };
@@ -604,13 +650,17 @@ export class Session {
     const [newest] = await listBoards(db);
     if (newest) return newest.id;
     // In one transaction, so that two tabs opening for the first time share one board.
-    return db.transaction('rw', [db.boards, db.scenes, db.elements, db.files, db.notes], async () => {
-      const [made] = await listBoards(db);
-      if (made) return made.id;
-      const id = this.options.env.id();
-      await createBoard(db, id, emptyBoard(this.options.untitled, this.options.env.now()));
-      return id;
-    });
+    return db.transaction(
+      'rw',
+      [db.boards, db.scenes, db.elements, db.files, db.notes, db.reviews],
+      async () => {
+        const [made] = await listBoards(db);
+        if (made) return made.id;
+        const id = this.options.env.id();
+        await createBoard(db, id, emptyBoard(this.options.untitled, this.options.env.now()));
+        return id;
+      },
+    );
   }
 
   /** Saves and lets go of the board that is open. */
@@ -718,7 +768,10 @@ export class Session {
     const framework = frameworkOf(data.meta.frameworkId);
     const step = stepOf(framework, data.meta.activeStepId);
     const timer = reopened(data.meta.timer, this.options.env.now());
-    this.board = { ...data, meta: { ...data.meta, activeStepId: step.id, timer } };
+    // Reviews are read from the database when wanted, and only kept here when there is none.
+    const { reviews = [], ...rest } = data;
+    this.unstored = this.db ? [] : [...reviews];
+    this.board = { ...rest, meta: { ...data.meta, activeStepId: step.id, timer } };
     this.options.editor.setStep(
       step.id,
       framework.steps.map(({ id }) => id),
@@ -733,7 +786,13 @@ export class Session {
     });
     // With nowhere to save, the board is still there to be drawn on.
     if (!this.db) this.options.editor.setReadOnly(false);
-    this.set({ title: data.meta.title, meta: this.board.meta, notes: this.board.notes });
+    const { reviewed } = this.state;
+    this.set({
+      title: data.meta.title,
+      meta: this.board.meta,
+      notes: this.board.notes,
+      reviewed: reviewed + 1,
+    });
   }
 
   private view(): View {

@@ -79,7 +79,12 @@ export function buildReview(board: BoardData, options: ReviewOptions = {}): Revi
     level,
     framework: {
       id: framework.id,
-      steps: framework.steps.map(({ id, title, timeShare }) => ({ id, title, timeShare })),
+      steps: framework.steps.map(({ id, title, timeShare, optional }) => ({
+        id,
+        title,
+        timeShare,
+        ...(optional ? { optional } : {}),
+      })),
     },
     timing: { totalSec, perStepSec },
     notes: tidyNotes(notes, (frameId) => frames.get(frameId)),

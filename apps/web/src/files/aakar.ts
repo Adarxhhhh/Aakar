@@ -15,6 +15,7 @@ import {
 import { appStateSchema, metaSchema, worthKeeping, type BoardData, type Picture } from './board.ts';
 import { imageSize, sha256, sniffImage } from './images.ts';
 import { notesSchema } from './notes.ts';
+import { byTime, EXPORTED_REVIEWS, readRecord } from '../review/record.ts';
 
 /** Section 14.1. */
 export const FILE_LIMIT = 50 * 1024 * 1024;
@@ -46,6 +47,8 @@ const fileSchema = z.strictObject({
     z.strictObject({ mime: z.string().max(32), dataURL: z.string(), created: time }),
   ),
   notes: notesSchema,
+  // Written only when there are some, so that a board without them still opens in an earlier version.
+  reviews: z.array(z.unknown()).max(EXPORTED_REVIEWS).optional(),
 });
 
 /** The pictures the elements show, in a fixed order. */
@@ -74,6 +77,7 @@ export function writeAakar(board: BoardData, exportedAt: Date): string {
       ]),
     ),
     notes: board.notes,
+    ...(board.reviews?.length ? { reviews: board.reviews.slice(-EXPORTED_REVIEWS) } : {}),
   });
 }
 
@@ -112,7 +116,17 @@ async function parse(json: unknown, now: number): Promise<BoardData> {
     const file = result.data.files[id];
     if (file) files.push(await readPicture(id, file));
   }
-  return { meta, createdAt, updatedAt, elements, appState, files, notes };
+  const reviews = (result.data.reviews ?? []).map(readRecord).sort(byTime);
+  return {
+    meta,
+    createdAt,
+    updatedAt,
+    elements,
+    appState,
+    files,
+    notes,
+    ...(reviews.length ? { reviews } : {}),
+  };
 }
 
 /** Throws an ImportError for anything that is not wholly a board this app can hold. */

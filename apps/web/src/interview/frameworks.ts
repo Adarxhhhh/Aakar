@@ -18,8 +18,45 @@ const words = z.string().min(1).max(500);
 /** Sums of decimals are never quite exact. */
 const sumsToOne = (values: number[]) => Math.abs(values.reduce((sum, value) => sum + value, 0) - 1) < 1e-6;
 
+/** The groups of a problem's expected parts, and the general checks, that the built-in check knows. */
+export const CHECK_GROUPS = [
+  'requirements',
+  'entities',
+  'api',
+  'components',
+  'flows',
+  'deepDives',
+  'estimates',
+] as const;
+export const SIGNALS = [
+  'points',
+  'numbers',
+  'estimates',
+  'scope',
+  'relations',
+  'identifiers',
+  'endpoints',
+  'clean_paths',
+  'contracts',
+  'safety',
+  'flow_written',
+  'async_or_failure',
+  'drawn',
+  'path',
+  'labelled_edges',
+  'connected',
+  'reasons',
+  'redundancy',
+  'topics',
+  'failures',
+] as const;
+export type CheckGroup = (typeof CHECK_GROUPS)[number];
+export type Signal = (typeof SIGNALS)[number];
+
 const criterionSchema = z.strictObject({
   id,
+  /** The general checks that stand for this criterion, whatever the problem. */
+  signals: z.array(z.enum(SIGNALS)).min(1).max(6),
   label: words,
   weight: z.number().positive().max(1),
   anchors: z.strictObject({ '0': words, '2': words, '4': words }),
@@ -30,6 +67,8 @@ const stepSchema = z
     id,
     title: words,
     short: z.string().min(1).max(12),
+    /** Which of a problem's expected parts this step is judged on. */
+    checks: z.array(z.enum(CHECK_GROUPS)).max(7),
     goal: words,
     optional: z.boolean().optional(),
     timeShare: z.number().positive().max(1),

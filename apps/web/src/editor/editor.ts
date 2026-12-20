@@ -373,7 +373,10 @@ export class Editor {
   private styling = false;
   private space = false;
   private pointerCursor = 'default';
-  private animation: { from: Viewport; to: Viewport; start: number | null } | null = null;
+  private animation: { from: Viewport; to: Viewport; start: number | null; ms: number } | null = null;
+  /** Elements that feedback points at: while hovered, and for a moment after going to them. */
+  private pointedOut: readonly string[] = [];
+  private pulse: { ids: readonly string[]; start: number | null } | null = null;
   private readonly listeners = new Set<(sceneChanged: boolean) => void>();
   private state: UiState;
 
@@ -582,9 +585,10 @@ export class Editor {
 
   // Viewport.
 
-  setViewport(viewport: Viewport, animate = false): void {
-    if (animate && !this.reducedMotion) this.animation = { from: this.viewport, to: viewport, start: null };
-    else {
+  setViewport(viewport: Viewport, animate = false, ms = 120): void {
+    if (animate && !this.reducedMotion) {
+      this.animation = { from: this.viewport, to: viewport, start: null, ms };
+    } else {
       this.animation = null;
       this.viewport = viewport;
     }
@@ -596,7 +600,7 @@ export class Editor {
     const animation = this.animation;
     if (!animation) return false;
     animation.start ??= now;
-    const t = Math.min(1, (now - animation.start) / 120);
+    const t = Math.min(1, (now - animation.start) / animation.ms);
     const eased = 1 - (1 - t) ** 3;
     const { from, to } = animation;
     const zoom = from.zoom * (to.zoom / from.zoom) ** eased;
@@ -618,6 +622,43 @@ export class Editor {
     if (t === 1) this.animation = null;
     this.emit(true);
     return this.animation !== null;
+  }
+
+  /** Outlines elements without selecting them; an empty list takes the outline away. */
+  highlight(ids: readonly string[]): void {
+    this.pointedOut = ids;
+    this.emit(false);
+  }
+
+  /** Brings elements into view and pulses round them. False if none of them is still here. */
+  locate(ids: readonly string[]): boolean {
+    const elements = this.present(ids);
+    if (!elements.length) return false;
+    this.pulse = { ids, start: null };
+    this.setViewport(fitBox(commonBounds(elements), this.width, this.height, 1), true, 300);
+    return true;
+  }
+
+  private present(ids: readonly string[]): Element[] {
+    return ids.flatMap((id) => {
+      const element = this.engine.get(id);
+      return element && !element.isDeleted ? [element] : [];
+    });
+  }
+
+  /** What to outline at this moment, how strongly, and whether to look again. */
+  spotlight(now: number): { elements: Element[]; strength: number; pulsing: boolean } {
+    const pulse = this.pulse;
+    if (pulse) {
+      pulse.start ??= now;
+      const age = now - pulse.start;
+      if (age < 2000) {
+        const strength = this.reducedMotion ? 1 : 0.65 + 0.35 * Math.cos((age / 500) * Math.PI);
+        return { elements: this.present(pulse.ids), strength, pulsing: true };
+      }
+      this.pulse = null;
+    }
+    return { elements: this.present(this.pointedOut), strength: 1, pulsing: false };
   }
 
   pan(dx: number, dy: number): void {

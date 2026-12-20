@@ -1,5 +1,5 @@
 /** The problem and the notes, beside the board. Along the foot of a narrow screen. */
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
 import { frameworkOf, stepOf } from '../../interview/frameworks';
@@ -11,14 +11,25 @@ import { StepForm } from './StepForm';
 import { StepGuide } from './StepGuide';
 import { PANEL_WIDTH, type Panel, type Tab } from './useInterview';
 
-const TABS: readonly Tab[] = ['problem', 'notes'];
+const TABS: readonly Tab[] = ['problem', 'notes', 'feedback'];
 
 export function InterviewPanel({
   editor,
   session,
   state,
   panel,
-}: Readonly<{ editor: Editor; session: Session; state: SessionState; panel: Panel }>) {
+  feedback,
+  unseen,
+}: Readonly<{
+  editor: Editor;
+  session: Session;
+  state: SessionState;
+  panel: Panel;
+  /** What the Feedback tab shows. */
+  feedback: ReactNode;
+  /** Whether there is feedback not looked at yet. */
+  unseen: boolean;
+}>) {
   const { t } = useTranslation();
   const tabs = useRef<HTMLDivElement>(null);
   const { meta, notes } = state;
@@ -34,7 +45,8 @@ export function InterviewPanel({
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     event.stopPropagation();
-    const next = TABS[(TABS.indexOf(panel.tab) + 1) % TABS.length]!;
+    const by = event.key === 'ArrowRight' ? 1 : TABS.length - 1;
+    const next = TABS[(TABS.indexOf(panel.tab) + by) % TABS.length]!;
     panel.show(next);
     tabs.current?.querySelector<HTMLElement>(`#panel-tab-${next}`)?.focus();
   };
@@ -86,6 +98,12 @@ export function InterviewPanel({
               onKeyDown={onTabKey}
             >
               {t(`interview.tab.${tab}`)}
+              {tab === 'feedback' && unseen && (
+                <>
+                  <span className={styles.dot} aria-hidden="true" />
+                  <span className={styles.hidden}>{t('feedback.tabNew')}</span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -105,7 +123,8 @@ export function InterviewPanel({
         aria-labelledby={`panel-tab-${panel.tab}`}
         tabIndex={0}
       >
-        {panel.tab === 'problem' ? (
+        {panel.tab === 'feedback' && feedback}
+        {panel.tab === 'problem' && (
           <>
             <h2>{meta.problem.title || t('interview.noProblem')}</h2>
             <p className={styles.note}>
@@ -137,7 +156,8 @@ export function InterviewPanel({
               }
             />
           </>
-        ) : (
+        )}
+        {panel.tab === 'notes' && (
           <fieldset className={styles.plain} disabled={readOnly}>
             <h2>{step.title}</h2>
             <p>{step.goal}</p>

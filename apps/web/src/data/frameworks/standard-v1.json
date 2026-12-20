@@ -10,6 +10,7 @@
     {
       "id": "requirements",
       "title": "Requirements",
+      "checks": ["requirements", "estimates"],
       "short": "Reqs",
       "goal": "Agree what to build and how well it must work.",
       "timeShare": 0.12,
@@ -31,6 +32,7 @@
       "criteria": [
         {
           "id": "functional_scope",
+          "signals": ["points"],
           "label": "The main features are chosen and ordered",
           "weight": 0.3,
           "anchors": {
@@ -41,6 +43,7 @@
         },
         {
           "id": "nonfunctional_quantified",
+          "signals": ["numbers"],
           "label": "Non-functional targets are quantified",
           "weight": 0.3,
           "anchors": {
@@ -51,6 +54,7 @@
         },
         {
           "id": "estimation_used",
+          "signals": ["estimates"],
           "label": "Estimates are made and used",
           "weight": 0.2,
           "anchors": {
@@ -61,6 +65,7 @@
         },
         {
           "id": "clarification_and_scope",
+          "signals": ["scope"],
           "label": "Unclear points are asked and scope is set",
           "weight": 0.2,
           "anchors": {
@@ -84,6 +89,7 @@
     {
       "id": "core_entities",
       "title": "Core entities",
+      "checks": ["entities"],
       "short": "Entities",
       "goal": "Name the main nouns and how they relate.",
       "timeShare": 0.05,
@@ -101,6 +107,7 @@
       "criteria": [
         {
           "id": "coverage",
+          "signals": ["points"],
           "label": "The important entities are there",
           "weight": 0.4,
           "anchors": {
@@ -111,6 +118,7 @@
         },
         {
           "id": "relationships",
+          "signals": ["relations"],
           "label": "How they relate is clear",
           "weight": 0.3,
           "anchors": {
@@ -121,6 +129,7 @@
         },
         {
           "id": "identifiers_and_ownership",
+          "signals": ["identifiers"],
           "label": "Identifiers and owners are clear",
           "weight": 0.3,
           "anchors": {
@@ -141,6 +150,7 @@
     {
       "id": "api",
       "title": "API",
+      "checks": ["api"],
       "short": "API",
       "goal": "Define the contract between clients and the system.",
       "timeShare": 0.12,
@@ -162,6 +172,7 @@
       "criteria": [
         {
           "id": "requirement_coverage",
+          "signals": ["endpoints"],
           "label": "Every requirement has an endpoint",
           "weight": 0.4,
           "anchors": {
@@ -172,6 +183,7 @@
         },
         {
           "id": "resource_design",
+          "signals": ["clean_paths"],
           "label": "Resources and verbs are well chosen",
           "weight": 0.3,
           "anchors": {
@@ -182,6 +194,7 @@
         },
         {
           "id": "safety_and_contracts",
+          "signals": ["contracts", "safety"],
           "label": "The contract is safe to rely on",
           "weight": 0.3,
           "anchors": {
@@ -202,6 +215,7 @@
     {
       "id": "data_flow",
       "title": "Data flow",
+      "checks": ["flows"],
       "short": "Flow",
       "goal": "Walk a request through the system.",
       "optional": true,
@@ -219,6 +233,7 @@
       "criteria": [
         {
           "id": "matches_diagram",
+          "signals": ["flow_written", "connected"],
           "label": "The flow agrees with the diagram",
           "weight": 0.6,
           "anchors": {
@@ -229,6 +244,7 @@
         },
         {
           "id": "async_and_failure_paths",
+          "signals": ["async_or_failure"],
           "label": "Asynchronous and failing steps are shown",
           "weight": 0.4,
           "anchors": {
@@ -249,6 +265,7 @@
     {
       "id": "high_level_design",
       "title": "High-level design",
+      "checks": ["components", "flows"],
       "short": "HLD",
       "goal": "Draw a simple design that meets the functional requirements.",
       "timeShare": 0.28,
@@ -273,6 +290,7 @@
       "criteria": [
         {
           "id": "requirement_coverage",
+          "signals": ["drawn", "path"],
           "label": "The design meets the requirements",
           "weight": 0.3,
           "anchors": {
@@ -283,6 +301,7 @@
         },
         {
           "id": "component_fit_and_justification",
+          "signals": ["reasons"],
           "label": "Parts are well chosen, with reasons",
           "weight": 0.25,
           "anchors": {
@@ -293,6 +312,7 @@
         },
         {
           "id": "data_path_clarity",
+          "signals": ["labelled_edges", "path"],
           "label": "The path of data can be followed",
           "weight": 0.15,
           "anchors": {
@@ -303,6 +323,7 @@
         },
         {
           "id": "simplicity",
+          "signals": ["connected"],
           "label": "It is as simple as it can be",
           "weight": 0.15,
           "anchors": {
@@ -313,6 +334,7 @@
         },
         {
           "id": "spofs_and_resilience",
+          "signals": ["redundancy"],
           "label": "Single points of failure are dealt with",
           "weight": 0.15,
           "anchors": {
@@ -333,6 +355,7 @@
     {
       "id": "deep_dives",
       "title": "Deep dives",
+      "checks": ["deepDives"],
       "short": "Deep",
       "goal": "Make the design meet its quality goals and handle the hard parts.",
       "timeShare": 0.35,
@@ -353,6 +376,7 @@
       "criteria": [
         {
           "id": "depth_and_tradeoffs",
+          "signals": ["topics", "reasons"],
           "label": "The dives go deep and weigh alternatives",
           "weight": 0.35,
           "anchors": {
@@ -363,6 +387,7 @@
         },
         {
           "id": "relevance_to_nfrs",
+          "signals": ["topics"],
           "label": "The dives serve the stated goals",
           "weight": 0.25,
           "anchors": {
@@ -373,6 +398,7 @@
         },
         {
           "id": "quantification",
+          "signals": ["numbers"],
           "label": "Numbers support the choices",
           "weight": 0.2,
           "anchors": {
@@ -383,6 +409,7 @@
         },
         {
           "id": "failure_and_operations",
+          "signals": ["failures"],
           "label": "Failure and running it are covered",
           "weight": 0.2,
           "anchors": {

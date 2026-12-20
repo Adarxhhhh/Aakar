@@ -16,6 +16,10 @@ import { useUi } from './board/useUi';
 import { BoardName } from './BoardName';
 import { CommandPalette } from './CommandPalette';
 import { ExportDialog } from './ExportDialog';
+import { FeedbackPanel } from './feedback/FeedbackPanel';
+import { SelfReview } from './feedback/SelfReview';
+import { useReviews } from './feedback/useReviews';
+import { useSubmitted } from './feedback/useSubmitted';
 import { Home } from './Home';
 import { InterviewPanel } from './interview/InterviewPanel';
 import { NewBoardDialog } from './interview/NewBoardDialog';
@@ -59,6 +63,8 @@ export function App() {
   const panel = usePanel();
   const ui = useUi(editor);
   const framework = frameworkOf(state.meta.frameworkId);
+  const reviews = useReviews(editor, session, state);
+  const submitted = useSubmitted(session, state);
 
   useEffect(() => applyTheme(theme), [theme]);
 
@@ -68,6 +74,24 @@ export function App() {
 
   const toggleSidebar = sidebar.toggle;
   const onBoard = !home && Boolean(state.boardId);
+  const canSubmit = onBoard && !ui.readOnly;
+
+  /** Which review has been looked at, so that the tab can mark a new one. */
+  const newest = reviews.list.at(-1)?.id ?? null;
+  const watching = panel.open && panel.tab === 'feedback';
+  const [seen, setSeen] = useState<string | null>(null);
+  const unseen = reviews.status === 'complete' && newest !== null && seen !== newest;
+  if (watching && newest !== null && seen !== newest) setSeen(newest);
+  const submit = () => {
+    if (!canSubmit) return;
+    panel.show('feedback');
+    void reviews.submit();
+  };
+  const selfReview = () => {
+    if (!canSubmit) return;
+    panel.show('feedback');
+    void reviews.startSelfReview();
+  };
   useEffect(() => {
     // Alt and a number goes to that step. In a text field it may be typing a character, so is left.
     const goToStep = (event: KeyboardEvent) => {
@@ -83,6 +107,13 @@ export function App() {
     // Read before the board's own shortcuts, and from inside a text field too.
     const onCommand = (event: KeyboardEvent) => {
       if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) return goToStep(event);
+      // Submits from anywhere, a text field included.
+      if (event.key === 'Enter' && event.shiftKey && (event.ctrlKey || event.metaKey) && !event.altKey) {
+        if (!canSubmit || document.querySelector('dialog:modal')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        return submit();
+      }
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
       const key = event.code === 'Backslash' ? '\\' : event.key.toLowerCase();
       // A dialog already open keeps the keys to itself.
@@ -145,6 +176,8 @@ export function App() {
       setStarting({ problem });
     },
     togglePanel: panel.toggle,
+    submit,
+    selfReview,
     toggleOutline: () => setOutlining((open) => !open),
     setStep: (stepId: string) => void session.setStep(stepId),
     toggleTimer: () => void (isRunning(state.meta.timer) ? session.pauseTimer() : session.startTimer()),
@@ -198,9 +231,22 @@ export function App() {
             {t('export.open')}
           </button>
         )}
+        {onBoard && (
+          <button
+            type="button"
+            className={`${styles.primary} ${styles.submit} ${styles.last}`}
+            disabled={ui.readOnly}
+            aria-label={t('feedback.submit')}
+            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+            onClick={submit}
+          >
+            <span className={styles.long}>{t('feedback.submit')}</span>
+            <span className={styles.short}>{t('feedback.submitShort')}</span>
+          </button>
+        )}
         <button
           type="button"
-          className={`${styles.button} ${styles.last}`}
+          className={onBoard ? styles.button : `${styles.button} ${styles.last}`}
           onClick={() => setTheme(nextTheme)}
         >
           {t('theme.label', { choice: t(`theme.${theme}`) })}
@@ -246,7 +292,18 @@ export function App() {
             ),
           }}
           panel={
-            panel.open && <InterviewPanel editor={editor} session={session} state={state} panel={panel} />
+            panel.open && (
+              <InterviewPanel
+                editor={editor}
+                session={session}
+                state={state}
+                panel={panel}
+                unseen={unseen}
+                feedback={
+                  <FeedbackPanel editor={editor} reviews={reviews} problemId={state.meta.problem.id} />
+                }
+              />
+            )
           }
           sidebar={
             sidebar.open && (
@@ -292,6 +349,7 @@ export function App() {
       {starting && (
         <NewBoardDialog
           problem={starting.problem}
+          done={submitted}
           onClose={() => setStarting(null)}
           onStart={(setup) => {
             setStarting(null);
@@ -301,6 +359,13 @@ export function App() {
               if (setup.problem.title || setup.problem.summary) panel.show('problem');
             });
           }}
+        />
+      )}
+      {reviews.rating && (
+        <SelfReview
+          rating={reviews.rating}
+          onSave={(ratings) => void reviews.saveSelfReview(ratings)}
+          onClose={reviews.closeSelfReview}
         />
       )}
       {exporting && <ExportDialog editor={editor} session={session} onClose={() => setExporting(false)} />}
