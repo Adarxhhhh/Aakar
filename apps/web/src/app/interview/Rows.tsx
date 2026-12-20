@@ -44,7 +44,7 @@ const inserted = <T,>(list: readonly T[], at: number, entry: T): T[] => [
  * when it moves the row. What belongs to a row's box, such as a height dragged onto it, goes with it.
  */
 function useRowIds(count: number) {
-  const [held, setIds] = useState<readonly number[]>([]);
+  const [held, setHeld] = useState<readonly number[]>([]);
   let last = Math.max(0, ...held);
   // A row not seen before, as when another board is opened, takes a number not yet in use.
   const ids = held.slice(0, count);
@@ -52,7 +52,7 @@ function useRowIds(count: number) {
     last += 1;
     ids.push(last);
   }
-  return { ids, unused: last + 1, setIds };
+  return { ids, unused: last + 1, setIds: setHeld };
 }
 
 export function Rows<T extends object>({
