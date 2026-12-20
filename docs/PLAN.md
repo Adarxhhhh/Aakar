@@ -165,6 +165,10 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
   an answer to the same prompt, so the two do not drift.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
+- [ ] Phase 15 (M7d), first part: the evaluator's prompts in `ai/prompts/`, the copy-and-paste bridge (copy the
+      prompt, a paste box that reads a whole, cut or split reply, a repair request, one prompt for each step),
+      and the pre-flight dialog in front of Submit (D92 to D95). Section 15.4 item 7 needs a person to paste into a
+      real chat, so it is not ticked. Still to do: the bundled meaning judge and item 20.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
   **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
   which drops what names nothing and adds up the scores. Add "meaning" to the banner and the assumption line.

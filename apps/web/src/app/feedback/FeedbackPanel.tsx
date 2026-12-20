@@ -258,6 +258,7 @@ function ReviewView({
   return (
     <div ref={root}>
       {engine === 'builtin' && <p className={styles.banner}>{t('feedback.banner')}</p>}
+      {engine === 'manual' && <p className={styles.banner}>{t('feedback.manualBanner')}</p>}
       <section className={styles.overview} aria-label={t('feedback.overview')}>
         <span className={styles.readiness} data-readiness={readiness(scores.overall)}>
           {t(`feedback.readiness.${readiness(scores.overall)}`)}
@@ -297,16 +298,32 @@ function ReviewView({
           </>
         )}
       </section>
-      {steps.map((step) => (
-        <StepCard
-          key={step.stepId}
-          {...shared}
-          step={step}
-          title={titleOf(step.stepId)}
-          open={open.has(step.stepId)}
-          onToggle={(now) => toggle(step.stepId, now)}
-        />
-      ))}
+      {input.framework.steps
+        .filter((one) => input.rubric[one.id])
+        .map((one) => {
+          const step = steps.find((event) => event.stepId === one.id);
+          if (!step) {
+            return (
+              <section key={one.id} className={styles.card} data-step={one.id}>
+                <strong>{one.title}</strong>
+                <span className={styles.status} data-status="none">
+                  {t('feedback.interruptedChip')}
+                </span>
+                <p className={interview.note}>{t('feedback.interrupted')}</p>
+              </section>
+            );
+          }
+          return (
+            <StepCard
+              key={step.stepId}
+              {...shared}
+              step={step}
+              title={titleOf(step.stepId)}
+              open={open.has(step.stepId)}
+              onToggle={(now) => toggle(step.stepId, now)}
+            />
+          );
+        })}
       {cross && cross.inconsistencies.length + cross.risks.length > 0 && (
         <section>
           <h3>{t('feedback.across')}</h3>

@@ -198,5 +198,9 @@
   "analysed": {
     "title": "Capacity, failure or delay problems hold this step back",
     "detail": "Put right what is named under high-level design, and this step can score more."
+  },
+  "manual": {
+    "assumption": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
+    "overall": "The reply gave no summary of its own, so this one is put together from the {{answered}} of {{total}} steps it answered."
   }
 }

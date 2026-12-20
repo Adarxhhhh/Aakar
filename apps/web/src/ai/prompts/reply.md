@@ -1,0 +1,1 @@
+Reply with one JSON object in a single fenced code block, and nothing else. Its only field is "events", a list holding, in this order: one "meta" event, then one "step" event for each requested step in the order given, then one "cross" event, then one "overall" event, then one "end" event. Do not use fences anywhere else, and do not add commentary.

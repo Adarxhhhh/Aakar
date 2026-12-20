@@ -17,6 +17,7 @@ import { BoardName } from './BoardName';
 import { CommandPalette } from './CommandPalette';
 import { ExportDialog } from './ExportDialog';
 import { FeedbackPanel } from './feedback/FeedbackPanel';
+import { PreflightDialog } from './feedback/PreflightDialog';
 import { SelfReview } from './feedback/SelfReview';
 import { useReviews } from './feedback/useReviews';
 import { useSubmitted } from './feedback/useSubmitted';
@@ -359,6 +360,14 @@ export function App() {
               if (setup.problem.title || setup.problem.summary) panel.show('problem');
             });
           }}
+        />
+      )}
+      {reviews.preflight && (
+        <PreflightDialog
+          flight={reviews.preflight}
+          onCancel={reviews.closePreflight}
+          onBuiltin={(review) => void reviews.runBuiltin(review)}
+          onSaveManual={(review, events) => void reviews.saveManual(review, events)}
         />
       )}
       {reviews.rating && (

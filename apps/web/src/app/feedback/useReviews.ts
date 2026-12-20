@@ -4,7 +4,10 @@ import { check } from '../../check/run';
 import type { Editor } from '../../editor/editor';
 import { browserEnvironment } from '../../engine';
 import { loadChecks } from '../../interview/library';
+import type { BoardData } from '../../files/board';
 import { recordOf } from '../../review/build';
+import type { ReviewEvent } from '../../review/events';
+import { manualEvents } from '../../review/manual';
 import type { ReviewRecord } from '../../review/record';
 import { selfEvents, type Ratings } from '../../review/self';
 import { buildReview, type Review } from '../../serialize/reviewInput';
@@ -21,6 +24,14 @@ export interface SelfReviewing {
   seen: ReviewRecord;
 }
 
+/** The board as it was when Submit was pressed: later edits do not change what is reviewed. */
+export interface Preflighting {
+  board: BoardData;
+  now: number;
+  /** Of the whole board, for what the dialog shows before anything is chosen. */
+  review: Review;
+}
+
 interface Kept {
   boardId: string | null;
   list: readonly ReviewRecord[];
@@ -33,6 +44,7 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
   const [rating, setRating] = useState<SelfReviewing | null>(null);
   /** A review of a board that could not keep it. */
   const [passing, setPassing] = useState<{ boardId: string; record: ReviewRecord } | null>(null);
+  const [preflight, setPreflight] = useState<Preflighting | null>(null);
   const running = useRef<AbortController | null>(null);
   const { boardId, reviewed } = state;
 
@@ -54,6 +66,7 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
     setStatus('idle');
     setChosen(null);
     setRating(null);
+    setPreflight(null);
   }
   useEffect(() => () => running.current?.abort(), [boardId]);
 
@@ -71,11 +84,11 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
     setStatus(saved ? 'complete' : 'unsaved');
   };
 
-  /** Takes the board as it is now, and runs the built-in check on it. */
-  const prepare = async (signal: AbortSignal) => {
+  /** Takes the board as it is now, and runs the built-in check on it, or on the review it is given. */
+  const prepare = async (signal: AbortSignal, given?: Review) => {
     const board = session.reviewBoard();
     const now = Date.now();
-    const review = buildReview(board, { now });
+    const review = given ?? buildReview(board, { now });
     if (review.input.lints.some((lint) => lint.severity === 'error')) return null;
     const checks = await loadChecks(board.meta.problem.id);
     const events = await check({ input: review.input, checks }, signal);
@@ -83,13 +96,13 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
     return { review, seen: await recordOf(review, events, { id, now, engine: 'builtin' }) };
   };
 
-  const run = async (then: (made: SelfReviewing, board: string) => Promise<void> | void) => {
+  const run = async (then: (made: SelfReviewing, board: string) => Promise<void> | void, given?: Review) => {
     if (!boardId || running.current) return;
     const abort = new AbortController();
     running.current = abort;
     setStatus('preparing');
     try {
-      const made = await prepare(abort.signal);
+      const made = await prepare(abort.signal, given);
       if (abort.signal.aborted) return;
       if (made) await then(made, boardId);
       else setStatus('empty');
@@ -109,7 +122,30 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
     status,
     rating,
     choose: setChosen,
-    submit: () => run(({ seen }, board) => keep(board, seen)),
+    preflight,
+    /** Opens the dialog that asks how to get feedback, unless there is nothing on the board to review. */
+    submit: () => {
+      if (!boardId || running.current) return;
+      const board = session.reviewBoard();
+      const now = Date.now();
+      const review = buildReview(board, { now });
+      if (review.input.lints.some((lint) => lint.severity === 'error')) return setStatus('empty');
+      setStatus('idle');
+      setPreflight({ board, now, review });
+    },
+    closePreflight: () => setPreflight(null),
+    /** The built-in check, on what was chosen in the dialog. */
+    runBuiltin: (review: Review) => {
+      setPreflight(null);
+      return run(({ seen }, board) => keep(board, seen), review);
+    },
+    /** A reply pasted in from a chat of the person's own. */
+    saveManual: async (review: Review, events: readonly ReviewEvent[]) => {
+      if (!boardId) return;
+      setPreflight(null);
+      const made = { id: browserEnvironment.id(), now: Date.now(), engine: 'manual' as const };
+      await keep(boardId, await recordOf(review, manualEvents(events, review.input), made));
+    },
     startSelfReview: () =>
       run((made) => {
         setStatus('idle');

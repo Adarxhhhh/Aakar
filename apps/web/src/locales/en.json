@@ -674,7 +674,7 @@
   },
   "packet": {
     "title": "Get a second opinion from a chat",
-    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. Aakar does not send anything, and it does not read the reply.",
+    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. Aakar does not send anything. To keep the reply with your board, copy it, then choose Submit for feedback and Copy and paste.",
     "folder": "Save to a folder",
     "zip": "Download as a .zip",
     "privacy": "The prompt holds your problem, notes and drawing, so pick a chat you are happy to share them with.",
@@ -748,10 +748,13 @@
     "engine": {
       "builtin": "Built-in check",
       "local": "Local model",
-      "manual": "Pasted reply",
+      "manual": "Manual (pasted)",
       "self": "Self review"
     },
-    "tabNew": "Feedback (new)"
+    "tabNew": "Feedback (new)",
+    "manualBanner": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
+    "interrupted": "Interrupted: no feedback came back for this step.",
+    "interruptedChip": "Interrupted"
   },
   "selfReview": {
     "open": "Self review",
@@ -763,5 +766,83 @@
     "seen": "The built-in check: {{evidence}}",
     "save": "Save review",
     "cancel": "Cancel"
+  },
+  "preflight": {
+    "title": "Get feedback",
+    "engine": "Who gives the feedback",
+    "engines": {
+      "builtin": {
+        "name": "Built-in check (no AI)",
+        "about": "Free and instant. Matches words, meaning and shapes."
+      },
+      "manual": {
+        "name": "Copy and paste",
+        "about": "For a deeper review in a chat window of your own."
+      }
+    },
+    "local": "Nothing leaves your device.",
+    "tokens": "About {{size}} input tokens. Nothing is sent: you copy it and choose where it goes.",
+    "steps": "Steps to evaluate",
+    "nothing": "Nothing here yet",
+    "level": "Level",
+    "levels": {
+      "junior": "Junior",
+      "mid": "Mid-level",
+      "senior": "Senior",
+      "staff": "Staff"
+    },
+    "tone": "Tone",
+    "tones": {
+      "supportive": "Supportive",
+      "balanced": "Balanced",
+      "bar-raiser": "Bar-raiser"
+    },
+    "depth": "Depth",
+    "depths": {
+      "concise": "Concise",
+      "detailed": "Detailed"
+    },
+    "run": "Run mode",
+    "standard": "Standard: one prompt and one pasted reply",
+    "deep": "Deep: one prompt for each step",
+    "textOnly": "Text only, without pictures",
+    "gentle_one": "Gentle checks: {{count}} thing worth a look",
+    "gentle_other": "Gentle checks: {{count}} things worth a look",
+    "tidy": "You can tidy these first, or continue.",
+    "copied": "What will be copied",
+    "onlyThis": "Only this is copied, and you choose where to paste it.",
+    "copyPrompt": "Copy prompt",
+    "get": "Get feedback",
+    "copyInstead": "Copy prompt instead",
+    "cancel": "Cancel"
+  },
+  "paste": {
+    "title": "Paste the reply",
+    "one": "Paste the prompt into a chat you already use. A free plan is enough.",
+    "two": "Wait for its reply, then copy all of it.",
+    "three": "Paste the reply in the box below. If it came in two messages, paste them one after the other.",
+    "copyPrompt": "Copy prompt",
+    "prompt": "The prompt",
+    "stepByStep": "Copy step by step",
+    "heavy": "This is a lot for one message, so it has been cut down. Copying step by step gives one smaller prompt for each step.",
+    "stepPrompt": "The prompt for {{title}}",
+    "copyStep": "Copy step {{number}}: {{title}}",
+    "pictures": "Pictures",
+    "picturesHow": "Paste each picture into the chat together with the prompt, if the chat can read pictures.",
+    "copyImage": "Copy image",
+    "downloadPng": "Download PNG",
+    "imageRefused": "The browser would not copy the image. Download it instead",
+    "copied": "Copied: {{what}}.",
+    "refused": "Your browser would not copy it. Select the text below and copy it by hand.",
+    "byHand": "Text to copy by hand",
+    "reply": "Paste response",
+    "twice": "Nothing is read until you paste it here. Only the feedback is kept; its scores are worked out by Aakar.",
+    "read": "Read feedback on {{found}} of {{total}} steps.",
+    "save": "Save feedback",
+    "saveWhat": "Save what I have",
+    "repair": "The repair request",
+    "copyRepair": "Copy a repair request",
+    "back": "Back",
+    "interrupted": "Steps with no feedback are kept as interrupted, and are left out of the score."
   }
 }

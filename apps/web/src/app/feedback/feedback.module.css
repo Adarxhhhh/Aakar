@@ -176,3 +176,58 @@
   padding-block: 10px;
   background: var(--surface);
 }
+
+/* The pre-flight dialog, and pasting a reply. */
+.group {
+  margin: 8px 0;
+  padding: 6px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+.choice input {
+  margin-top: 2px;
+}
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+}
+.fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.preview {
+  max-height: 240px;
+  margin: 8px 0;
+  padding: 8px;
+  overflow: auto;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-2, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.steps {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+.paste {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 12px 0 4px;
+}
+.paste textarea {
+  font-family: var(--mono, monospace);
+  font-size: 0.8rem;
+}

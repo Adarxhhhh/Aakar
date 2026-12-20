@@ -55,6 +55,12 @@ async function practise(page: Page, { title, brief }: (typeof problems)[number])
 
   // Submitted, and scored step by step against the problem's own list.
   await page.getByRole('button', { name: 'Submit for feedback' }).click();
+  const ask = page.getByRole('dialog');
+  // Steps with something in them start ticked; a board that is asked about every step is scored on all six.
+  for (const box of await ask.getByRole('group', { name: 'Steps to evaluate' }).getByRole('checkbox').all()) {
+    await box.check();
+  }
+  await ask.getByRole('button', { name: 'Get feedback' }).click();
   await expect(panel(page)).toContainText('Feedback ready');
   await expect(panel(page).getByRole('region', { name: 'Overview' })).toContainText('out of 100');
   await expect(panel(page).locator('details[data-step]')).toHaveCount(6);

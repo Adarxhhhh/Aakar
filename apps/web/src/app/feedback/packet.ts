@@ -1,15 +1,11 @@
 /** Saves the folder for a chat window (see `review/packet.ts`), to a folder the person picks or as a `.zip`. */
 import { zipSync, type Zippable } from 'fflate';
-import { fromBase64 } from '../../engine';
 import type { BoardData } from '../../files/board';
-import { frameworkOf } from '../../interview/frameworks';
 import { packetFiles, packetFolder, type PacketFile } from '../../review/packet';
-import { reviewImages } from '../../render/snapshot';
-import { buildSceneGraph } from '../../serialize/graph';
 import { COMPACT_TOKENS } from '../../serialize/compact';
 import { buildReview } from '../../serialize/reviewInput';
-import { CLOSE_UP, planImages } from '../../serialize/snapshot';
 import { download } from '../download';
+import { boardPictures, pngOf } from './pictures';
 
 /** The parts of the File System Access API that this needs. */
 type Directory = FileSystemDirectoryHandle;
@@ -22,19 +18,9 @@ export const canPickFolder = (): boolean => picker() !== undefined;
 /** Nothing on the board: nothing to take anywhere. */
 export async function makePacket(board: BoardData, now: number): Promise<PacketFile[]> {
   if (!board.elements.some((element) => !element.isDeleted)) return [];
-  const framework = frameworkOf(board.meta.frameworkId);
-  const built = buildSceneGraph({ elements: board.elements, notes: board.notes, framework });
-  const images = await reviewImages(
-    board.elements,
-    board.files,
-    planImages(board.elements, built, framework, undefined, CLOSE_UP),
-  );
+  const images = await boardPictures(board);
   const { input } = buildReview(board, { now, compactTo: COMPACT_TOKENS });
-  return packetFiles(
-    input,
-    images,
-    images.map((image) => fromBase64(image.base64)),
-  );
+  return packetFiles(input, images, images.map(pngOf));
 }
 
 /** A folder name that nothing in `parent` has yet. */
