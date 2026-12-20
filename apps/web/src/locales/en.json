@@ -164,7 +164,9 @@
       "left": "Left",
       "center": "Centre",
       "right": "Right"
-    }
+    },
+    "step": "Step",
+    "noStep": "No step"
   },
   "bar": {
     "label": "View and history",
@@ -306,7 +308,13 @@
     "fit": "Zoom to fit everything",
     "zoom": "Zoom to 100%",
     "grid": "Show or hide the grid",
-    "snap": "Turn object snapping on or off"
+    "snap": "Turn object snapping on or off",
+    "step": "Go to step: {{name}}",
+    "timerStart": "Start the timer",
+    "timerPause": "Pause the timer",
+    "panel": "Show or hide the interview notes",
+    "colours": "Show or hide step colours",
+    "problem": "New board: {{name}}"
   },
   "connect": {
     "label": "Add a component",
@@ -353,7 +361,8 @@
     "deleteNamed": "Delete {{title}}",
     "confirm": "Delete “{{title}}” for good? A copy in your folder, if there is one, stays there.",
     "keep": "Keep it",
-    "inUse": "That board is open in another tab. Close it there first."
+    "inUse": "That board is open in another tab. Close it there first.",
+    "problems": "Start from a problem"
   },
   "save": {
     "saved": "Saved {{time}}",
@@ -426,5 +435,173 @@
     "conflict": "The file for “{{title}}” in your folder is not the same as this copy. Use the file version or keep this one? The other is replaced.",
     "useFile": "Use the file version",
     "keepThis": "Keep this one"
+  },
+  "interview": {
+    "noProblem": "No problem chosen",
+    "steps": "Interview steps",
+    "step": "Step",
+    "stepTitle": "{{name}} (Alt+{{number}}). Alt-click selects what was drawn in it.",
+    "state": {
+      "notStarted": "Not started",
+      "inProgress": "In progress",
+      "done": "Done"
+    },
+    "elapsed": "Time spent",
+    "left": "Time left",
+    "timeUp": "Time is up",
+    "start": "Start timer",
+    "pause": "Pause timer",
+    "colours": "Step colours",
+    "panel": "Interview notes",
+    "close": "Close the interview notes",
+    "resize": "Width of the interview notes",
+    "nudge": "{{name}} is nearly at its time. Ready to move on?",
+    "dismiss": "Dismiss",
+    "noNudges": "Turn off nudges",
+    "tab": {
+      "problem": "Problem",
+      "notes": "Notes"
+    },
+    "setup": "{{level}} · {{framework}} · {{mode}}",
+    "statement": "Problem statement",
+    "statementExample": "Design a service that lets people book a table",
+    "done": "Mark this step done",
+    "row": "{{name}} {{number}}",
+    "removeRow": "Remove {{name}} {{number}}",
+    "addRow": "Add to {{name}}"
+  },
+  "level": {
+    "junior": "Junior",
+    "mid": "Mid",
+    "senior": "Senior",
+    "staff": "Staff"
+  },
+  "mode": {
+    "practice": "Practice",
+    "mock": "Mock interview"
+  },
+  "newBoard": {
+    "title": "New board",
+    "problem": "Problem",
+    "problemExample": "Type a name, or pick one below",
+    "own": "My own problem",
+    "didYouMean": "Did you mean {{name}}?",
+    "closest": "Closest:",
+    "level": "Level",
+    "framework": "Framework",
+    "time": "Time",
+    "minutes": "{{count}} minutes",
+    "untimed": "Untimed",
+    "mode": "Mode",
+    "cancel": "Cancel",
+    "start": "Start"
+  },
+  "problems": {
+    "title": "Problems",
+    "difficulty": "Difficulty",
+    "tag": "Tag",
+    "any": "Any",
+    "none": "No built-in problem matches.",
+    "list": "Built-in problems",
+    "level": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    }
+  },
+  "brief": {
+    "title": "Starting point",
+    "titleOf": "Starting point: {{name}}",
+    "whatItIs": "What it is",
+    "keyActions": "What people do with it",
+    "scaleNotes": "Scale",
+    "askTheInterviewer": "Worth asking the interviewer",
+    "edit": "Edit",
+    "done": "Done editing",
+    "none": "Nothing written yet.",
+    "perLine": "{{name}}, one to a line",
+    "source": {
+      "built_in": "Built in",
+      "drafted_by_model": "Drafted by a model; check it",
+      "written_by_user": "Written by you"
+    }
+  },
+  "guide": {
+    "good": "What good looks like",
+    "check": "Check yourself",
+    "hint": "Show a hint ({{shown}} of {{count}} shown)",
+    "reveal": "Reveal reference notes",
+    "scaleHints": "Scale",
+    "keyChallenges": "Hard parts",
+    "commonDeepDives": "Common deep dives"
+  },
+  "notes": {
+    "functional": "Functional requirements",
+    "nonFunctional": "Non-functional requirements",
+    "quality": "Quality",
+    "target": "Target",
+    "outOfScope": "Out of scope",
+    "assumptions": "Assumptions",
+    "questions": "Clarifying questions",
+    "question": "Question",
+    "answer": "Answer",
+    "estimates": "The calculator's estimates are kept with these notes.",
+    "entities": "Entities",
+    "name": "Name",
+    "description": "Description",
+    "keyFields": "Key fields",
+    "endpoints": "Endpoints",
+    "method": "Method",
+    "path": "Path",
+    "request": "Request",
+    "response": "Response",
+    "notes": "Notes",
+    "auth": "Authentication",
+    "pagination": "Pagination",
+    "flow": "Data flow",
+    "summary": "Summary",
+    "decisions": "Decisions",
+    "decision": "Decision",
+    "reason": "Reason",
+    "topics": "Deep dives",
+    "topic": "Topic",
+    "tradeoffs": "Trade-offs",
+    "newDive": "New deep dive",
+    "frameName": "Deep dive: {{topic}}",
+    "bottlenecks": "Bottlenecks",
+    "failureModes": "Failure modes",
+    "monitoring": "Monitoring",
+    "futureWork": "Future work",
+    "stepNotes": "{{name}} notes",
+    "eg": {
+      "functional": "Users can post a short message",
+      "quality": "Read latency, 99th percentile",
+      "target": "under 200 ms",
+      "outOfScope": "Direct messages",
+      "assumptions": "Most people read far more than they write",
+      "question": "Do posts need to be edited?",
+      "answer": "No, only deleted",
+      "entity": "Post",
+      "entityAbout": "A short message by one user",
+      "keyFields": "id, author, text, createdAt",
+      "path": "/posts",
+      "request": "{ text }",
+      "response": "201 { id }",
+      "endpointNotes": "Idempotency key on retries",
+      "auth": "Token from sign-in; the user comes from the token",
+      "pagination": "Cursor on lists",
+      "flow": "1. Client posts to the API",
+      "summary": "Writes go through a queue; reads come from a cache",
+      "decision": "Store posts in a key-value store",
+      "reason": "Reads are by id and far outnumber writes",
+      "topic": "Feed fan-out",
+      "diveNotes": "Push to followers on write",
+      "tradeoffs": "Costly for accounts with many followers",
+      "bottlenecks": "The database that hands out ids",
+      "failureModes": "What happens when the cache is lost",
+      "monitoring": "Error rate and latency on both paths",
+      "futureWork": "Serving from several regions",
+      "custom": "A note about this step"
+    }
   }
 }

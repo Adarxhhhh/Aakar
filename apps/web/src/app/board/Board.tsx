@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
+import { STEP_TOKENS } from '../../render/stepColours';
+import interview from '../interview/interview.module.css';
 import { Inspector } from '../palette/Inspector';
 import styles from './board.module.css';
 import { BottomBar } from './BottomBar';
@@ -22,6 +24,8 @@ export function Board({
   onShare,
   sidebar,
   tools,
+  panel,
+  steps,
   children,
 }: Readonly<{
   editor: Editor;
@@ -34,6 +38,9 @@ export function Board({
   sidebar: ReactNode;
   /** Panels the app floats over the board, above the inspector. */
   tools: ReactNode;
+  /** The problem and notes, beside the board. */
+  panel: ReactNode;
+  steps: readonly { id: string; title: string }[];
   children: ReactNode;
 }>) {
   const { t } = useTranslation();
@@ -104,6 +111,7 @@ export function Board({
           {ui.panel && (
             <StylePanel
               editor={editor}
+              steps={steps}
               panel={ui.panel}
               links={{
                 canGroup: ui.canGroup,
@@ -138,6 +146,25 @@ export function Board({
           <div className={styles.dock}>
             {tools}
             {ui.inspect && <Inspector editor={editor} inspect={ui.inspect} />}
+            {ui.stepColours && (
+              <ol className={interview.legend} aria-label={t('interview.colours')}>
+                {steps.map((step, index) => (
+                  <li key={step.id}>
+                    <span
+                      className={interview.swatch}
+                      style={{
+                        background: '#fff',
+                        border: `3px solid var(${STEP_TOKENS[index] ?? '--accent'})`,
+                      }}
+                      aria-hidden="true"
+                    >
+                      {index + 1}
+                    </span>
+                    {step.title}
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
           {ui.connect && <ConnectMenu editor={editor} x={ui.connect.x} y={ui.connect.y} />}
           {linking !== null && <LinkDialog editor={editor} url={linking} onClose={() => setLinking(null)} />}
@@ -159,6 +186,7 @@ export function Board({
             {t('board.summary', { count: ui.count, selected: ui.selected })}
           </p>
         </main>
+        {panel}
       </div>
       <BottomBar editor={editor} ui={ui} status={status} />
     </>

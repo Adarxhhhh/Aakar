@@ -194,9 +194,16 @@ export async function writeNotes(
   });
 }
 
-export async function renameBoard(db: AakarDB, id: string, title: string, now: number): Promise<void> {
-  await db.transaction('rw', db.boards, async () => {
-    const row = await db.boards.get(id);
-    if (row) await db.boards.put({ ...row, meta: { ...row.meta, title }, updatedAt: now });
+/** Writes what a board is about and where its interview has got to, if this session still owns it. */
+export async function writeMeta(
+  db: AakarDB,
+  boardId: string,
+  owner: string,
+  meta: BoardData['meta'],
+  updatedAt: number,
+): Promise<void> {
+  await db.transaction('rw', db.scenes, db.boards, async () => {
+    if ((await db.scenes.get(boardId))?.owner !== owner) throw new LostBoard();
+    await db.boards.update(boardId, { meta, updatedAt });
   });
 }

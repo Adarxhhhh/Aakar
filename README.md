@@ -5,8 +5,11 @@ A local-first whiteboard for practising system design interviews. Free and open 
 **Status:** version 1.0. You can draw and join shapes with arrows that follow them, group and frame them,
 copy and paste, and add pictures and links. A library of system design components, with details for each,
 templates and a capacity calculator, is built in. Boards are saved in your browser as you work, kept on a
-home screen, and can be exported as PNG, SVG or `.aakar` files. Practice problems, a timer and feedback on
-your design are not built yet. See [docs/PLAN.md](docs/PLAN.md).
+home screen, and can be exported as PNG, SVG or `.aakar` files.
+
+Since 1.0: a new board can be an interview, with a problem and its starting point, steps, a timer and notes
+for each step. One practice problem is built in so far. The other 51 and feedback on your design are not built
+yet. See [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
@@ -33,6 +36,18 @@ pnpm verify                    # types, lint, format, unit, licences, build, bun
 pnpm audit                     # known vulnerabilities
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M5a
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Press **Boards**, then **New board**. Type `url shortner`, take the suggestion and press **Start**.
+3. The panel shows the starting point. Press **Start timer**, open **Notes** and add requirements: `Enter`
+   adds a line, `Tab` indents it, `Alt` with an arrow moves it.
+4. Press `Alt+5` (or the **HLD** step) and draw. Turn on **Step colours**, then `Alt`-click a step to select
+   what was drawn in it.
+5. Press `Alt+6`, type a topic and press **New deep dive**. A frame appears; draw inside it.
+6. Make another board in **Mock interview** mode: the clock starts at once and the help is hidden.
+7. `Ctrl/Cmd \` shows or hides the panel.
 
 ## Demo: M4
 

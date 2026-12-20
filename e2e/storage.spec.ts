@@ -156,6 +156,7 @@ test('takes boards out as files and brings them back', async ({ page, browser })
 
   await boards(page).click();
   await page.getByRole('button', { name: 'New board' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(summary(page)).toContainText(shapes(0));
   await upload(page, one.name, one.bytes);
   await expect(summary(page)).toContainText(shapes(1));

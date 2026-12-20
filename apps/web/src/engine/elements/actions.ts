@@ -44,6 +44,8 @@ export type Action =
   | { type: 'setComponentMeta'; ids: readonly string[]; meta: Patched<Omit<ComponentMeta, 'kind'>> }
   /** What an arrow carries. Its mode decides whether it is drawn dashed. */
   | { type: 'setEdgeMeta'; ids: readonly string[]; meta: Patched<EdgeMeta> }
+  /** Says which interview step elements belong to; null takes that away. */
+  | { type: 'setStep'; ids: readonly string[]; stepId: string | null }
   /** Numbers every arrow in the order they were drawn. */
   | { type: 'numberFlows' }
   /** Elements from a clipboard, already checked. They get new ids and keep their links to each other. */
@@ -368,6 +370,20 @@ function planNumberFlows(planner: Planner): void {
   arrows.forEach((arrow, i) => setEdge(planner, arrow, { seq: i + 1 }));
 }
 
+/** The element's data with a step named, or with none. */
+export function withStep(element: Element, stepId: string | null): Element['customData'] {
+  const rest = { ...element.customData };
+  delete rest.stepId;
+  const next = stepId === null ? rest : { ...rest, stepId };
+  return Object.keys(next).length ? next : undefined;
+}
+
+function planStep(planner: Planner, { ids, stepId }: Of<'setStep'>): void {
+  for (const element of planner.withLabels(planner.unlocked(ids))) {
+    planner.update(element, { customData: withStep(element, stepId) });
+  }
+}
+
 function planStyle(planner: Planner, { ids, style }: Of<'setStyle'>): void {
   const targets = planner.unlocked(ids);
   for (const element of targets) planner.update(element, { ...style, ...modeFor(element, style) });
@@ -480,6 +496,7 @@ const PLANS: { [T in Action['type']]: (planner: Planner, action: Of<T>) => void 
   setComponentMeta: planComponentMeta,
   setEdgeMeta: planEdgeMeta,
   numberFlows: planNumberFlows,
+  setStep: planStep,
   group: planGroup,
   ungroup: planUngroup,
   editPath: planPath,

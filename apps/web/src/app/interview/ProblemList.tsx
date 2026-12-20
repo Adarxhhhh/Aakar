@@ -1,0 +1,73 @@
+/** The built-in problems, to search and filter, for the New board dialog and the home screen. */
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DIFFICULTIES, filterProblems, type Difficulty, type Problem } from '../../interview/problems';
+import styles from './interview.module.css';
+
+export function ProblemList({
+  problems,
+  query,
+  chosen,
+  onPick,
+}: Readonly<{
+  problems: readonly Problem[];
+  /** What has been typed elsewhere; the list has its own filters. */
+  query: string;
+  chosen?: string;
+  onPick: (problem: Problem) => void;
+}>) {
+  const { t } = useTranslation();
+  const [difficulty, setDifficulty] = useState<Difficulty | ''>('');
+  const [tag, setTag] = useState('');
+  const tags = [...new Set(problems.flatMap((problem) => problem.tags))].sort();
+  const shown = filterProblems(problems, { query, difficulty, tag });
+
+  return (
+    <>
+      <div className={styles.filters}>
+        <label>
+          {t('problems.difficulty')}
+          <select
+            className={styles.input}
+            value={difficulty}
+            onChange={(event) => setDifficulty(event.target.value as Difficulty | '')}
+          >
+            <option value="">{t('problems.any')}</option>
+            {DIFFICULTIES.map((one) => (
+              <option key={one} value={one}>
+                {t(`problems.level.${one}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('problems.tag')}
+          <select className={styles.input} value={tag} onChange={(event) => setTag(event.target.value)}>
+            <option value="">{t('problems.any')}</option>
+            {tags.map((one) => (
+              <option key={one}>{one}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {shown.length === 0 && <p className={styles.note}>{t('problems.none')}</p>}
+      <ul className={styles.problems} aria-label={t('problems.list')}>
+        {shown.map((problem) => (
+          <li key={problem.id}>
+            <button
+              type="button"
+              aria-current={problem.id === chosen ? 'true' : undefined}
+              onClick={() => onPick(problem)}
+            >
+              <strong>{problem.title}</strong>
+              <span>{problem.summary}</span>
+              <span className={styles.note}>
+                {[t(`problems.level.${problem.difficulty}`), ...problem.tags].join(' · ')}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

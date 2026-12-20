@@ -16,6 +16,8 @@ export interface Overlay extends Surface {
   binding: readonly Element[];
   marquee: Box | null;
   guides: readonly Guide[];
+  /** A mark on each element's corner for the step it was drawn in. */
+  marks?: readonly { at: Point; colour: string; number: number }[];
   /** The laser pointer's path, with how faded each point is. */
   laser?: readonly { at: Point; age: number; starts: boolean }[];
 }
@@ -35,6 +37,27 @@ function trace(
   for (const point of points) ctx.lineTo(...(toScreen(viewport, point) as [number, number]));
   if (closed) ctx.closePath();
   ctx.stroke();
+}
+
+const MARK = 14;
+
+/** A number in a coloured edge, so that colour is not the only thing that tells steps apart. */
+function paintMarks(ctx: CanvasRenderingContext2D, { viewport, marks = [] }: Overlay): void {
+  ctx.save();
+  ctx.font = 'bold 9px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3;
+  for (const { at, colour, number } of marks) {
+    const [x, y] = toScreen(viewport, at);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x - MARK / 2, y - MARK / 2, MARK, MARK);
+    ctx.strokeStyle = colour;
+    ctx.strokeRect(x - MARK / 2, y - MARK / 2, MARK, MARK);
+    ctx.fillStyle = '#000000';
+    ctx.fillText(String(number), x, y + 0.5);
+  }
+  ctx.restore();
 }
 
 /** Lights up a shape that an arrow end would take hold of. */
@@ -152,4 +175,5 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): v
   paintMarquee(ctx, overlay);
   paintGuides(ctx, overlay);
   paintLaser(ctx, overlay);
+  paintMarks(ctx, overlay);
 }

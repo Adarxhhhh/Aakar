@@ -13,7 +13,10 @@ import {
   writeArchive,
   type Settings,
 } from '../files/archive.ts';
-import { emptyBoard, type BoardData } from '../files/board.ts';
+import { emptyBoard, newMeta, type BoardData, type BoardMeta } from '../files/board.ts';
+import type { Notes } from '../files/notes.ts';
+import { frameworkOf, stepOf } from '../interview/frameworks.ts';
+import { isRunning, leaveStep, pause, reopened, start } from '../interview/timer.ts';
 import { estimatesSchema, type Estimates } from '../palette/estimate.ts';
 import { readTemplate, type SavedTemplate } from '../files/template.ts';
 import type { Drawing } from '../files/drawing.ts';
@@ -25,8 +28,8 @@ import {
   deleteBoard,
   listBoards,
   readBoard,
-  renameBoard,
   replaceBoard,
+  writeMeta,
   writeNotes,
   type BoardSummary,
   type StoredBoard,
@@ -50,6 +53,9 @@ export interface SessionState {
   status: Status;
   boardId: string | null;
   title: string;
+  /** The open board's problem, level, framework, step and clock. */
+  meta: BoardMeta;
+  notes: Notes;
   /** False when the browser will not store anything; boards then last as long as the page. */
   storable: boolean;
   savedAt: number | null;
@@ -78,6 +84,16 @@ export interface SessionOptions {
   opened?: (id: string) => void;
 }
 
+/** What the New board dialog asks for (section 6.1). */
+export interface BoardSetup {
+  problem: BoardMeta['problem'];
+  level: BoardMeta['level'];
+  frameworkId: string;
+  mode: BoardMeta['mode'];
+  /** Null for an untimed session. */
+  durationMin: number | null;
+}
+
 /** Above this share of the space the browser allows, the user is warned. */
 export const NEARLY_FULL = 0.8;
 
@@ -86,6 +102,8 @@ export class Session {
     status: 'opening',
     boardId: null,
     title: '',
+    meta: newMeta(''),
+    notes: {},
     storable: true,
     savedAt: null,
     failed: false,
@@ -173,9 +191,9 @@ export class Session {
     });
   }
 
-  newBoard(): Promise<void> {
+  newBoard(setup?: BoardSetup): Promise<void> {
     return this.inTurn(async () => {
-      const data = emptyBoard(this.options.untitled, this.options.env.now());
+      const data = this.fresh(setup);
       if (!this.db) {
         this.show(data, null);
         this.set({ boardId: this.options.env.id() });
@@ -193,16 +211,59 @@ export class Session {
   }
 
   async rename(title: string): Promise<void> {
-    const { boardId, status } = this.state;
     const name = title.trim().slice(0, 200) || this.options.untitled;
-    if (status !== 'ready' || !boardId || name === this.board.meta.title) return;
+    if (name !== this.board.meta.title) await this.updateMeta((meta) => ({ ...meta, title: name }));
+  }
+
+  /** Changes what the open board is about. Does nothing to a board only being looked at. */
+  async updateMeta(change: (meta: BoardMeta) => BoardMeta): Promise<void> {
+    const { boardId, status } = this.state;
+    if (status !== 'ready' || !boardId) return;
+    const meta = change(this.board.meta);
+    if (meta === this.board.meta) return;
     const updatedAt = this.options.env.now();
-    this.board = { ...this.board, updatedAt, meta: { ...this.board.meta, title: name } };
-    this.set({ title: name });
-    if (!this.db) return;
-    await renameBoard(this.db, boardId, name, updatedAt);
-    this.boardsChanged();
-    this.folder?.touch(boardId);
+    this.board = { ...this.board, meta, updatedAt };
+    this.set({ meta, title: meta.title });
+    await this.persist(boardId, updatedAt, (db, owner) => writeMeta(db, boardId, owner, meta, updatedAt));
+  }
+
+  /** Changes the open board's notes. Each change is saved as it is made. */
+  async updateNotes(change: (notes: Notes) => Notes): Promise<void> {
+    const { boardId, status } = this.state;
+    if (status !== 'ready' || !boardId) return;
+    const notes = change(this.board.notes);
+    if (notes === this.board.notes) return;
+    const updatedAt = this.options.env.now();
+    this.board = { ...this.board, notes, updatedAt };
+    this.set({ notes });
+    await this.persist(boardId, updatedAt, (db, owner) => writeNotes(db, boardId, owner, notes, updatedAt));
+  }
+
+  /** Makes a step the one being worked on: what is drawn and timed from now on belongs to it. */
+  async setStep(stepId: string): Promise<void> {
+    const { meta } = this.state;
+    const step = stepOf(frameworkOf(meta.frameworkId), stepId);
+    if (step.id !== stepId || step.id === meta.activeStepId) return;
+    if (this.state.status === 'ready') this.options.editor.setStep(step.id);
+    await this.updateMeta((now) => ({
+      ...now,
+      activeStepId: step.id,
+      timer: leaveStep(now.timer, now.activeStepId, this.options.env.now()),
+    }));
+  }
+
+  startTimer(): Promise<void> {
+    return this.updateMeta((meta) => {
+      const timer = start(meta.timer, this.options.env.now());
+      return timer === meta.timer ? meta : { ...meta, timer };
+    });
+  }
+
+  pauseTimer(): Promise<void> {
+    return this.updateMeta((meta) => {
+      const timer = pause(meta.timer, meta.activeStepId, this.options.env.now());
+      return timer === meta.timer ? meta : { ...meta, timer };
+    });
   }
 
   /** Removes a board for good. A copy of it in the folder stays there. */
@@ -250,31 +311,18 @@ export class Session {
   }
 
   async saveEstimates(estimates: Estimates): Promise<void> {
-    const { boardId, status } = this.state;
-    if (status !== 'ready' || !boardId) return;
-    const requirements = this.board.notes.requirements ?? {
-      functional: [],
-      nonFunctional: [],
-      outOfScope: [],
-      assumptions: [],
-      clarifyingQs: [],
-    };
     // Through JSON, which leaves out whatever is not set.
-    const kept = JSON.parse(JSON.stringify(estimates)) as NonNullable<typeof requirements.estimates>;
-    const notes = { ...this.board.notes, requirements: { ...requirements, estimates: kept } };
-    const updatedAt = this.options.env.now();
-    this.board = { ...this.board, notes, updatedAt };
-    if (!this.db) return;
-    try {
-      await writeNotes(this.db, boardId, this.owner, notes, updatedAt);
-    } catch (error) {
-      logError('estimates not saved', error);
-      this.set({ failed: true });
-      return;
-    }
-    this.boardsChanged();
-    this.folder?.touch(boardId);
-    this.channel?.post({ type: 'saved', boardId });
+    const kept = JSON.parse(JSON.stringify(estimates)) as Record<string, never>;
+    await this.updateNotes((notes) => {
+      const requirements = notes.requirements ?? {
+        functional: [],
+        nonFunctional: [],
+        outOfScope: [],
+        assumptions: [],
+        clarifyingQs: [],
+      };
+      return { ...notes, requirements: { ...requirements, estimates: kept } };
+    });
   }
 
   /** Saved templates, newest last. One that cannot be read is left where it is and not offered. */
@@ -485,6 +533,48 @@ export class Session {
     this.db?.close();
   }
 
+  /** Writes something the editor does not hold, and tells whoever keeps copies of the board. */
+  private async persist(
+    boardId: string,
+    at: number,
+    write: (db: AakarDB, owner: string) => Promise<void>,
+  ): Promise<void> {
+    if (!this.db) return;
+    try {
+      await write(this.db, this.owner);
+    } catch (error) {
+      logError('board details not saved', error);
+      this.set({ failed: true });
+      return;
+    }
+    this.set({ savedAt: at, failed: false });
+    this.boardsChanged();
+    this.folder?.touch(boardId);
+    this.channel?.post({ type: 'saved', boardId });
+  }
+
+  /** An empty board, set up as asked. */
+  private fresh(setup?: BoardSetup): BoardData {
+    const { env, untitled } = this.options;
+    const now = env.now();
+    if (!setup) return emptyBoard(untitled, now);
+    const { problem, level, frameworkId, mode, durationMin } = setup;
+    const framework = frameworkOf(frameworkId);
+    const title = problem.title.trim().slice(0, 200);
+    const timer = { elapsedByStepSec: {}, startedAt: null, pausedAt: null, durationMin };
+    const meta: BoardMeta = {
+      title: title || untitled,
+      problem: { ...problem, title },
+      level,
+      frameworkId: framework.id,
+      mode,
+      activeStepId: framework.steps[0]!.id,
+      // A mock interview is timed from the start (section 6.4).
+      timer: mode === 'mock' ? start(timer, now) : timer,
+    };
+    return { ...emptyBoard(meta.title, now), meta };
+  }
+
   private inTurn(work: () => Promise<void>): Promise<void> {
     const next = this.queue.then(work).catch((error: unknown) => {
       logError('storage operation failed', error);
@@ -542,6 +632,8 @@ export class Session {
       this.set({ notice: { key: 'save.stuck' }, failed: true });
       return;
     }
+    // A board left behind stops its clock. Without the lock, it is not this tab's to stop.
+    if (this.lock && isRunning(this.board.meta.timer)) await this.pauseTimer();
     editor.setReadOnly(true);
     this.set({ status: 'opening', conflict: null });
     await this.close();
@@ -621,7 +713,15 @@ export class Session {
   }
 
   private show(data: BoardData, viewport: StoredBoard['viewport']): void {
-    this.board = data;
+    // A file may name a step its framework has not got; a clock may have been left running.
+    const framework = frameworkOf(data.meta.frameworkId);
+    const step = stepOf(framework, data.meta.activeStepId);
+    const timer = reopened(data.meta.timer, this.options.env.now());
+    this.board = { ...data, meta: { ...data.meta, activeStepId: step.id, timer } };
+    this.options.editor.setStep(
+      step.id,
+      framework.steps.map(({ id }) => id),
+    );
     // The engine knows nothing of when a picture was added.
     const pictures = data.files.map(({ id, mimeType, data: bytes, width, height }) => {
       return { id, mimeType, data: bytes, width, height };
@@ -632,7 +732,7 @@ export class Session {
     });
     // With nowhere to save, the board is still there to be drawn on.
     if (!this.db) this.options.editor.setReadOnly(false);
-    this.set({ title: data.meta.title });
+    this.set({ title: data.meta.title, meta: this.board.meta, notes: this.board.notes });
   }
 
   private view(): View {

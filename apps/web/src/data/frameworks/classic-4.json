@@ -1,0 +1,164 @@
+{
+  "id": "classic-4",
+  "name": "Classic four",
+  "version": 1,
+  "description": "Understand and scope, high-level design, deep dive and wrap-up.",
+  "steps": [
+    {
+      "id": "scope",
+      "title": "Understand and scope",
+      "short": "Scope",
+      "goal": "Agree the problem and its size.",
+      "timeShare": 0.2,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["The main features and what is left out.", "Rough numbers for load and storage."],
+      "pitfalls": ["Starting to draw at once."],
+      "criteria": [
+        {
+          "id": "scope_set",
+          "label": "The scope is clear",
+          "weight": 0.6,
+          "anchors": {
+            "0": "Nothing agreed.",
+            "2": "Features listed, limits unclear.",
+            "4": "A short list of features and exclusions."
+          }
+        },
+        {
+          "id": "scale_stated",
+          "label": "The scale is stated",
+          "weight": 0.4,
+          "anchors": {
+            "0": "No numbers.",
+            "2": "A few numbers.",
+            "4": "Numbers that the design later uses."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of understand and scope.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["What is out of scope?"]
+    },
+    {
+      "id": "design",
+      "title": "High-level design",
+      "short": "Design",
+      "goal": "Draw the parts and how data moves.",
+      "timeShare": 0.35,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["A clear path from client to data.", "Labelled arrows."],
+      "pitfalls": ["Parts with no purpose."],
+      "criteria": [
+        {
+          "id": "design_complete",
+          "label": "The design does the job",
+          "weight": 0.6,
+          "anchors": {
+            "0": "No design.",
+            "2": "Gaps in the main path.",
+            "4": "Every feature has a path."
+          }
+        },
+        {
+          "id": "choices_reasoned",
+          "label": "Choices have reasons",
+          "weight": 0.4,
+          "anchors": {
+            "0": "None given.",
+            "2": "Some given.",
+            "4": "Important choices are justified."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of high-level design.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["Why this data store?"]
+    },
+    {
+      "id": "deep_dives",
+      "title": "Deep dive",
+      "short": "Deep",
+      "goal": "Take the hardest part further.",
+      "timeShare": 0.35,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["A trade-off against a named alternative."],
+      "pitfalls": ["Buzzwords with no detail."],
+      "criteria": [
+        {
+          "id": "depth",
+          "label": "It goes deep",
+          "weight": 0.6,
+          "anchors": {
+            "0": "Not attempted.",
+            "2": "Described but not weighed.",
+            "4": "Mechanism and trade-offs are clear."
+          }
+        },
+        {
+          "id": "relevance",
+          "label": "It matters to the goals",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Unrelated.",
+            "2": "Loosely related.",
+            "4": "Answers a stated need."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of deep dive.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["What breaks first?"]
+    },
+    {
+      "id": "wrap_up",
+      "title": "Wrap-up",
+      "short": "Wrap",
+      "goal": "Say what could go wrong and what comes next.",
+      "timeShare": 0.1,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["Bottlenecks, failure modes and monitoring."],
+      "pitfalls": ["Ending without looking back."],
+      "criteria": [
+        {
+          "id": "risks",
+          "label": "Risks are named",
+          "weight": 0.6,
+          "anchors": {
+            "0": "None.",
+            "2": "One or two.",
+            "4": "Bottlenecks and failures, with responses."
+          }
+        },
+        {
+          "id": "next_steps",
+          "label": "Next steps are sensible",
+          "weight": 0.4,
+          "anchors": {
+            "0": "None.",
+            "2": "Vague.",
+            "4": "Specific and ordered."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of wrap-up.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["What would you do with another week?"]
+    }
+  ]
+}

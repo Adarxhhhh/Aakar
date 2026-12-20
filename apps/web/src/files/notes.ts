@@ -1,4 +1,4 @@
-/** Per-step notes (section 6.5). Nothing writes them yet; they are kept and carried faithfully. */
+/** Per-step notes (section 6.5). */
 import { z } from 'zod';
 
 const line = z.string().max(10_000);
@@ -65,6 +65,8 @@ export const notesSchema = z.strictObject({
         .optional(),
     })
     .optional(),
+  /** One list for each step of a framework that has no forms of its own, by step id. */
+  custom: z.record(z.string().max(64), lines).optional(),
 });
 
 export type Notes = z.infer<typeof notesSchema>;

@@ -121,14 +121,22 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       41 fps. Section 15.4 item 2 is not ticked: it needs a timed try by a person. With the keyboard alone,
       twenty joined components can be built as a chain; going back to an earlier shape to branch from it
       still needs a mouse.
+- [x] Phase 9 (M5a): three framework files, the step bar and timer, a notes panel with a form for each step,
+      the New board dialog, deep-dive frames, tagging by step with coloured marks, the practice helpers, and
+      problems on the home screen and in the command palette (D56 to D61). 364 unit and property tests and the
+      browser tests in three engines pass. With 2,000 elements, pan, zoom and one-element drag hold 60 fps.
+      Dragging all of 10,000 at once runs at 8 fps, as it did before this phase. No section 15.4 item is due.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
-- Phase 9 and 10 notes: the home screen still needs its cards for problems (section 13.9), and the command
-  palette its commands for problems (phase 9) and steps (phase 10).
+- Phase 10 notes: write the other 51 problem files in `apps/web/src/data/problems/`, under the titles of
+  section 6; a test checks every file there. The home screen lists problems without their status circle,
+  which needs submissions (phase 12).
+- Phase 17 notes: add **Describe this product for me** to the Starting point card (section 6.2).
 - Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
   Settings, "Delete all my data" (section 12.7). Move folder sync from the home screen into Settings (D44).
-  Before any database version that rewrites stored data, offer "Export everything" (section 12.1).
+  Before any database version that rewrites stored data, offer "Export everything" (section 12.1). At 390 px
+  wide the top bar's buttons do not all fit.
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

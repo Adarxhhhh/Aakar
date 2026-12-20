@@ -118,6 +118,8 @@ export interface PanelState {
   arrow: boolean;
   selected: number;
   locked: boolean;
+  /** The step the selection is tagged with: null for none, missing when they differ. */
+  step?: string | null;
 }
 
 export interface UiState {
@@ -125,6 +127,8 @@ export interface UiState {
   keepTool: boolean;
   grid: boolean;
   snap: boolean;
+  /** Whether each element is marked with the colour of the step it was drawn in. */
+  stepColours: boolean;
   zoom: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -201,6 +205,8 @@ const LASER_LASTS = 1000;
 const COVERED_TOP = 80;
 const COVERED_SIDE = 270;
 const COVERED_BOTTOM = 24;
+/** Big enough to draw a few boxes in (section 6.6). */
+const DEEP_DIVE_SIZE = [480, 320] as const;
 /** Scene units from a shape to the component a key adds beside it. */
 const BESIDE = 80;
 
@@ -320,6 +326,9 @@ export class Editor {
   keepTool = false;
   grid = false;
   snap = true;
+  stepColours = false;
+  /** The open board's steps, in order, which says what colour each has. */
+  stepOrder: readonly string[] = [];
   private reducedMotion = false;
   private readOnly = false;
   /** A board opened with no saved view is shown whole, once there is a size to fit it to. */
@@ -679,6 +688,56 @@ export class Editor {
         .filter((element) => !element.locked)
         .map((element) => element.id),
     );
+  }
+
+  /** New elements are tagged with this step from now on. */
+  setStep(stepId: string | null, order: readonly string[] = this.stepOrder): void {
+    this.engine.stepId = stepId;
+    this.stepOrder = order;
+  }
+
+  /** Selects everything drawn in a step. */
+  selectStep(stepId: string): void {
+    this.setTool('select');
+    this.engine.select(
+      this.engine
+        .elements()
+        .filter((element) => !element.locked && element.customData?.stepId === stepId)
+        .map((element) => element.id),
+    );
+    this.emit(false);
+  }
+
+  /** Moves the selection to another step, or to none. */
+  retag(stepId: string | null): void {
+    this.run({ type: 'setStep', ids: this.engine.selection, stepId });
+  }
+
+  toggleStepColours(): void {
+    this.stepColours = !this.stepColours;
+    this.emit(false);
+  }
+
+  /** A frame for one deep dive, in free space near the middle of the view. Returns its id. */
+  newDeepDive(name: string, stepId: string): string | null {
+    if (this.readOnly) return null;
+    this.finish();
+    const [x, y] = this.landing();
+    const [width, height] = DEEP_DIVE_SIZE;
+    const frame = createElement(
+      {
+        type: 'frame',
+        x: clamp(x - width / 2),
+        y: clamp(y - height / 2),
+        width,
+        height,
+        name: name.slice(0, 200),
+        customData: { stepId },
+      },
+      this.env,
+    );
+    this.placeElements([frame]);
+    return this.engine.get(frame.id) ? frame.id : null;
   }
 
   group(): void {
@@ -2344,6 +2403,7 @@ export class Editor {
       arrow: arrows.length > 0,
       selected: selected.length,
       locked: selected.length > 0 && selected.every((element) => element.locked),
+      step: sharedStep(selected),
     };
   }
 
@@ -2355,6 +2415,7 @@ export class Editor {
       keepTool: this.keepTool,
       grid: this.grid,
       snap: this.snap,
+      stepColours: this.stepColours,
       zoom: Math.round(this.viewport.zoom * 100),
       canUndo: this.engine.canUndo,
       canRedo: this.engine.canRedo,
@@ -2412,6 +2473,11 @@ export class Editor {
     for (const listener of this.listeners) listener(sceneChanged);
   }
 }
+
+const sharedStep = (selected: readonly Element[]): string | null | undefined => {
+  const steps = new Set(selected.map((element) => element.customData?.stepId ?? null));
+  return steps.size === 1 ? [...steps][0] : undefined;
+};
 
 /** Drops the settings a patch does not mention. */
 const defined = <T extends object>(patch: T): Partial<{ [K in keyof T]: Exclude<T[K], undefined> }> =>

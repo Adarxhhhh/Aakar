@@ -1,0 +1,52 @@
+{
+  "id": "bitly",
+  "title": "Bitly",
+  "aliases": ["url shortener", "link shortener", "tinyurl", "short links"],
+  "summary": "Turn long web addresses into short ones that redirect.",
+  "difficulty": "easy",
+  "tags": ["storage", "caching", "read heavy"],
+  "brief": {
+    "whatItIs": "A service that turns a long web address into a short one. People share the short link, and anyone who opens it is sent on to the original page.",
+    "keyActions": [
+      "Paste a long address and get a short link back",
+      "Open a short link and arrive at the original page",
+      "Choose your own ending for a link, if it is free",
+      "Set a link to stop working after a date",
+      "See how often a link has been opened"
+    ],
+    "scaleNotes": [
+      "About 100 million new links a month",
+      "Links are opened about 100 times for each one made",
+      "Keep links for five years unless they expire sooner"
+    ],
+    "askTheInterviewer": [
+      "Does the same long address always give the same short link?",
+      "Can a link be changed or deleted after it is made?",
+      "How fresh do the open counts need to be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Compare how often links are made with how often they are opened.",
+    "Think about how to make a short code that two servers cannot both hand out.",
+    "Ask what should happen when a popular link is opened very many times at once."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Around 40 new links and 4,000 redirects a second on average.",
+      "A few terabytes of link records over five years."
+    ],
+    "keyChallenges": [
+      "Unique short codes without a single bottleneck.",
+      "Redirects that stay fast, mostly served from a cache.",
+      "Counting opens without slowing the redirect."
+    ],
+    "commonDeepDives": [
+      "Code generation: counter ranges, hashing or a key service.",
+      "Cache strategy and hot links.",
+      "Permanent against temporary redirects, and what each does to counting."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

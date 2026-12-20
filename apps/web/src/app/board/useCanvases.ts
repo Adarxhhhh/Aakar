@@ -2,11 +2,13 @@
 import { useEffect, type RefObject } from 'react';
 import type { Editor, PointerInput } from '../../editor/editor';
 import { framePoints } from '../../editor/handles';
+import { corners } from '../../engine';
 import { BitmapCache } from '../../render/cache';
 import { loadFonts } from '../../render/fonts';
 import { ImageStore } from '../../render/images';
 import { paintOverlay } from '../../render/overlay';
 import { paintScene } from '../../render/scene';
+import { STEP_TOKENS } from '../../render/stepColours';
 
 export interface CanvasRefs {
   root: RefObject<HTMLDivElement | null>;
@@ -38,6 +40,7 @@ export function useCanvases(
     const cache = new BitmapCache();
     let dpr = window.devicePixelRatio || 1;
     let accent = '';
+    let stepColours: string[] = [];
     let background = '#fbfbf9';
     let pending = 0;
     let sceneDirty = true;
@@ -76,6 +79,7 @@ export function useCanvases(
       const laser = editor.laserTrail();
       paintOverlay(overlayContext, {
         ...surface,
+        marks: editor.stepColours ? stepMarks() : undefined,
         accent,
         selected,
         hover: hovered?.isDeleted ? undefined : hovered,
@@ -90,6 +94,15 @@ export function useCanvases(
       // The trail fades by itself, so keep painting until it is gone.
       else if (laser.length) invalidate(false);
     };
+
+    const stepMarks = () =>
+      editor.engine.elements().flatMap((element) => {
+        const index = editor.stepOrder.indexOf(element.customData?.stepId ?? '');
+        // A label belongs to its shape, which has the mark.
+        if (index < 0 || editor.engine.containerOf(element)) return [];
+        const at = corners(element)[0]!;
+        return [{ at, colour: stepColours[index] ?? accent, number: index + 1 }];
+      });
 
     const invalidate = (sceneChanged: boolean) => {
       sceneDirty ||= sceneChanged;
@@ -114,6 +127,7 @@ export function useCanvases(
     const readTheme = () => {
       const theme = getComputedStyle(document.documentElement);
       accent = theme.getPropertyValue('--accent').trim();
+      stepColours = STEP_TOKENS.map((token) => theme.getPropertyValue(token).trim());
       background = theme.getPropertyValue('--bg').trim();
       dark = theme.getPropertyValue('--canvas-filter').trim() !== 'none';
       invalidate(true);

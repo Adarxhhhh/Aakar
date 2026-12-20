@@ -1,0 +1,203 @@
+{
+  "id": "radio",
+  "name": "RADIO",
+  "version": 1,
+  "description": "Requirements, architecture, data model, interface and optimisations.",
+  "steps": [
+    {
+      "id": "requirements",
+      "title": "Requirements",
+      "short": "Reqs",
+      "goal": "Agree what to build.",
+      "timeShare": 0.15,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["Features and quality targets."],
+      "pitfalls": ["Vague targets."],
+      "criteria": [
+        {
+          "id": "features",
+          "label": "Features are chosen",
+          "weight": 0.6,
+          "anchors": {
+            "0": "None.",
+            "2": "A long or unordered list.",
+            "4": "A short ordered list."
+          }
+        },
+        {
+          "id": "targets",
+          "label": "Targets are stated",
+          "weight": 0.4,
+          "anchors": {
+            "0": "None.",
+            "2": "Named without numbers.",
+            "4": "With numbers."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of requirements.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["Which matters most?"]
+    },
+    {
+      "id": "architecture",
+      "title": "Architecture",
+      "short": "Arch",
+      "goal": "Draw the parts and their jobs.",
+      "timeShare": 0.25,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["One job for each part."],
+      "pitfalls": ["Parts with overlapping jobs."],
+      "criteria": [
+        {
+          "id": "parts",
+          "label": "The parts are right",
+          "weight": 0.6,
+          "anchors": {
+            "0": "None.",
+            "2": "Some missing or spare.",
+            "4": "Each needed part, once."
+          }
+        },
+        {
+          "id": "flow",
+          "label": "Data can be followed",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Not connected.",
+            "2": "Partly clear.",
+            "4": "Every path is clear."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of architecture.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["Where does state live?"]
+    },
+    {
+      "id": "data_model",
+      "title": "Data model",
+      "short": "Data",
+      "goal": "Define what is stored and where.",
+      "timeShare": 0.2,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["Entities, keys and access patterns."],
+      "pitfalls": ["Tables no query needs."],
+      "criteria": [
+        {
+          "id": "entities",
+          "label": "Entities are complete",
+          "weight": 0.6,
+          "anchors": {
+            "0": "None.",
+            "2": "Some missing.",
+            "4": "All needed, with keys."
+          }
+        },
+        {
+          "id": "access",
+          "label": "Access is considered",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Not at all.",
+            "2": "Partly.",
+            "4": "Storage suits how data is read."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of data model.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["How is this queried?"]
+    },
+    {
+      "id": "interface",
+      "title": "Interface",
+      "short": "API",
+      "goal": "Define how the parts talk.",
+      "timeShare": 0.15,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["Requests and responses for each feature."],
+      "pitfalls": ["No pagination or identity."],
+      "criteria": [
+        {
+          "id": "endpoints",
+          "label": "Every feature has one",
+          "weight": 0.6,
+          "anchors": {
+            "0": "None.",
+            "2": "Some missing.",
+            "4": "All covered."
+          }
+        },
+        {
+          "id": "contracts",
+          "label": "Contracts are safe",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Nothing said.",
+            "2": "Partly.",
+            "4": "Identity, paging and retries handled."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of interface.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["What if it is called twice?"]
+    },
+    {
+      "id": "optimisations",
+      "title": "Optimisations",
+      "short": "Optimise",
+      "goal": "Improve the weak points.",
+      "timeShare": 0.25,
+      "inputs": ["notes", "board"],
+      "goodLooksLike": ["Trade-offs tied to the targets."],
+      "pitfalls": ["Optimising what is not slow."],
+      "criteria": [
+        {
+          "id": "depth",
+          "label": "It goes deep",
+          "weight": 0.6,
+          "anchors": {
+            "0": "Not attempted.",
+            "2": "Described but not weighed.",
+            "4": "Trade-offs are clear."
+          }
+        },
+        {
+          "id": "relevance",
+          "label": "It serves the targets",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Unrelated.",
+            "2": "Loosely.",
+            "4": "Directly."
+          }
+        }
+      ],
+      "levelExpectations": {
+        "junior": "Covers the basics of optimisations.",
+        "mid": "Covers it clearly, with reasons.",
+        "senior": "Leads it, with numbers and trade-offs.",
+        "staff": "Finds the risk others would miss."
+      },
+      "followUps": ["What did that cost you?"]
+    }
+  ]
+}

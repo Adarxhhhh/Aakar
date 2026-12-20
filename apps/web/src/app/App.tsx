@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Editor } from '../editor/editor';
 import { browserEnvironment, Engine } from '../engine';
 import { canvasMeasure } from '../render/fonts';
+import { frameworkOf } from '../interview/frameworks';
+import { PROBLEMS } from '../interview/library';
+import type { Problem } from '../interview/problems';
+import { isRunning } from '../interview/timer';
 import { logError } from '../shared/logger';
 import { APP_NAME } from '../shared/appName';
 import styles from './App.module.css';
@@ -13,6 +17,10 @@ import { BoardName } from './BoardName';
 import { CommandPalette } from './CommandPalette';
 import { ExportDialog } from './ExportDialog';
 import { Home } from './Home';
+import { InterviewPanel } from './interview/InterviewPanel';
+import { NewBoardDialog } from './interview/NewBoardDialog';
+import { StepBar } from './interview/StepBar';
+import { usePanel } from './interview/useInterview';
 import { Calculator } from './palette/Calculator';
 import { Sidebar } from './palette/Sidebar';
 import { SaveStatus } from './SaveStatus';
@@ -40,8 +48,12 @@ export function App() {
   const [exporting, setExporting] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [commanding, setCommanding] = useState(false);
+  /** Set while the New board dialog is open, with the problem it was opened for. */
+  const [starting, setStarting] = useState<{ problem?: Problem } | null>(null);
   const sidebar = useSidebar(editor);
+  const panel = usePanel();
   const ui = useUi(editor);
+  const framework = frameworkOf(state.meta.frameworkId);
 
   useEffect(() => applyTheme(theme), [theme]);
 
@@ -50,15 +62,29 @@ export function App() {
   }, []);
 
   const toggleSidebar = sidebar.toggle;
+  const onBoard = !home && Boolean(state.boardId);
   useEffect(() => {
+    // Alt and a number goes to that step. In a text field it may be typing a character, so is left.
+    const goToStep = (event: KeyboardEvent) => {
+      const number = /^Digit([1-9])$/.exec(event.code)?.[1];
+      const step = number && framework.steps[Number(number) - 1];
+      const typing = event.target instanceof Element && event.target.closest('input, textarea, select');
+      if (!step || !onBoard || typing || document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      editor.finish();
+      void session.setStep(step.id);
+    };
     // Read before the board's own shortcuts, and from inside a text field too.
     const onCommand = (event: KeyboardEvent) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) return goToStep(event);
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
-      const key = event.key.toLowerCase();
+      const key = event.code === 'Backslash' ? '\\' : event.key.toLowerCase();
       // A dialog already open keeps the keys to itself.
-      if ((key !== 'k' && key !== 'b') || document.querySelector('dialog:modal')) return;
+      if (!['k', 'b', '\\'].includes(key) || document.querySelector('dialog:modal')) return;
       event.preventDefault();
       if (key === 'b') return toggleSidebar();
+      if (key === '\\') return panel.toggle();
       editor.finish();
       setCommanding(true);
     };
@@ -99,7 +125,6 @@ export function App() {
 
   const notices = <SessionNotices session={session} state={state} />;
   const exportable = state.status === 'ready' || state.status === 'readonly';
-  const onBoard = !home && Boolean(state.boardId);
 
   const actions = {
     toggleSidebar,
@@ -110,10 +135,13 @@ export function App() {
       setHome(false);
       void session.open(id);
     },
-    newBoard: () => {
-      setHome(false);
-      void session.newBoard();
+    newBoard: (problem?: Problem) => {
+      editor.finish();
+      setStarting({ problem });
     },
+    togglePanel: panel.toggle,
+    setStep: (stepId: string) => void session.setStep(stepId),
+    toggleTimer: () => void (isRunning(state.meta.timer) ? session.pauseTimer() : session.startTimer()),
     setTheme,
   };
 
@@ -180,8 +208,11 @@ export function App() {
           </button>
         </output>
       )}
+      {onBoard && (
+        <StepBar editor={editor} session={session} state={state} panel={panel} stepColours={ui.stepColours} />
+      )}
       {home && (
-        <Home session={session} state={state} onClose={() => setHome(false)}>
+        <Home session={session} state={state} onClose={() => setHome(false)} onNewBoard={actions.newBoard}>
           {notices}
         </Home>
       )}
@@ -194,6 +225,10 @@ export function App() {
           status={<SaveStatus state={state} />}
           onBoardFile={(file) => void session.importFile(file)}
           onShare={share}
+          steps={framework.steps}
+          panel={
+            panel.open && <InterviewPanel editor={editor} session={session} state={state} panel={panel} />
+          }
           sidebar={
             sidebar.open && (
               <Sidebar
@@ -222,8 +257,31 @@ export function App() {
       {commanding && (
         <CommandPalette
           session={session}
-          sources={{ editor, ui, app: actions, editing: onBoard, boardId: state.boardId }}
+          sources={{
+            editor,
+            ui,
+            app: actions,
+            editing: onBoard,
+            boardId: state.boardId,
+            framework,
+            problems: PROBLEMS,
+            timing: isRunning(state.meta.timer),
+          }}
           onClose={() => setCommanding(false)}
+        />
+      )}
+      {starting && (
+        <NewBoardDialog
+          problem={starting.problem}
+          onClose={() => setStarting(null)}
+          onStart={(setup) => {
+            setStarting(null);
+            // Gone to once it is there, so that the old board is not shown for a moment.
+            void session.newBoard(setup).then(() => {
+              setHome(false);
+              if (setup.problem.title || setup.problem.summary) panel.show('problem');
+            });
+          }}
         />
       )}
       {exporting && <ExportDialog editor={editor} session={session} onClose={() => setExporting(false)} />}

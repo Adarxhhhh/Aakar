@@ -1,5 +1,5 @@
 /** The imperative API the app talks to. No React here (architecture rule 1). */
-import { plan, type Action } from './elements/actions.ts';
+import { plan, type Action, withStep } from './elements/actions.ts';
 import { Draft } from './elements/draft.ts';
 import { browserEnvironment, type Environment } from './elements/random.ts';
 import { Scene } from './elements/scene.ts';
@@ -117,6 +117,27 @@ export class Engine {
   }
 
   /** Applies one action, all or nothing. Returns the ids it changed or created. */
+  /** The interview step that new elements belong to, if any. */
+  stepId: string | null = null;
+
+  /**
+   * Names the step of everything just added: a label takes its shape's, what is inside a frame that
+   * has one takes the frame's, and the rest take the active step.
+   */
+  private stamp(draft: Draft, added: ReadonlySet<string>, keep: boolean): void {
+    if (this.stepId === null) return;
+    const all = [...added].flatMap((id) => draft.get(id) ?? []);
+    // Frames first and labels last, so that each finds what it takes after already named.
+    const rank = (e: Element) => (e.type === 'frame' ? 0 : e.type === 'text' && e.containerId ? 2 : 1);
+    for (const element of all.sort((a, b) => rank(a) - rank(b))) {
+      // A new element may come with its step named, as a deep-dive frame does; a copy starts afresh.
+      if (keep && element.customData?.stepId) continue;
+      const holder = element.type === 'text' && element.containerId ? element.containerId : element.frameId;
+      const stepId = (holder && draft.get(holder)?.customData?.stepId) || this.stepId;
+      draft.patch(element.id, { customData: withStep(element, stepId) });
+    }
+  }
+
   dispatch(action: Action): string[] {
     const change = plan(action, this.scene, this.env);
     if (this.scene.size + change.add.length > LIMITS.elements) throw new EngineError('Too many elements');
@@ -131,6 +152,7 @@ export class Engine {
     }
     for (const { id, patch } of change.update) draft.patch(id, patch);
     settle(draft, this.measure);
+    this.stamp(draft, added, action.type === 'addElements');
 
     const { records, deltas } = this.revisions(draft);
 

@@ -47,6 +47,7 @@ test('shows every board with its picture, to search, sort, open and delete', asy
   await name(page, 'Video upload');
   await boards(page).click();
   await page.getByRole('button', { name: 'New board' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await name(page, 'Chat service');
 
   await boards(page).click();

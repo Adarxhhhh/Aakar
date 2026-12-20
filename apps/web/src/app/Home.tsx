@@ -1,12 +1,15 @@
 /** Every board, as a grid to search, sort, open and delete from (section 13.9). */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PROBLEMS } from '../interview/library';
+import type { Problem } from '../interview/problems';
 import { logError } from '../shared/logger';
 import type { BoardSummary } from '../storage/boards';
 import type { Session, SessionState } from '../storage/session';
 import styles from './App.module.css';
 import { download } from './download';
 import { FolderPanel } from './FolderPanel';
+import { ProblemList } from './interview/ProblemList';
 import { useThumbnails } from './thumbnails';
 
 type Order = 'updated' | 'created' | 'name';
@@ -27,8 +30,15 @@ export function Home({
   session,
   state,
   onClose,
+  onNewBoard,
   children,
-}: Readonly<{ session: Session; state: SessionState; onClose: () => void; children: ReactNode }>) {
+}: Readonly<{
+  session: Session;
+  state: SessionState;
+  onClose: () => void;
+  onNewBoard: (problem?: Problem) => void;
+  children: ReactNode;
+}>) {
   const { t } = useTranslation();
   const [boards, setBoards] = useState<BoardSummary[]>([]);
   const [search, setSearch] = useState('');
@@ -87,12 +97,7 @@ export function Home({
       <div className={styles.homeInner}>
         <div className={styles.homeBar}>
           <h2 id="home-title">{t('boards.home')}</h2>
-          <button
-            ref={first}
-            type="button"
-            className={styles.primary}
-            onClick={() => leave(() => session.newBoard())}
-          >
+          <button ref={first} type="button" className={styles.primary} onClick={() => onNewBoard()}>
             {t('boards.new')}
           </button>
           <button type="button" className={styles.button} onClick={() => picker.current?.click()}>
@@ -215,6 +220,10 @@ export function Home({
             {t('boards.usage', { used: sizeOf(state.usage.used), quota: sizeOf(state.usage.quota) })}
           </p>
         )}
+        <section aria-labelledby="home-problems">
+          <h3 id="home-problems">{t('boards.problems')}</h3>
+          <ProblemList problems={PROBLEMS} query={search} onPick={onNewBoard} />
+        </section>
       </div>
       {children}
     </main>

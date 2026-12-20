@@ -1,8 +1,10 @@
-/** Everything the command palette can do (section 13.6). Problems and steps join it with phases 9 and 10. */
+/** Everything the command palette can do (section 13.6). */
 import type { TFunction } from 'i18next';
 import type { Editor, UiState } from '../editor/editor';
 import { TOOLS } from '../editor/tools';
 import type { SavedTemplate } from '../files/template';
+import type { Framework } from '../interview/frameworks';
+import type { Problem } from '../interview/problems';
 import { COMPONENTS } from '../palette/catalogue';
 import { TEMPLATES } from '../palette/templates';
 import type { BoardSummary } from '../storage/boards';
@@ -25,7 +27,11 @@ export interface AppActions {
   openHome: () => void;
   openExport: () => void;
   openBoard: (id: string) => void;
-  newBoard: () => void;
+  /** Opens the New board dialog, with a problem already chosen if one is given. */
+  newBoard: (problem?: Problem) => void;
+  togglePanel: () => void;
+  setStep: (stepId: string) => void;
+  toggleTimer: () => void;
   setTheme: (theme: ThemeChoice) => void;
 }
 
@@ -39,6 +45,9 @@ export interface CommandSources {
   /** The open board is on screen and may be changed. */
   editing: boolean;
   boardId: string | null;
+  framework: Framework;
+  problems: readonly Problem[];
+  timing: boolean;
 }
 
 /** `mod` is Cmd on a Mac and Ctrl elsewhere. */
@@ -114,6 +123,28 @@ function editCommands(sources: CommandSources): Command[] {
   ];
 }
 
+function interviewCommands({ t, editor, app, framework, timing, ui }: CommandSources): Command[] {
+  return [
+    ...framework.steps.map((step, index) => ({
+      id: `step:${step.id}`,
+      label: t('commands.step', { name: step.title }),
+      hint: `Alt+${index + 1}`,
+      run: () => app.setStep(step.id),
+    })),
+    ...(ui.readOnly
+      ? []
+      : [
+          {
+            id: 'timer',
+            label: t(timing ? 'commands.timerPause' : 'commands.timerStart'),
+            run: app.toggleTimer,
+          },
+        ]),
+    { id: 'panel', label: t('commands.panel'), hint: `${mod()}\\`, run: app.togglePanel },
+    { id: 'colours', label: t('commands.colours'), run: () => editor.toggleStepColours() },
+  ];
+}
+
 function viewCommands({ t, editor, app }: CommandSources): Command[] {
   return [
     { id: 'fit', label: t('commands.fit'), hint: 'Shift+1', run: () => editor.zoomToFit() },
@@ -126,12 +157,18 @@ function viewCommands({ t, editor, app }: CommandSources): Command[] {
 
 export function commandsFor(sources: CommandSources): Command[] {
   const { t, app, boards, boardId, editing, ui } = sources;
-  const onBoard = editing ? viewCommands(sources) : [];
+  const onBoard = editing ? [...viewCommands(sources), ...interviewCommands(sources)] : [];
   const changes = editing && !ui.readOnly ? editCommands(sources) : [];
   return [
     ...changes,
     ...onBoard,
-    { id: 'newBoard', label: t('boards.new'), run: app.newBoard },
+    { id: 'newBoard', label: t('boards.new'), run: () => app.newBoard() },
+    ...sources.problems.map((problem) => ({
+      id: `problem:${problem.id}`,
+      label: t('commands.problem', { name: problem.title }),
+      words: problem.aliases,
+      run: () => app.newBoard(problem),
+    })),
     { id: 'home', label: t('boards.home'), run: app.openHome },
     ...THEME_CHOICES.map((choice) => ({
       id: `theme:${choice}`,

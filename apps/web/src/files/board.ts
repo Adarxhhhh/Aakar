@@ -24,6 +24,13 @@ export const metaSchema = z.strictObject({
     pausedAt: time.nullable(),
     durationMin: z.number().min(0).max(1440).nullable().optional(),
   }),
+  // The three below are written only once there is something to say, so that a board without them
+  // still opens in an earlier version.
+  /** Steps marked done by hand. */
+  doneSteps: z.array(z.string().max(64)).max(20).optional(),
+  /** Ticks on each step's self-check, by criterion id. */
+  selfCheck: z.record(z.string().max(64), z.array(z.string().max(64)).max(20)).optional(),
+  hintsShown: z.number().int().min(0).max(20).optional(),
 });
 
 export const appStateSchema = z.strictObject({

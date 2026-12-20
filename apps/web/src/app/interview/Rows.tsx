@@ -1,0 +1,223 @@
+/**
+ * A list to type into (section 6.5): Enter adds a row, Alt with an arrow or a drag moves one, and
+ * Tab indents where the list has levels. Tab still leaves the list when there is nothing to indent.
+ */
+import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import styles from './interview.module.css';
+
+export interface Field {
+  key: string;
+  /** Left out where the list's own name says what a row is. */
+  label?: string;
+  example: string;
+  multiline?: boolean;
+  options?: readonly string[];
+  /** Several values, typed with commas between. */
+  several?: boolean;
+}
+
+/** As much as a file may hold (files/notes.ts). */
+const MOST_ROWS = 1000;
+const MOST_LETTERS = 10_000;
+const DEEPEST = 3;
+const INDENT = '  ';
+
+const levelOf = (text: string) => Math.min(DEEPEST, Math.floor((text.length - text.trimStart().length) / 2));
+
+export function Rows<T extends object>({
+  name,
+  items,
+  fields,
+  blank,
+  onChange,
+  indent = false,
+}: Readonly<{
+  name: string;
+  items: readonly T[];
+  fields: readonly Field[];
+  blank: () => T;
+  onChange: (items: T[]) => void;
+  indent?: boolean;
+}>) {
+  const { t } = useTranslation();
+  const list = useRef<HTMLUListElement>(null);
+  const wanted = useRef<number | null>(null);
+  const dragged = useRef<number | null>(null);
+  // An empty list still shows somewhere to type.
+  const rows: readonly T[] = items.length ? items : [blank()];
+
+  useEffect(() => {
+    if (wanted.current === null) return;
+    const row = list.current?.children[wanted.current];
+    row?.querySelector<HTMLElement>('input, textarea, select')?.focus();
+    wanted.current = null;
+  });
+
+  const read = (row: T, field: Field): string => {
+    const value = (row as Record<string, unknown>)[field.key];
+    if (Array.isArray(value)) return value.join(',');
+    return typeof value === 'string' ? value : '';
+  };
+  const write = (index: number, field: Field, text: string) => {
+    const value = field.several ? text.split(',') : text;
+    onChange(rows.map((row, i) => (i === index ? { ...row, [field.key]: value } : row)));
+  };
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= rows.length || to === from) return;
+    const next = [...rows];
+    next.splice(to, 0, ...next.splice(from, 1));
+    wanted.current = to;
+    onChange(next);
+  };
+  const add = (after: number) => {
+    if (rows.length >= MOST_ROWS) return;
+    wanted.current = after + 1;
+    onChange([...rows.slice(0, after + 1), blank(), ...rows.slice(after + 1)]);
+  };
+  const remove = (index: number) => {
+    wanted.current = Math.max(0, index - 1);
+    onChange(rows.filter((_, i) => i !== index));
+  };
+
+  const keys = (event: KeyboardEvent, index: number, field: Field) => {
+    const row = rows[index]!;
+    const first = field === fields[0];
+    const text = read(row, field);
+    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      move(index, index + (event.key === 'ArrowUp' ? -1 : 1));
+    } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      // In a field of several lines, plain Enter is a line of its own.
+      if (field.options || (field.multiline && !(event.ctrlKey || event.metaKey))) return;
+      event.preventDefault();
+      add(index);
+    } else if (event.key === 'Backspace' && first && !text && rows.length > 1) {
+      if (fields.some((other) => !other.options && read(row, other))) return;
+      event.preventDefault();
+      remove(index);
+    } else if (event.key === 'Tab' && indent && first) {
+      const level = levelOf(text);
+      const next = event.shiftKey ? level - 1 : level + 1;
+      if (next < 0 || next > DEEPEST || (!event.shiftKey && !text.trim())) return;
+      event.preventDefault();
+      write(index, field, INDENT.repeat(next) + text.trimStart());
+    }
+  };
+
+  return (
+    <fieldset className={styles.list}>
+      <legend>{name}</legend>
+      <ul ref={list}>
+        {rows.map((row, index) => (
+          <li
+            // Rows have no identity of their own; focus is moved by hand when they move.
+            key={index}
+            onDragOver={(event) => {
+              if (dragged.current !== null) event.preventDefault();
+            }}
+            onDrop={(event) => {
+              if (dragged.current === null) return;
+              event.preventDefault();
+              move(dragged.current, index);
+              dragged.current = null;
+            }}
+          >
+            <span
+              className={styles.handle}
+              aria-hidden="true"
+              draggable
+              onDragStart={(event) => {
+                dragged.current = index;
+                event.dataTransfer.setData('application/x-aakar-row', String(index));
+              }}
+              onDragEnd={() => (dragged.current = null)}
+            >
+              ⠿
+            </span>
+            <span className={fields.length > 1 ? styles.fields : styles.field}>
+              {fields.map((field) => {
+                const value = read(row, field);
+                const level = indent && field === fields[0] ? levelOf(value) : 0;
+                const label = t('interview.row', {
+                  name: field.label ? `${name}: ${field.label}` : name,
+                  number: index + 1,
+                });
+                const shared = {
+                  'aria-label': label,
+                  className: styles.input,
+                  onKeyDown: (event: KeyboardEvent) => keys(event, index, field),
+                };
+                if (field.options) {
+                  return (
+                    <select
+                      key={field.key}
+                      {...shared}
+                      value={value}
+                      onChange={(event) => write(index, field, event.target.value)}
+                    >
+                      {field.options.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                    </select>
+                  );
+                }
+                const Control = field.multiline ? 'textarea' : 'input';
+                return (
+                  <Control
+                    key={field.key}
+                    {...shared}
+                    maxLength={MOST_LETTERS}
+                    rows={field.multiline ? 2 : undefined}
+                    placeholder={field.example}
+                    style={level ? { marginInlineStart: level * 16 } : undefined}
+                    // The indent is shown as space before the field, not typed into it.
+                    value={level ? value.trimStart() : value}
+                    onChange={(event) => write(index, field, INDENT.repeat(level) + event.target.value)}
+                  />
+                );
+              })}
+            </span>
+            {items.length > 0 && (
+              <button
+                type="button"
+                className={styles.remove}
+                aria-label={t('interview.removeRow', { name, number: index + 1 })}
+                onClick={() => remove(index)}
+              >
+                ×
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={styles.action} onClick={() => add(rows.length - 1)}>
+        {t('interview.addRow', { name })}
+      </button>
+    </fieldset>
+  );
+}
+
+/** A list of plain lines, which may be indented. */
+export function Lines({
+  name,
+  example,
+  lines,
+  onChange,
+}: Readonly<{
+  name: string;
+  example: string;
+  lines: readonly string[];
+  onChange: (lines: string[]) => void;
+}>) {
+  return (
+    <Rows
+      name={name}
+      items={lines.map((text) => ({ text }))}
+      fields={[{ key: 'text', example }]}
+      blank={() => ({ text: '' })}
+      onChange={(rows) => onChange(rows.map((row) => row.text))}
+      indent
+    />
+  );
+}

@@ -155,11 +155,14 @@ export function StylePanel({
   editor,
   panel,
   links,
+  steps,
 }: Readonly<{
   editor: Editor;
   panel: PanelState;
   /** What can be done with the selection as a whole. */
   links: { canGroup: boolean; canUngroup: boolean; onLink: (() => void) | null };
+  /** The steps the selection can be moved to. */
+  steps: readonly { id: string; title: string }[];
 }>) {
   const { t } = useTranslation();
   const { style, selected } = panel;
@@ -290,6 +293,28 @@ export function StylePanel({
             ]}
           />
         </>
+      )}
+      {selected > 0 && !panel.locked && (
+        <label className={styles.group}>
+          <span>{t('style.step')}</span>
+          <select
+            className={styles.select}
+            // An empty value shows when the selected elements differ.
+            value={panel.step === undefined ? '' : (panel.step ?? 'none')}
+            onChange={(event) => {
+              const { value } = event.target;
+              editor.retag(value === 'none' ? null : value);
+            }}
+          >
+            {panel.step === undefined && <option value="" disabled />}
+            <option value="none">{t('style.noStep')}</option>
+            {steps.map((step) => (
+              <option key={step.id} value={step.id}>
+                {step.title}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       {selected > 1 && (
         <Commands
