@@ -14,6 +14,7 @@ export {
 export { IMAGE_LIMITS, type FileData, type ImageType } from './elements/files.ts';
 export { createElement, DEFAULT_STYLE, type NewElement } from './elements/create.ts';
 export { browserEnvironment, type Environment } from './elements/random.ts';
+export * from './elements/meta.ts';
 export { arrowheadSchema, colourSchema, linkSchema, LIMITS } from './elements/schema.ts';
 export { arrowLabelRoom, pathGeometry, worldPoints } from './elements/settle.ts';
 export * from './elements/types.ts';

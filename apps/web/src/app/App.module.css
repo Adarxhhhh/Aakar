@@ -327,3 +327,38 @@
   border-radius: var(--radius);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
 }
+
+/* The command palette. */
+.commands {
+  width: min(520px, calc(100% - 32px));
+  margin-top: 12vh;
+  padding: 10px;
+}
+.commands .search {
+  width: 100%;
+  box-sizing: border-box;
+}
+.commandList {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.commandList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.commandList li:hover,
+.commandList li[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+.commandHint {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}

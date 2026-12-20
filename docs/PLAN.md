@@ -114,9 +114,13 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 - [x] Phase 7 (M3b): PNG and SVG export and copying, a drawing carried inside each PNG, folder sync and a home
       screen (D42 to D46). 293 unit and property tests and the browser tests in three engines pass. M3 is
       complete.
-- Phase 9 and 10 notes: the home screen still needs its cards for problems (section 13.9).
-- Phase 8 notes: quick connect reads a short list (`apps/web/src/data/components.json`); replace it with
-  the component library, and give zone frames their dashed border and tint.
+- [x] Phase 8 (M4): the component library in a sidebar and in quick connect, inspectors for components and
+      arrows, templates built in and saved, the back-of-envelope calculator and a command palette (D47 to
+      D53). 333 unit and property tests and the browser tests in three engines pass. M4 is complete. With
+      2,000 elements, pan, zoom and one-element drag hold 60 fps; dragging all of them at once runs at 34 to
+      41 fps. Section 15.4 item 2 is not ticked: it needs a timed try by a person.
+- Phase 9 and 10 notes: the home screen still needs its cards for problems (section 13.9), and the command
+  palette its commands for problems (phase 9) and steps (phase 10).
 - Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and

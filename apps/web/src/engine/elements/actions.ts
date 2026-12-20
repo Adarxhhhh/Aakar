@@ -3,6 +3,7 @@ import { generateNKeysBetween } from 'fractional-indexing';
 import { boundsOf, centre, commonBounds, type Box } from '../geometry/bounds.ts';
 import type { Binding } from '../geometry/binding.ts';
 import { rotate } from '../geometry/math.ts';
+import { componentMeta, edgeMeta, type ComponentMeta, type EdgeMeta, type Patched } from './meta.ts';
 import type { Environment } from './random.ts';
 import type { Scene } from './scene.ts';
 import { pathGeometry, worldPoints } from './settle.ts';
@@ -39,6 +40,12 @@ export type Action =
   | { type: 'setArrowKind'; ids: readonly string[]; kind: ArrowKind }
   | { type: 'setLink'; ids: readonly string[]; link: string | null }
   | { type: 'renameFrame'; id: string; name: string }
+  /** What a component is made of. A null or empty value takes a field away. */
+  | { type: 'setComponentMeta'; ids: readonly string[]; meta: Patched<Omit<ComponentMeta, 'kind'>> }
+  /** What an arrow carries. Its mode decides whether it is drawn dashed. */
+  | { type: 'setEdgeMeta'; ids: readonly string[]; meta: Patched<EdgeMeta> }
+  /** Numbers every arrow in the order they were drawn. */
+  | { type: 'numberFlows' }
   /** Elements from a clipboard, already checked. They get new ids and keep their links to each other. */
   | { type: 'pasteElements'; elements: readonly Element[]; offset: Point };
 
@@ -310,9 +317,60 @@ function planFlip(planner: Planner, { ids, axis }: Of<'flipElements'>): void {
   }
 }
 
+/** An arrow says whether it waits for a reply by how its line is drawn, so the two stay agreed. */
+function modeFor(element: Element, { strokeStyle }: Partial<ElementStyle>): Record<string, unknown> {
+  const meta = edgeMeta(element);
+  if (!meta || !strokeStyle || strokeStyle === 'dotted') return {};
+  const mode = strokeStyle === 'dashed' ? 'async' : 'sync';
+  return { customData: { ...element.customData, sd: { ...meta, mode } } };
+}
+
+/** The metadata with a patch laid over it, leaving out whatever the patch empties. */
+function patched(meta: object, patch: object): Record<string, unknown> {
+  const merged = Object.entries({ ...meta, ...patch });
+  return Object.fromEntries(
+    merged.filter(([, value]) => value !== null && value !== undefined && value !== ''),
+  );
+}
+
+function planComponentMeta(planner: Planner, { ids, meta }: Of<'setComponentMeta'>): void {
+  for (const element of planner.unlocked(ids)) {
+    const current = componentMeta(element);
+    if (!current) continue;
+    // The kind is what the element is, and is not for patching.
+    const sd = { ...patched(current, meta), kind: current.kind };
+    planner.update(element, { customData: { ...element.customData, sd } });
+  }
+}
+
+/** An arrow's metadata, or what its line already says about it. */
+const edgeOf = (element: ElementOf<'arrow'>): EdgeMeta =>
+  edgeMeta(element) ?? { mode: element.strokeStyle === 'dashed' ? 'async' : 'sync' };
+
+function setEdge(planner: Planner, element: ElementOf<'arrow'>, patch: Patched<EdgeMeta>): void {
+  const current = edgeOf(element);
+  const sd = { ...patched(current, patch), mode: patch.mode ?? current.mode };
+  const line = patch.mode ? { strokeStyle: patch.mode === 'async' ? 'dashed' : 'solid' } : {};
+  planner.update(element, { customData: { ...element.customData, sd }, ...line });
+}
+
+function planEdgeMeta(planner: Planner, { ids, meta }: Of<'setEdgeMeta'>): void {
+  for (const element of planner.unlocked(ids)) {
+    if (element.type === 'arrow') setEdge(planner, element, meta);
+  }
+}
+
+/** New arrows go on top, so from the bottom up is the order they were drawn in. */
+function planNumberFlows(planner: Planner): void {
+  const arrows = planner.scene
+    .all()
+    .flatMap((element) => (element.type === 'arrow' && !element.isDeleted && !element.locked ? element : []));
+  arrows.forEach((arrow, i) => setEdge(planner, arrow, { seq: i + 1 }));
+}
+
 function planStyle(planner: Planner, { ids, style }: Of<'setStyle'>): void {
   const targets = planner.unlocked(ids);
-  for (const element of targets) planner.update(element, { ...style });
+  for (const element of targets) planner.update(element, { ...style, ...modeFor(element, style) });
   // A label takes its shape's colour and fade, and nothing else.
   const { strokeColor, opacity } = style;
   const shared = {
@@ -419,6 +477,9 @@ const PLANS: { [T in Action['type']]: (planner: Planner, action: Of<T>) => void 
     const element = planner.editable(id);
     if (element?.type === 'frame') planner.update(element, { name });
   },
+  setComponentMeta: planComponentMeta,
+  setEdgeMeta: planEdgeMeta,
+  numberFlows: planNumberFlows,
   group: planGroup,
   ungroup: planUngroup,
   editPath: planPath,

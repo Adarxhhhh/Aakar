@@ -33,7 +33,6 @@ const PLACEMENT = new Set([
   'boundElements',
   'locked',
   'link',
-  'customData',
   'isDeleted',
 ]);
 

@@ -4,7 +4,8 @@ import type { ElementType } from '../engine/index.ts';
 import { testEnvironment } from '../engine/testing.ts';
 import { sameAppearance, zoomBucket } from './cache.ts';
 import { fromDisplayed } from './darkMode.ts';
-import { shapeOf } from './shapes.ts';
+import { badgeOf, chipsOf, stackOf } from './decorations.ts';
+import { overhang, shapeOf } from './shapes.ts';
 import { fitBox, toScene, toScreen, zoomAt } from './viewport.ts';
 
 const make = <T extends ElementType>(init: NewElement<T>) => createElement(init, testEnvironment());
@@ -104,5 +105,44 @@ describe('dark mode', () => {
   it('takes screen colours back through the canvas filter', () => {
     expect(fromDisplayed('#ededed')).toBe('#000000');
     expect(fromDisplayed('#121212')).toBe('#ffffff');
+  });
+});
+
+describe('components', () => {
+  const at = { x: 0, y: 0, width: 160, height: 80, seed: 7 };
+  const component = (kind: string, extra: object = {}) =>
+    make({ type: 'rectangle', ...at, customData: { sd: { kind, ...extra } } });
+
+  it('draws a data store as a drum, not a box', () => {
+    expect(operations(component('db_sql'))).not.toEqual(operations(component('service')));
+    expect(operations(component('service'))).toEqual(operations(make({ type: 'rectangle', ...at })));
+  });
+
+  it('stacks replicas behind it, and names its shards and role', () => {
+    const one = component('db_sql');
+    const many = component('db_sql', { replicas: 3, shards: 4, role: 'primary' });
+    expect([stackOf(one), stackOf(many)]).toEqual([0, 2]);
+    expect(chipsOf(many).map((chip) => chip.text)).toEqual(['x3', '4 shards', 'primary']);
+    const shape = shapeOf(many);
+    expect(shape.kind === 'rough' && shape.behind!.map((layer) => layer.offset)).toEqual([12, 6, 0]);
+    expect(overhang(many)).toBeGreaterThan(overhang(one));
+    // A change of meaning alone is a change of appearance.
+    expect(sameAppearance(one, { ...one, customData: many.customData })).toBe(false);
+  });
+
+  it('puts a flow number near the start of its arrow', () => {
+    const arrow = make({
+      type: 'arrow',
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 0,
+      points: [
+        [0, 0],
+        [400, 0],
+      ],
+      customData: { sd: { mode: 'sync', seq: 2 } },
+    });
+    expect(badgeOf(arrow)).toEqual({ at: [32, 0], text: '2' });
   });
 });

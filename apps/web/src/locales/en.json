@@ -201,6 +201,113 @@
     "copySvg": "Copy as SVG",
     "exportFrame": "Export frame as image"
   },
+  "palette": {
+    "open": "Components",
+    "label": "Components",
+    "find": "Find a component",
+    "placeholder": "Find a component  /",
+    "none": "Nothing matches. Draw a box and name it what you like.",
+    "broken": "The component list could not be read. You can still draw boxes and name them.",
+    "templates": "Templates",
+    "save": "Save selection as template",
+    "saveHint": "Select some shapes to keep them as a template.",
+    "templateName": "Template name",
+    "keep": "Save",
+    "remove": "Remove template {{name}}",
+    "reallyRemove": "Really remove template {{name}}",
+    "sure": "Remove?",
+    "notSaved": "That template could not be saved. Your board is unchanged."
+  },
+  "inspector": {
+    "about": "Details of {{name}}",
+    "arrow": "Connection",
+    "tech": "Technology",
+    "replicas": "Replicas",
+    "shards": "Shards",
+    "role": "Role",
+    "consistency": "Consistency",
+    "ttl": "Time to live",
+    "partitionKey": "Partition key",
+    "capacity": "Capacity",
+    "notes": "Notes",
+    "fewer": "Lower {{name}}",
+    "more": "Raise {{name}}",
+    "unset": "Not said",
+    "roles": {
+      "primary": "Primary",
+      "replica": "Replica",
+      "standby": "Standby"
+    },
+    "levels": {
+      "strong": "Strong",
+      "eventual": "Eventual",
+      "causal": "Causal"
+    },
+    "protocol": "Protocol",
+    "mode": "Does the sender wait?",
+    "modeIs": {
+      "sync": "Waits (sync)",
+      "async": "Does not (async)"
+    },
+    "label": "Label",
+    "qps": "Throughput",
+    "payload": "Payload",
+    "numbered": "Number this flow",
+    "seq": "Flow number",
+    "numberAll": "Number flows"
+  },
+  "calculator": {
+    "open": "Calculator",
+    "title": "Back of the envelope",
+    "close": "Close",
+    "insert": "Insert on board",
+    "shorthand": "Type 10m for ten million, 1k for a thousand.",
+    "rounding": "Results are rounded to the nearest power of ten.",
+    "input": {
+      "dau": "Daily active users",
+      "actionsPerUserPerDay": "Actions per user per day",
+      "readWriteRatio": "Read to write ratio",
+      "avgPayloadBytes": "Average payload (bytes)",
+      "retentionYears": "Years kept",
+      "replicationFactor": "Copies of each item",
+      "peakFactor": "Peak factor"
+    },
+    "result": {
+      "avgReadQps": "Reads a second",
+      "avgWriteQps": "Writes a second",
+      "peakReadQps": "Peak reads a second",
+      "peakWriteQps": "Peak writes a second",
+      "storagePerDayBytes": "Storage a day",
+      "totalStorageBytes": "Storage in all",
+      "bandwidthBytesPerSec": "Bandwidth a second"
+    },
+    "formula": {
+      "avgReadQps": "users × actions × share that are reads ÷ 86,400",
+      "avgWriteQps": "users × actions × share that are writes ÷ 86,400",
+      "peakReadQps": "reads a second × peak factor",
+      "peakWriteQps": "writes a second × peak factor",
+      "storagePerDayBytes": "users × actions × share that are writes × payload × copies",
+      "totalStorageBytes": "storage a day × 365 × years",
+      "bandwidthBytesPerSec": "users × actions × payload ÷ 86,400"
+    }
+  },
+  "commands": {
+    "button": "Search",
+    "title": "Commands",
+    "search": "Search for anything",
+    "none": "Nothing matches. Try a shorter word.",
+    "add": "Add {{name}}",
+    "insert": "Insert {{name}}",
+    "template": "Template",
+    "open": "Open board: {{name}}",
+    "tool": "{{name}} tool",
+    "lock": "Lock or unlock",
+    "sidebar": "Show or hide components",
+    "fit": "Zoom to fit everything",
+    "zoom": "Zoom to 100%",
+    "grid": "Show or hide the grid",
+    "snap": "Turn object snapping on or off"
+  },
   "connect": {
     "label": "Add a component",
     "search": "Search components",

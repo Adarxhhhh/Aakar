@@ -40,12 +40,12 @@ describe('quick connect', () => {
     const before = picture(editor);
     drag(handle('connect', 1), [400, 130]);
     expect(editor.ui().connect).toEqual({ x: 400, y: 130 });
-    editor.chooseComponent({ kind: 'cache', name: 'Cache' });
+    editor.chooseComponent('cache');
     const added = of('rectangle').at(-1)!;
-    expect(added).toMatchObject({ x: 330, y: 95, customData: { sd: { kind: 'cache' } } });
+    expect(added).toMatchObject({ x: 340, y: 80, customData: { sd: { kind: 'cache' } } });
     expect(engine.labelOf(added.id)!.originalText).toBe('Cache');
     expect(arrow()).toMatchObject({ startBinding: { elementId: a.id }, endBinding: { elementId: added.id } });
-    expect(worldPoints(arrow()).at(-1)![0]).toBe(324);
+    expect(worldPoints(arrow()).at(-1)![0]).toBe(334);
     expect(engine.selection).toEqual([added.id]);
     editor.undo();
     expect(picture(editor)).toEqual(before);

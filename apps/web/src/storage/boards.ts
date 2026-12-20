@@ -8,6 +8,7 @@ import {
   type BoardData,
   type Picture,
 } from '../files/board.ts';
+import type { Notes } from '../files/notes.ts';
 import { logError } from '../shared/logger.ts';
 import type { AakarDB, BoardRow, SceneRow } from './db.ts';
 
@@ -176,6 +177,21 @@ export function writeOnClose(db: AakarDB, board: BoardRow, owner: string, change
   store('scenes').put({ boardId, owner, ...view });
   if (updatedAt !== null) store('boards').put({ ...board, updatedAt });
   transaction.commit?.();
+}
+
+/** Writes a board's notes, if this session still owns the board. */
+export async function writeNotes(
+  db: AakarDB,
+  boardId: string,
+  owner: string,
+  notes: Notes,
+  updatedAt: number,
+): Promise<void> {
+  await db.transaction('rw', db.scenes, db.notes, db.boards, async () => {
+    if ((await db.scenes.get(boardId))?.owner !== owner) throw new LostBoard();
+    await db.notes.put({ boardId, notes });
+    await db.boards.update(boardId, { updatedAt });
+  });
 }
 
 export async function renameBoard(db: AakarDB, id: string, title: string, now: number): Promise<void> {

@@ -1,0 +1,435 @@
+[
+  {
+    "id": "cache_aside",
+    "name": "Cache-aside read path",
+    "nodes": [
+      {
+        "id": "client",
+        "kind": "client_web",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "service",
+        "kind": "service",
+        "x": 280,
+        "y": 0
+      },
+      {
+        "id": "cache",
+        "kind": "cache",
+        "x": 600,
+        "y": -110
+      },
+      {
+        "id": "db",
+        "kind": "db_sql",
+        "x": 600,
+        "y": 110
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "service",
+        "mode": "sync",
+        "label": "GET /item"
+      },
+      {
+        "from": "service",
+        "to": "cache",
+        "mode": "sync",
+        "label": "1. look up"
+      },
+      {
+        "from": "service",
+        "to": "db",
+        "mode": "sync",
+        "label": "2. on a miss"
+      }
+    ]
+  },
+  {
+    "id": "write_through",
+    "name": "Write-through cache",
+    "nodes": [
+      {
+        "id": "service",
+        "kind": "service",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "cache",
+        "kind": "cache",
+        "x": 300,
+        "y": 0
+      },
+      {
+        "id": "db",
+        "kind": "db_sql",
+        "x": 620,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": "service",
+        "to": "cache",
+        "mode": "sync",
+        "label": "write"
+      },
+      {
+        "from": "cache",
+        "to": "db",
+        "mode": "sync",
+        "label": "write through"
+      }
+    ]
+  },
+  {
+    "id": "queue_fanout",
+    "name": "Async fan-out through a queue",
+    "nodes": [
+      {
+        "id": "service",
+        "kind": "service",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "queue",
+        "kind": "queue",
+        "x": 280,
+        "y": 0
+      },
+      {
+        "id": "a",
+        "kind": "worker",
+        "x": 580,
+        "y": -120
+      },
+      {
+        "id": "b",
+        "kind": "worker",
+        "x": 580,
+        "y": 0
+      },
+      {
+        "id": "c",
+        "kind": "worker",
+        "x": 580,
+        "y": 120
+      }
+    ],
+    "edges": [
+      {
+        "from": "service",
+        "to": "queue",
+        "mode": "async",
+        "label": "enqueue"
+      },
+      {
+        "from": "queue",
+        "to": "a",
+        "mode": "async"
+      },
+      {
+        "from": "queue",
+        "to": "b",
+        "mode": "async"
+      },
+      {
+        "from": "queue",
+        "to": "c",
+        "mode": "async"
+      }
+    ]
+  },
+  {
+    "id": "primary_replicas",
+    "name": "Primary with read replicas",
+    "nodes": [
+      {
+        "id": "service",
+        "kind": "service",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "primary",
+        "kind": "db_sql",
+        "x": 340,
+        "y": -100,
+        "label": "Primary",
+        "role": "primary"
+      },
+      {
+        "id": "replica",
+        "kind": "db_sql",
+        "x": 340,
+        "y": 120,
+        "label": "Read replicas",
+        "role": "replica",
+        "replicas": 2
+      }
+    ],
+    "edges": [
+      {
+        "from": "service",
+        "to": "primary",
+        "mode": "sync",
+        "label": "writes"
+      },
+      {
+        "from": "service",
+        "to": "replica",
+        "mode": "sync",
+        "label": "reads"
+      },
+      {
+        "from": "primary",
+        "to": "replica",
+        "mode": "async",
+        "label": "replication"
+      }
+    ]
+  },
+  {
+    "id": "sharded_database",
+    "name": "Sharded database behind a router",
+    "nodes": [
+      {
+        "id": "service",
+        "kind": "service",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "router",
+        "kind": "reverse_proxy",
+        "x": 280,
+        "y": 0,
+        "label": "Shard router"
+      },
+      {
+        "id": "a",
+        "kind": "db_sql",
+        "x": 600,
+        "y": -150,
+        "label": "Shard 1"
+      },
+      {
+        "id": "b",
+        "kind": "db_sql",
+        "x": 600,
+        "y": 0,
+        "label": "Shard 2"
+      },
+      {
+        "id": "c",
+        "kind": "db_sql",
+        "x": 600,
+        "y": 150,
+        "label": "Shard 3"
+      }
+    ],
+    "edges": [
+      {
+        "from": "service",
+        "to": "router",
+        "mode": "sync",
+        "label": "query by key"
+      },
+      {
+        "from": "router",
+        "to": "a",
+        "mode": "sync"
+      },
+      {
+        "from": "router",
+        "to": "b",
+        "mode": "sync"
+      },
+      {
+        "from": "router",
+        "to": "c",
+        "mode": "sync"
+      }
+    ]
+  },
+  {
+    "id": "cdn_origin",
+    "name": "CDN in front of an origin",
+    "nodes": [
+      {
+        "id": "client",
+        "kind": "client_web",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "cdn",
+        "kind": "cdn",
+        "x": 280,
+        "y": 0
+      },
+      {
+        "id": "origin",
+        "kind": "object_store",
+        "x": 600,
+        "y": 0,
+        "label": "Origin storage"
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "cdn",
+        "mode": "sync",
+        "label": "GET asset"
+      },
+      {
+        "from": "cdn",
+        "to": "origin",
+        "mode": "sync",
+        "label": "on a miss"
+      }
+    ]
+  },
+  {
+    "id": "api_gateway",
+    "name": "API gateway in front of services",
+    "nodes": [
+      {
+        "id": "client",
+        "kind": "client_mobile",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "gateway",
+        "kind": "api_gateway",
+        "x": 280,
+        "y": 0
+      },
+      {
+        "id": "a",
+        "kind": "service",
+        "x": 600,
+        "y": -120,
+        "label": "Users"
+      },
+      {
+        "id": "b",
+        "kind": "service",
+        "x": 600,
+        "y": 0,
+        "label": "Orders"
+      },
+      {
+        "id": "c",
+        "kind": "service",
+        "x": 600,
+        "y": 120,
+        "label": "Payments"
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "gateway",
+        "mode": "sync",
+        "label": "HTTPS"
+      },
+      {
+        "from": "gateway",
+        "to": "a",
+        "mode": "sync"
+      },
+      {
+        "from": "gateway",
+        "to": "b",
+        "mode": "sync"
+      },
+      {
+        "from": "gateway",
+        "to": "c",
+        "mode": "sync"
+      }
+    ]
+  },
+  {
+    "id": "pubsub_notifications",
+    "name": "Publish/subscribe notifications",
+    "nodes": [
+      {
+        "id": "service",
+        "kind": "service",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "topic",
+        "kind": "pubsub_topic",
+        "x": 280,
+        "y": 0
+      },
+      {
+        "id": "notify",
+        "kind": "notification_service",
+        "x": 600,
+        "y": -100
+      },
+      {
+        "id": "worker",
+        "kind": "worker",
+        "x": 600,
+        "y": 100
+      },
+      {
+        "id": "phone",
+        "kind": "client_mobile",
+        "x": 900,
+        "y": -100
+      },
+      {
+        "id": "db",
+        "kind": "db_key_value",
+        "x": 900,
+        "y": 100,
+        "label": "Inbox"
+      }
+    ],
+    "edges": [
+      {
+        "from": "service",
+        "to": "topic",
+        "mode": "async",
+        "label": "publish"
+      },
+      {
+        "from": "topic",
+        "to": "notify",
+        "mode": "async"
+      },
+      {
+        "from": "topic",
+        "to": "worker",
+        "mode": "async"
+      },
+      {
+        "from": "notify",
+        "to": "phone",
+        "mode": "async",
+        "label": "push"
+      },
+      {
+        "from": "worker",
+        "to": "db",
+        "mode": "sync",
+        "label": "save"
+      }
+    ]
+  }
+]

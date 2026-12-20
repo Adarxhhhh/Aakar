@@ -8,15 +8,20 @@ import { APP_NAME } from '../shared/appName';
 import styles from './App.module.css';
 import { Board } from './board/Board';
 import type { ShareAction } from './board/ContextMenu';
+import { useUi } from './board/useUi';
 import { BoardName } from './BoardName';
+import { CommandPalette } from './CommandPalette';
 import { ExportDialog } from './ExportDialog';
 import { Home } from './Home';
+import { Calculator } from './palette/Calculator';
+import { Sidebar } from './palette/Sidebar';
 import { SaveStatus } from './SaveStatus';
 import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { SessionNotices } from './SessionNotices';
 import { copyPicture, PLAIN, savePicture } from './share';
 import { applyTheme, loadTheme, nextTheme } from './theme';
 import { useSession } from './useSession';
+import { useSidebar } from './useSidebar';
 
 function createEditor(): Editor {
   const editor = new Editor(new Engine(browserEnvironment, canvasMeasure()), browserEnvironment);
@@ -33,12 +38,33 @@ export function App() {
   const [update, setUpdate] = useState<ApplyUpdate | null>(null);
   const [home, setHome] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [calculating, setCalculating] = useState(false);
+  const [commanding, setCommanding] = useState(false);
+  const sidebar = useSidebar(editor);
+  const ui = useUi(editor);
 
   useEffect(() => applyTheme(theme), [theme]);
 
   useEffect(() => {
     void registerServiceWorker((apply) => setUpdate(() => apply));
   }, []);
+
+  const toggleSidebar = sidebar.toggle;
+  useEffect(() => {
+    // Read before the board's own shortcuts, and from inside a text field too.
+    const onCommand = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      // A dialog already open keeps the keys to itself.
+      if ((key !== 'k' && key !== 'b') || document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      if (key === 'b') return toggleSidebar();
+      editor.finish();
+      setCommanding(true);
+    };
+    window.addEventListener('keydown', onCommand, true);
+    return () => window.removeEventListener('keydown', onCommand, true);
+  });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -73,6 +99,23 @@ export function App() {
 
   const notices = <SessionNotices session={session} state={state} />;
   const exportable = state.status === 'ready' || state.status === 'readonly';
+  const onBoard = !home && Boolean(state.boardId);
+
+  const actions = {
+    toggleSidebar,
+    openCalculator: () => setCalculating(true),
+    openHome: () => setHome(true),
+    openExport: () => setExporting(true),
+    openBoard: (id: string) => {
+      setHome(false);
+      void session.open(id);
+    },
+    newBoard: () => {
+      setHome(false);
+      void session.newBoard();
+    },
+    setTheme,
+  };
 
   return (
     <div className={styles.shell}>
@@ -87,7 +130,30 @@ export function App() {
         >
           {t('boards.open')}
         </button>
-        {state.boardId && !home && <BoardName session={session} state={state} />}
+        {onBoard && <BoardName session={session} state={state} />}
+        {onBoard && !ui.readOnly && (
+          <>
+            <button
+              type="button"
+              className={styles.button}
+              aria-pressed={sidebar.open}
+              onClick={toggleSidebar}
+            >
+              {t('palette.open')}
+            </button>
+            <button
+              type="button"
+              className={styles.button}
+              aria-pressed={calculating}
+              onClick={() => setCalculating(!calculating)}
+            >
+              {t('calculator.open')}
+            </button>
+          </>
+        )}
+        <button type="button" className={styles.button} onClick={() => setCommanding(true)}>
+          {t('commands.button')}
+        </button>
         {!home && (
           <button
             type="button"
@@ -128,9 +194,37 @@ export function App() {
           status={<SaveStatus state={state} />}
           onBoardFile={(file) => void session.importFile(file)}
           onShare={share}
+          sidebar={
+            sidebar.open && (
+              <Sidebar
+                editor={editor}
+                session={session}
+                boardId={state.boardId}
+                selected={ui.selected}
+                find={sidebar.find}
+              />
+            )
+          }
+          tools={
+            calculating && (
+              <Calculator
+                editor={editor}
+                session={session}
+                readOnly={ui.readOnly}
+                onClose={() => setCalculating(false)}
+              />
+            )
+          }
         >
           {notices}
         </Board>
+      )}
+      {commanding && (
+        <CommandPalette
+          session={session}
+          sources={{ editor, ui, app: actions, editing: onBoard, boardId: state.boardId }}
+          onClose={() => setCommanding(false)}
+        />
       )}
       {exporting && <ExportDialog editor={editor} session={session} onClose={() => setExporting(false)} />}
     </div>

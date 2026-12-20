@@ -1,12 +1,13 @@
 /** Moves elements, words and pictures between the board and the system clipboard or dropped files. */
 import { useCallback, useEffect, type RefObject } from 'react';
 import type { Editor } from '../../editor/editor';
-import { fromBase64, readClipboard, type Clipboard } from '../../engine';
+import { readClipboard, type Clipboard } from '../../engine';
 import { drawingIn } from '../../files/drawing';
-import { logError } from '../../shared/logger';
-import { readPicture, type Refusal } from './pictures';
+import { adoptPictures, readPicture, type Refusal } from './pictures';
 
 const MIME = 'application/x-aakar+json';
+/** A component dragged from the sidebar, carried as its kind. */
+export const COMPONENT_MIME = 'application/x-aakar-component';
 
 const typingIn = (target: EventTarget | null) =>
   target instanceof Element && target.closest('input, textarea, select, [contenteditable]');
@@ -32,20 +33,7 @@ export function useClipboard(
   /** Pastes this app's elements, checking their pictures as if they were new files. */
   const pasteElements = useCallback(
     async ({ elements, files }: Clipboard) => {
-      const renamed = new Map<string, string>();
-      for (const { id, data } of files) {
-        try {
-          const picture = await readPicture(new Blob([fromBase64(data)]), true);
-          if (typeof picture === 'string') refuse(picture);
-          else {
-            editor.engine.addFile(picture);
-            renamed.set(id, picture.id);
-          }
-        } catch (error) {
-          logError('pasted picture refused', error);
-        }
-      }
-      editor.paste(elements, renamed);
+      editor.paste(elements, await adoptPictures(editor, files, refuse));
     },
     [editor, refuse],
   );
@@ -104,17 +92,30 @@ export function useClipboard(
     };
 
     const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
+    const carriesComponent = (event: DragEvent) => event.dataTransfer?.types.includes(COMPONENT_MIME);
+    /** Where a drop lands on the canvas. */
+    const spot = (event: DragEvent): [number, number] | null => {
+      const bounds = root.current?.getBoundingClientRect();
+      return bounds ? [event.clientX - bounds.left, event.clientY - bounds.top] : null;
+    };
     const onDragOver = (event: DragEvent) => {
       // Otherwise a dropped file would replace the app with itself.
-      if (carriesFiles(event)) event.preventDefault();
+      const component = carriesComponent(event) && root.current?.contains(event.target as Node);
+      if (component || carriesFiles(event)) event.preventDefault();
     };
     const onDrop = (event: DragEvent) => {
+      if (carriesComponent(event)) {
+        const at = spot(event);
+        if (!at || !root.current?.contains(event.target as Node)) return;
+        event.preventDefault();
+        editor.placeComponent(event.dataTransfer!.getData(COMPONENT_MIME), { at });
+        return;
+      }
       if (!carriesFiles(event)) return;
       event.preventDefault();
-      const bounds = root.current?.getBoundingClientRect();
-      if (!bounds) return;
+      const at = spot(event);
+      if (!at) return;
       const files = [...event.dataTransfer!.files];
-      const at: [number, number] = [event.clientX - bounds.left, event.clientY - bounds.top];
       void (async () => {
         for (const file of files) {
           // A PNG exported from here carries its drawing, and is opened rather than placed.

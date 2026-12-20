@@ -16,6 +16,20 @@ import {
 } from '../engine/index.ts';
 import { arrowhead, CANVAS } from './arrowheads.ts';
 import { isDimmed, toDisplayed } from './darkMode.ts';
+import {
+  BADGE_RADIUS,
+  badgeOf,
+  CHIP_FONT,
+  CHIP_HEIGHT,
+  chipsOf,
+  componentShape,
+  decorationSpill,
+  ICON_SIZE,
+  iconOf,
+  lidOf,
+  STACK,
+  stackOf,
+} from './decorations.ts';
 import { fontOf } from './fonts.ts';
 
 const HEAD = 16;
@@ -23,8 +37,16 @@ const HEAD = 16;
 /** Beyond this size a sketchy outline and fill cost far too much to compute, so it is drawn plainly. */
 const HUGE = 20_000;
 
+export interface Layer {
+  /** How far up and to the right of the element this copy stands. */
+  offset: number;
+  drawables: Drawable[];
+}
+
 export type Shape =
-  { kind: 'rough'; drawables: Drawable[] } | { kind: 'ink'; outline: number[][] } | { kind: 'plain' };
+  | { kind: 'rough'; drawables: Drawable[]; behind?: Layer[] }
+  | { kind: 'ink'; outline: number[][] }
+  | { kind: 'plain' };
 
 const generator = new RoughGenerator();
 
@@ -108,6 +130,69 @@ function rectangleDrawable(element: Element): Drawable {
   return generator.path(roundedPath(corners, rounded), options(element, true));
 }
 
+/** A drum: the body filled as one outline, then the near rim of its lid. */
+function cylinderDrawables(element: Element): Drawable[] {
+  const { width: w, height: h } = element;
+  const ry = lidOf(h);
+  // The share of a radius that makes a Bézier curve pass for a quarter of an ellipse.
+  const k = 0.5523;
+  const [across, down] = [(w / 2) * k, ry * k];
+  const body =
+    `M 0 ${ry} C 0 ${ry - down} ${w / 2 - across} 0 ${w / 2} 0 ` +
+    `C ${w / 2 + across} 0 ${w} ${ry - down} ${w} ${ry} L ${w} ${h - ry} ` +
+    `C ${w} ${h - ry + down} ${w / 2 + across} ${h} ${w / 2} ${h} ` +
+    `C ${w / 2 - across} ${h} 0 ${h - ry + down} 0 ${h - ry} Z`;
+  const rim =
+    `M 0 ${ry} C 0 ${ry + down} ${w / 2 - across} ${ry * 2} ${w / 2} ${ry * 2} ` +
+    `C ${w / 2 + across} ${ry * 2} ${w} ${ry + down} ${w} ${ry}`;
+  return [generator.path(body, options(element, true)), generator.path(rim, options(element, false))];
+}
+
+/** A sheet with its corner turned up. */
+function noteDrawables(element: Element): Drawable[] {
+  const { width: w, height: h } = element;
+  const fold = Math.min(16, w / 4, h / 4);
+  const sheet: [number, number][] = [
+    [0, 0],
+    [w, 0],
+    [w, h - fold],
+    [w - fold, h],
+    [0, h],
+  ];
+  const corner: [number, number][] = [
+    [w, h - fold],
+    [w - fold, h - fold],
+    [w - fold, h],
+  ];
+  return [
+    generator.polygon(sheet, options(element, true)),
+    generator.linearPath(corner, options(element, false)),
+  ];
+}
+
+/** A speech bubble, its tail inside the element's box. */
+function calloutDrawable(element: Element): Drawable {
+  const { width: w, height: h } = element;
+  const floor = h - Math.min(18, h * 0.25);
+  const bubble: [number, number][] = [
+    [0, 0],
+    [w, 0],
+    [w, floor],
+    [w * 0.35, floor],
+    [w * 0.15, h],
+    [w * 0.2, floor],
+    [0, floor],
+  ];
+  return generator.polygon(bubble, options(element, true));
+}
+
+function boxDrawables(element: Element): Drawable[] {
+  const shape = componentShape(element);
+  if (shape === 'cylinder') return cylinderDrawables(element);
+  if (shape === 'note') return noteDrawables(element);
+  return shape === 'callout' ? [calloutDrawable(element)] : [rectangleDrawable(element)];
+}
+
 function diamondDrawable(element: Element): Drawable {
   const { width: w, height: h } = element;
   const radius = radiusOf(element);
@@ -137,7 +222,7 @@ function roughDrawables(element: Element): Drawable[] {
   const { width: w, height: h } = element;
   switch (element.type) {
     case 'rectangle':
-      return [rectangleDrawable(element)];
+      return boxDrawables(element);
     case 'diamond':
       return [diamondDrawable(element)];
     case 'ellipse':
@@ -164,15 +249,30 @@ function inkOutline(element: ElementOf<'freedraw'>): number[][] {
   });
 }
 
+const pageColour = (element: Element) => (isDimmed(element) ? toDisplayed(CANVAS) : CANVAS);
+
+/**
+ * A replicated component is a stack of copies. Each is filled with the page's colour, so that it
+ * hides the ones behind it, and so is the back of the component itself.
+ */
+function stackLayers(element: Element): Layer[] {
+  const copies = stackOf(element);
+  if (!copies) return [];
+  const solid = { ...element, backgroundColor: pageColour(element), fillStyle: 'solid' as const };
+  const drawables = roughDrawables(solid);
+  return Array.from({ length: copies + 1 }, (_, i) => ({ offset: (copies - i) * STACK, drawables }));
+}
+
 export function shapeOf(element: Element): Shape {
   if (element.type === 'freedraw') return { kind: 'ink', outline: inkOutline(element) };
   if (Math.max(element.width, element.height) > HUGE) return { kind: 'plain' };
-  return { kind: 'rough', drawables: roughDrawables(element) };
+  const behind = stackLayers(element);
+  return { kind: 'rough', drawables: roughDrawables(element), ...(behind.length ? { behind } : {}) };
 }
 
-/** Room needed around the element's box for stroke width, wobble and arrowheads. */
+/** Room needed around the element's box for stroke width, wobble, arrowheads and decorations. */
 export function overhang(element: Element): number {
-  return 14 + element.strokeWidth * 4 + bulge(element);
+  return 14 + element.strokeWidth * 4 + bulge(element) + decorationSpill(element);
 }
 
 /** One stroke or fill of a sketched shape, as SVG describes it. */
@@ -217,10 +317,23 @@ function paintText(ctx: CanvasRenderingContext2D, element: ElementOf<'text'>): v
   ctx.textAlign = 'start';
 }
 
+/** The faint wash of a zone, such as a region. */
+export const ZONE = { tint: '#4b53bc', strength: 0.07, dash: [8, 6] };
+
 function paintFrame(ctx: CanvasRenderingContext2D, element: ElementOf<'frame'>, shade: Shade): void {
+  const zone = componentShape(element) === 'zone';
+  if (zone) {
+    const alpha = ctx.globalAlpha;
+    ctx.globalAlpha = alpha * ZONE.strength;
+    ctx.fillStyle = shade(ZONE.tint);
+    ctx.fillRect(0, 0, element.width, element.height);
+    ctx.globalAlpha = alpha;
+  }
   ctx.strokeStyle = shade('#868e96');
   ctx.lineWidth = 1;
+  ctx.setLineDash(zone ? ZONE.dash : []);
   ctx.strokeRect(0, 0, element.width, element.height);
+  ctx.setLineDash([]);
   ctx.fillStyle = shade('#495057');
   ctx.font = fontOf(2, FRAME_NAME.size);
   ctx.textBaseline = 'bottom';
@@ -284,6 +397,58 @@ function paintRough(ctx: CanvasRenderingContext2D, drawables: Drawable[]): void 
   for (const drawable of drawables) painter.draw(drawable);
 }
 
+function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+  ctx.font = fontOf(2, CHIP_FONT);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+/** The icon, chips and flow number, in the element's own colour. */
+function paintDecorations(ctx: CanvasRenderingContext2D, element: Element): void {
+  const icon = iconOf(element);
+  const chips = chipsOf(element);
+  const badge = badgeOf(element);
+  if (!icon && !chips.length && !badge) return;
+  const ink = element.strokeColor;
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = ink;
+  if (icon && typeof Path2D === 'function') {
+    ctx.save();
+    ctx.translate(icon.x, icon.y);
+    ctx.scale(ICON_SIZE / 24, ICON_SIZE / 24);
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(icon.d));
+    ctx.restore();
+  }
+  ctx.lineWidth = 1;
+  for (const { text, x, y, width } of chips) {
+    ctx.beginPath();
+    ctx.rect(x, y, width, CHIP_HEIGHT);
+    ctx.fillStyle = pageColour(element);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    label(ctx, text, x + width / 2, y + CHIP_HEIGHT / 2 + 0.5);
+  }
+  if (badge) {
+    ctx.translate(...(badge.at as [number, number]));
+    // Numbers stay upright however the arrow is turned.
+    ctx.rotate(-element.angle);
+    ctx.beginPath();
+    ctx.arc(0, 0, BADGE_RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = pageColour(element);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    label(ctx, badge.text, 0, 0.5);
+  }
+  ctx.restore();
+}
+
 /**
  * Draws an element with its top-left corner at the origin and no rotation. `shade` recolours what
  * has a fixed colour of its own, for the dark theme.
@@ -299,5 +464,14 @@ export function paintShape(
   else if (element.type === 'image') paintMissing(ctx, element, shade);
   else if (shape.kind === 'ink') paintInk(ctx, element, shape.outline);
   else if (shape.kind === 'plain') paintPlain(ctx, element);
-  else paintRough(ctx, shape.drawables);
+  else {
+    for (const { offset, drawables } of shape.behind ?? []) {
+      ctx.save();
+      ctx.translate(offset, -offset);
+      paintRough(ctx, drawables);
+      ctx.restore();
+    }
+    paintRough(ctx, shape.drawables);
+    paintDecorations(ctx, element);
+  }
 }

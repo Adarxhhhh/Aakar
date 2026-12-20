@@ -12,6 +12,7 @@ describe('the archive of everything', () => {
     expect(readArchive(zip)).toEqual({
       boards: [{ id: ID, title: `url-shortener-${ID}.aakar`, text: '{"a":1}' }],
       settings: { theme: 'dark' },
+      templates: [],
     });
   });
 
@@ -32,6 +33,7 @@ describe('the archive of everything', () => {
     expect(readArchive(zip)).toEqual({
       boards: [{ id: null, title: 'mine.aakar', text: '{}' }],
       settings: {},
+      templates: [],
     });
   });
 

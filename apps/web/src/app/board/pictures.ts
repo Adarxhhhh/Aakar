@@ -3,8 +3,10 @@
  * label; SVG is refused; and a new picture is drawn afresh, which drops anything else its file held,
  * such as where a photo was taken.
  */
-import { IMAGE_LIMITS, type FileData } from '../../engine';
+import type { Editor } from '../../editor/editor';
+import { fromBase64, IMAGE_LIMITS, type Clipboard, type FileData } from '../../engine';
 import { imageSize, sha256, sniffImage } from '../../files/images';
+import { logError } from '../../shared/logger';
 
 export type Refusal = 'size' | 'type';
 
@@ -58,4 +60,29 @@ export async function readPicture(blob: Blob, keep = false): Promise<FileData | 
   } finally {
     bitmap.close();
   }
+}
+
+/**
+ * Takes in the pictures a clipboard or saved template carries, checking each as if it were a new
+ * file. Returns the ids this board now knows them by.
+ */
+export async function adoptPictures(
+  editor: Editor,
+  files: Clipboard['files'],
+  refuse: (why: Refusal) => void,
+): Promise<Map<string, string>> {
+  const renamed = new Map<string, string>();
+  for (const { id, data } of files) {
+    try {
+      const picture = await readPicture(new Blob([fromBase64(data)]), true);
+      if (typeof picture === 'string') refuse(picture);
+      else {
+        editor.engine.addFile(picture);
+        renamed.set(id, picture.id);
+      }
+    } catch (error) {
+      logError('pasted picture refused', error);
+    }
+  }
+  return renamed;
 }

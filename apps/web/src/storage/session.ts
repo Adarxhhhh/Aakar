@@ -3,7 +3,7 @@
  * import and export. No React, so it can be tested without a browser.
  */
 import type { Editor } from '../editor/editor.ts';
-import { exportElements, GRID, Scene, type Environment } from '../engine/index.ts';
+import { copyOf, exportElements, GRID, Scene, type Environment } from '../engine/index.ts';
 import { FILE_LIMIT, ImportError, readAakar, shownPictures, writeAakar } from '../files/aakar.ts';
 import {
   ARCHIVE_LIMITS,
@@ -14,6 +14,8 @@ import {
   type Settings,
 } from '../files/archive.ts';
 import { emptyBoard, type BoardData } from '../files/board.ts';
+import { estimatesSchema, type Estimates } from '../palette/estimate.ts';
+import { readTemplate, type SavedTemplate } from '../files/template.ts';
 import type { Drawing } from '../files/drawing.ts';
 import { isPng, readText, SCENE_KEY } from '../files/png.ts';
 import { logError } from '../shared/logger.ts';
@@ -25,6 +27,7 @@ import {
   readBoard,
   renameBoard,
   replaceBoard,
+  writeNotes,
   type BoardSummary,
   type StoredBoard,
 } from './boards.ts';
@@ -98,6 +101,8 @@ export class Session {
   private saver: Saver | null = null;
   private folder: FolderSync | null = null;
   private lock: Held | null = null;
+  /** Says that this session is the one writing the open board. */
+  private owner = '';
   /** The parts of the open board that the editor does not hold. */
   private board: BoardData;
   private stopWatching: (() => void) | null = null;
@@ -238,6 +243,61 @@ export class Session {
     return { title: meta.title, elements, files, appState };
   }
 
+  /** The calculator's inputs and results, as kept in the Requirements notes. */
+  estimates(): Estimates | undefined {
+    const stored = estimatesSchema.safeParse(this.board.notes.requirements?.estimates);
+    return stored.success ? stored.data : undefined;
+  }
+
+  async saveEstimates(estimates: Estimates): Promise<void> {
+    const { boardId, status } = this.state;
+    if (status !== 'ready' || !boardId) return;
+    const requirements = this.board.notes.requirements ?? {
+      functional: [],
+      nonFunctional: [],
+      outOfScope: [],
+      assumptions: [],
+      clarifyingQs: [],
+    };
+    // Through JSON, which leaves out whatever is not set.
+    const kept = JSON.parse(JSON.stringify(estimates)) as NonNullable<typeof requirements.estimates>;
+    const notes = { ...this.board.notes, requirements: { ...requirements, estimates: kept } };
+    const updatedAt = this.options.env.now();
+    this.board = { ...this.board, notes, updatedAt };
+    if (!this.db) return;
+    try {
+      await writeNotes(this.db, boardId, this.owner, notes, updatedAt);
+    } catch (error) {
+      logError('estimates not saved', error);
+      this.set({ failed: true });
+      return;
+    }
+    this.boardsChanged();
+    this.folder?.touch(boardId);
+    this.channel?.post({ type: 'saved', boardId });
+  }
+
+  /** Saved templates, newest last. One that cannot be read is left where it is and not offered. */
+  async templates(): Promise<SavedTemplate[]> {
+    const rows = this.db ? await this.db.templates.toArray() : [];
+    return rows.flatMap((row) => readTemplate(row) ?? []).sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  /** Keeps the selection as a template. False if there was nothing to keep, or nowhere to keep it. */
+  async saveTemplate(name: string): Promise<boolean> {
+    const { editor, env } = this.options;
+    editor.finish();
+    const copied = copyOf(editor.engine, editor.engine.selection);
+    const title = name.trim().slice(0, 60);
+    if (!this.db || !copied || !title) return false;
+    await this.db.templates.add({ id: env.id(), name: title, createdAt: env.now(), json: copied.json });
+    return true;
+  }
+
+  async removeTemplate(id: string): Promise<void> {
+    await this.db?.templates.delete(id);
+  }
+
   chooseFolder(): Promise<void> {
     return this.folder?.choose() ?? Promise.resolve();
   }
@@ -343,7 +403,12 @@ export class Session {
       }
     }
     if (unreadable) this.set({ notice: { key: 'file.leftOut', values: { count: unreadable } } });
-    const zip = writeArchive(boards, preferences.read());
+    const templates = (await this.db?.templates.toArray()) ?? [];
+    const zip = writeArchive(
+      boards,
+      preferences.read(),
+      templates.filter((row) => readTemplate(row)),
+    );
     return {
       name: `aakar-${date.toISOString().slice(0, 10)}.zip`,
       blob: new Blob([zip], { type: 'application/zip' }),
@@ -499,6 +564,7 @@ export class Session {
       if (this.lock === held) this.gaveUp();
     });
     const owner = env.id();
+    this.owner = owner;
     let data: StoredBoard | undefined;
     try {
       await claimBoard(db, id, owner);
@@ -688,7 +754,7 @@ export class Session {
     const db = this.db;
     if (!db) throw new ImportError('storage');
     if (file.size > ARCHIVE_LIMITS.bytes) throw new ImportError('size');
-    const { boards, settings } = readArchive(new Uint8Array(await file.arrayBuffer()));
+    const { boards, settings, templates } = readArchive(new Uint8Array(await file.arrayBuffer()));
     const { env, preferences } = this.options;
     await this.flush();
     const count = { added: 0, same: 0, refused: 0 };
@@ -707,6 +773,8 @@ export class Session {
         count.refused += 1;
       }
     }
+    // As with boards, nothing already here is written over.
+    for (const row of templates) if (!(await db.templates.get(row.id))) await db.templates.add(row);
     preferences.apply(settings);
     this.boardsChanged();
     this.set({ notice: { key: count.refused ? 'file.restoredSome' : 'file.restored', values: count } });

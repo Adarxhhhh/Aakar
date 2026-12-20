@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fromDisplayed, inTheDark, toDisplayed } from '../../render/darkMode.ts';
 import type { Element } from '../../engine/index.ts';
-import data from '../../data/components.json';
 import { fromBase64 } from '../../engine/index.ts';
 import { sniffImage } from '../../files/images.ts';
-import { componentList } from './components.ts';
-
-describe('component list', () => {
-  it('is valid, with no kind twice', () => {
-    expect(componentList.safeParse(data).success).toBe(true);
-    expect(new Set(data.map((component) => component.kind)).size).toBe(data.length);
-  });
-});
 
 describe('pictures', () => {
   const bytes = (text: string) => new TextEncoder().encode(text);

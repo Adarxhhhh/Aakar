@@ -13,10 +13,21 @@ import {
   type FileData,
 } from '../engine/index.ts';
 import { exportBox } from './area.ts';
+import { CANVAS } from './arrowheads.ts';
 import { inTheDark, toDisplayed } from './darkMode.ts';
+import {
+  BADGE_RADIUS,
+  badgeOf,
+  CHIP_FONT,
+  CHIP_HEIGHT,
+  chipsOf,
+  componentShape,
+  ICON_SIZE,
+  iconOf,
+} from './decorations.ts';
 import { FONTS } from './fonts.ts';
 import { labelGap, labelsAmong } from './scene.ts';
-import { outlinesOf, shapeOf, type Outline } from './shapes.ts';
+import { outlinesOf, shapeOf, ZONE, type Outline } from './shapes.ts';
 
 export interface SvgOptions {
   background: string | null;
@@ -130,10 +141,59 @@ function picture(element: ElementOf<'image'>, file: FileData | undefined, shade:
   });
 }
 
+function decorations(element: Element, shade: (c: string) => string): string {
+  const ink = element.strokeColor;
+  const page = shade(CANVAS);
+  const small = {
+    fill: ink,
+    'font-family': FONTS[2],
+    'font-size': CHIP_FONT,
+    'text-anchor': 'middle',
+    'dominant-baseline': 'central',
+  };
+  const icon = iconOf(element);
+  const drawn = icon
+    ? tag('path', {
+        d: icon.d,
+        transform: `translate(${number(icon.x)} ${number(icon.y)}) scale(${number(ICON_SIZE / 24)})`,
+        fill: 'none',
+        stroke: ink,
+        'stroke-width': 1.8,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      })
+    : '';
+  const chips = chipsOf(element).map(
+    ({ text, x, y, width }) =>
+      tag('rect', { x, y, width, height: CHIP_HEIGHT, fill: page, stroke: ink, 'stroke-width': 1 }) +
+      words({ x: x + width / 2, y: y + CHIP_HEIGHT / 2, ...small }, text),
+  );
+  const badge = badgeOf(element);
+  if (!badge) return drawn + chips.join('');
+  const [x, y] = badge.at;
+  const upright = element.angle ? ` rotate(${number((-element.angle * 180) / Math.PI)})` : '';
+  const numbered = tag(
+    'g',
+    { transform: `translate(${number(x)} ${number(y)})${upright}` },
+    tag('circle', { r: BADGE_RADIUS, fill: page, stroke: ink, 'stroke-width': 1 }) +
+      words({ x: 0, y: 0, ...small }, badge.text),
+  );
+  return drawn + chips.join('') + numbered;
+}
+
 function frameBox(element: ElementOf<'frame'>, shade: (c: string) => string): string {
   const { width, height, name } = element;
+  const zone = componentShape(element) === 'zone';
   return (
-    tag('rect', { width, height, fill: 'none', stroke: shade('#868e96'), 'stroke-width': 1 }) +
+    tag('rect', {
+      width,
+      height,
+      fill: zone ? shade(ZONE.tint) : 'none',
+      'fill-opacity': zone ? ZONE.strength : undefined,
+      stroke: shade('#868e96'),
+      'stroke-width': 1,
+      'stroke-dasharray': zone ? ZONE.dash.join(' ') : undefined,
+    }) +
     words(
       { x: 0, y: -4, fill: shade('#495057'), 'font-family': FONTS[2], 'font-size': FRAME_NAME.size },
       name,
@@ -162,7 +222,11 @@ export function drawSvg(
     if (element.type === 'image') return picture(element, pictures.get(element.fileId), shade);
     const shape = shapeOf(element);
     if (shape.kind === 'ink') return inkPath(element, shape.outline);
-    return shape.kind === 'plain' ? plain(element) : outlinesOf(shape.drawables).map(path).join('');
+    if (shape.kind === 'plain') return plain(element);
+    const behind = (shape.behind ?? []).map(({ offset, drawables }) =>
+      tag('g', { transform: `translate(${offset} ${-offset})` }, outlinesOf(drawables).map(path).join('')),
+    );
+    return behind.join('') + outlinesOf(shape.drawables).map(path).join('') + decorations(element, shade);
   };
 
   /** Turned and moved into place, and clipped by its frame where it sticks out. */

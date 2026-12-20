@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
+import { Inspector } from '../palette/Inspector';
 import styles from './board.module.css';
 import { BottomBar } from './BottomBar';
 import { ConnectMenu } from './ConnectMenu';
@@ -19,6 +20,8 @@ export function Board({
   status,
   onBoardFile,
   onShare,
+  sidebar,
+  tools,
   children,
 }: Readonly<{
   editor: Editor;
@@ -27,6 +30,10 @@ export function Board({
   /** A `.aakar` or `.zip` file was dropped on the board. */
   onBoardFile: (file: File) => void;
   onShare: (action: ShareAction) => void;
+  /** The component library, beside the board. */
+  sidebar: ReactNode;
+  /** Panels the app floats over the board, above the inspector. */
+  tools: ReactNode;
   children: ReactNode;
 }>) {
   const { t } = useTranslation();
@@ -57,95 +64,102 @@ export function Board({
 
   return (
     <>
-      <main className={styles.board} aria-label={t('board.label')}>
-        {!ui.readOnly && <Toolbar editor={editor} ui={ui} />}
-        <div ref={root} className={styles.canvases}>
-          <canvas // NOSONAR: a canvas takes no focus, and this one has nothing to read out
-            ref={scene}
-            className={styles.scene}
-            aria-hidden="true"
-          />
-          <canvas // NOSONAR: it is drawn on, which an <img> cannot be
-            ref={overlay}
-            className={styles.overlay}
-            role="img"
-            aria-label={t('board.canvas')}
-          />
-          <TextEditor editor={editor} />
-        </div>
-        <input
-          ref={picker}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          multiple
-          hidden
-          aria-label={t('picture.choose')}
-          onChange={(event) => {
-            const files = [...(event.target.files ?? [])];
-            event.target.value = '';
-            void addPictures(files);
-          }}
-        />
-        {ui.count === 0 && !ui.drawing && !ui.readOnly && (
-          <div className={styles.empty}>
-            <p>{t('board.empty')}</p>
-            <p>{t('board.hint')}</p>
+      <div className={styles.workspace}>
+        {!ui.readOnly && sidebar}
+        <main className={styles.board} aria-label={t('board.label')}>
+          {!ui.readOnly && <Toolbar editor={editor} ui={ui} />}
+          <div ref={root} className={styles.canvases}>
+            <canvas // NOSONAR: a canvas takes no focus, and this one has nothing to read out
+              ref={scene}
+              className={styles.scene}
+              aria-hidden="true"
+            />
+            <canvas // NOSONAR: it is drawn on, which an <img> cannot be
+              ref={overlay}
+              className={styles.overlay}
+              role="img"
+              aria-label={t('board.canvas')}
+            />
+            <TextEditor editor={editor} />
           </div>
-        )}
-        {ui.panel && (
-          <StylePanel
-            editor={editor}
-            panel={ui.panel}
-            links={{
-              canGroup: ui.canGroup,
-              canUngroup: ui.canUngroup,
-              onLink: ui.linkable ? link : null,
+          <input
+            ref={picker}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            multiple
+            hidden
+            aria-label={t('picture.choose')}
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              event.target.value = '';
+              void addPictures(files);
             }}
           />
-        )}
-        {ui.link && (
-          <a
-            className={styles.linkChip}
-            style={{ left: ui.link.x, top: ui.link.y + 12 }}
-            href={ui.link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {ui.link.url}
-          </a>
-        )}
-        {menu && !ui.readOnly && (
-          <ContextMenu
-            editor={editor}
-            ui={ui}
-            x={menu.x}
-            y={menu.y}
-            onClose={closeMenu}
-            onPaste={() => void pasteFromMenu()}
-            onLink={link}
-            onShare={onShare}
-          />
-        )}
-        {ui.connect && <ConnectMenu editor={editor} x={ui.connect.x} y={ui.connect.y} />}
-        {linking !== null && <LinkDialog editor={editor} url={linking} onClose={() => setLinking(null)} />}
-        {refusal && (
-          <div className={styles.notice} role="alert">
-            <span>{t(`picture.${refusal}`)}</span>
-            <button type="button" className={styles.small} onClick={() => setRefusal(null)}>
-              {t('picture.dismiss')}
-            </button>
+          {ui.count === 0 && !ui.drawing && !ui.readOnly && (
+            <div className={styles.empty}>
+              <p>{t('board.empty')}</p>
+              <p>{t('board.hint')}</p>
+            </div>
+          )}
+          {ui.panel && (
+            <StylePanel
+              editor={editor}
+              panel={ui.panel}
+              links={{
+                canGroup: ui.canGroup,
+                canUngroup: ui.canUngroup,
+                onLink: ui.linkable ? link : null,
+              }}
+            />
+          )}
+          {ui.link && (
+            <a
+              className={styles.linkChip}
+              style={{ left: ui.link.x, top: ui.link.y + 12 }}
+              href={ui.link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {ui.link.url}
+            </a>
+          )}
+          {menu && !ui.readOnly && (
+            <ContextMenu
+              editor={editor}
+              ui={ui}
+              x={menu.x}
+              y={menu.y}
+              onClose={closeMenu}
+              onPaste={() => void pasteFromMenu()}
+              onLink={link}
+              onShare={onShare}
+            />
+          )}
+          <div className={styles.dock}>
+            {tools}
+            {ui.inspect && <Inspector editor={editor} inspect={ui.inspect} />}
           </div>
-        )}
-        {ui.offscreen && (
-          <button type="button" className={styles.back} onClick={() => editor.zoomToFit()}>
-            {t('board.back')}
-          </button>
-        )}
-        {children}
-        <p className={styles.hidden} aria-live="polite" data-testid="board-summary">
-          {t('board.summary', { count: ui.count, selected: ui.selected })}
-        </p>
-      </main>
+          {ui.connect && <ConnectMenu editor={editor} x={ui.connect.x} y={ui.connect.y} />}
+          {linking !== null && <LinkDialog editor={editor} url={linking} onClose={() => setLinking(null)} />}
+          {refusal && (
+            <div className={styles.notice} role="alert">
+              <span>{t(`picture.${refusal}`)}</span>
+              <button type="button" className={styles.small} onClick={() => setRefusal(null)}>
+                {t('picture.dismiss')}
+              </button>
+            </div>
+          )}
+          {ui.offscreen && (
+            <button type="button" className={styles.back} onClick={() => editor.zoomToFit()}>
+              {t('board.back')}
+            </button>
+          )}
+          {children}
+          <p className={styles.hidden} aria-live="polite" data-testid="board-summary">
+            {t('board.summary', { count: ui.count, selected: ui.selected })}
+          </p>
+        </main>
+      </div>
       <BottomBar editor={editor} ui={ui} status={status} />
     </>
   );

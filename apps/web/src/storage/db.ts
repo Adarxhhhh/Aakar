@@ -6,6 +6,7 @@ import Dexie, { type Table } from 'dexie';
 import type { Element } from '../engine/index.ts';
 import type { AppState, BoardMeta, Picture } from '../files/board.ts';
 import type { Notes } from '../files/notes.ts';
+import type { TemplateRow } from '../files/template.ts';
 
 export interface BoardRow {
   id: string;
@@ -58,6 +59,7 @@ export class AakarDB extends Dexie {
   settings!: Table<{ key: string; value: unknown }, string>;
   thumbnails!: Table<ThumbnailRow, string>;
   mirrored!: Table<MirroredRow, string>;
+  templates!: Table<TemplateRow, string>;
 
   constructor(name = 'aakar') {
     super(name);

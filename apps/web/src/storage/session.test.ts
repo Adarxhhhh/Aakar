@@ -378,3 +378,50 @@ describe('schema versions', () => {
     expect(await stored(name, 'v1')).toEqual({ ...board, viewport: null });
   });
 });
+
+describe('estimates and templates', () => {
+  it('keeps the calculator in the requirements notes, and carries it in the board file', async () => {
+    const name = fresh();
+    const first = await tab(name);
+    expect(first.session.estimates()).toBeUndefined();
+    await first.session.saveEstimates({ dau: 1000, readWriteRatio: '10:1' });
+    const id = state(first).boardId!;
+    expect((await stored(name, id))!.notes.requirements).toMatchObject({
+      functional: [],
+      estimates: { dau: 1000, readWriteRatio: '10:1' },
+    });
+    const { blob } = await first.session.exportBoard();
+    expect(await blob.text()).toContain('"estimates":{"dau":1000');
+    await close(first);
+    const second = await tab(name);
+    expect(second.session.estimates()).toEqual({ dau: 1000, readWriteRatio: '10:1' });
+  });
+
+  it('saves the selection as a template, and brings it back from an archive', async () => {
+    const name = fresh();
+    const open = await tab(name);
+    expect(await open.session.saveTemplate('Nothing selected')).toBe(false);
+    open.editor.placeComponent('cache');
+    expect(await open.session.saveTemplate('  My cache  ')).toBe(true);
+    const [saved] = await open.session.templates();
+    expect(saved).toMatchObject({ name: 'My cache' });
+    expect(saved!.clipboard.elements).toHaveLength(2);
+    const archive = await open.session.exportAll();
+
+    const other = await tab(fresh());
+    await other.session.importFile(archive.blob);
+    await other.session.importFile(archive.blob);
+    expect((await other.session.templates()).map((template) => template.id)).toEqual([saved!.id]);
+    await other.session.removeTemplate(saved!.id);
+    expect(await other.session.templates()).toEqual([]);
+  });
+
+  it('leaves out a stored template that does not hold up', async () => {
+    const name = fresh();
+    const open = await tab(name);
+    const db = new AakarDB(name);
+    await db.templates.add({ id: 'bad', name: 'Bad', createdAt: 1, json: '{"type":"other"}' });
+    db.close();
+    expect(await open.session.templates()).toEqual([]);
+  });
+});

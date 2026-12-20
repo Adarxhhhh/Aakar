@@ -29,7 +29,7 @@ export const linkSchema = z
   .regex(/^(https?:\/\/|mailto:)[^\s]*$/i);
 
 const short = z.string().max(200);
-const sdMeta = z.strictObject({
+export const sdMeta = z.strictObject({
   kind: z.string().max(40),
   tech: short.optional(),
   replicas: z.number().int().min(1).max(10_000).optional(),
@@ -41,7 +41,7 @@ const sdMeta = z.strictObject({
   capacity: short.optional(),
   notes: z.string().max(500).optional(),
 });
-const sdEdgeMeta = z.strictObject({
+export const sdEdgeMeta = z.strictObject({
   protocol: z
     .enum([
       'HTTP',

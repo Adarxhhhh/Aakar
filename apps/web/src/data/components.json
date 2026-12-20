@@ -1,14 +1,379 @@
-[
-  { "kind": "client_web", "name": "Web client" },
-  { "kind": "client_mobile", "name": "Mobile client" },
-  { "kind": "cdn", "name": "CDN" },
-  { "kind": "load_balancer", "name": "Load balancer" },
-  { "kind": "api_gateway", "name": "API gateway" },
-  { "kind": "service", "name": "Service" },
-  { "kind": "worker", "name": "Worker" },
-  { "kind": "db_sql", "name": "SQL database" },
-  { "kind": "db_key_value", "name": "Key-value store" },
-  { "kind": "cache", "name": "Cache" },
-  { "kind": "queue", "name": "Queue" },
-  { "kind": "object_store", "name": "Object storage" }
-]
+{
+  "groups": [
+    {
+      "id": "clients",
+      "name": "Clients",
+      "shape": "box",
+      "fields": ["tech", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "client_web",
+          "name": "Web client",
+          "tech": ["Browser"],
+          "also": ["frontend"]
+        },
+        {
+          "kind": "client_mobile",
+          "name": "Mobile client",
+          "tech": ["iOS", "Android"],
+          "also": ["phone", "app"]
+        },
+        {
+          "kind": "client_iot",
+          "name": "IoT device",
+          "tech": ["Smart device"],
+          "also": ["sensor"]
+        },
+        {
+          "kind": "client_third_party",
+          "name": "Third party",
+          "tech": ["Partner API"],
+          "also": ["external", "integration"]
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "name": "Edge",
+      "shape": "box",
+      "fields": ["tech", "replicas", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "dns",
+          "name": "DNS",
+          "tech": ["Route 53"]
+        },
+        {
+          "kind": "cdn",
+          "name": "CDN",
+          "tech": ["CloudFront", "Cloudflare"],
+          "also": ["content delivery"]
+        },
+        {
+          "kind": "load_balancer",
+          "name": "Load balancer",
+          "tech": ["NGINX", "HAProxy", "Envoy"],
+          "also": ["lb"]
+        },
+        {
+          "kind": "api_gateway",
+          "name": "API gateway",
+          "tech": ["Kong", "Envoy"]
+        },
+        {
+          "kind": "reverse_proxy",
+          "name": "Reverse proxy",
+          "tech": ["NGINX", "Envoy"],
+          "also": ["router"]
+        },
+        {
+          "kind": "waf",
+          "name": "Firewall",
+          "tech": ["Cloudflare"],
+          "also": ["waf", "web application firewall"]
+        },
+        {
+          "kind": "rate_limiter",
+          "name": "Rate limiter",
+          "also": ["throttle"]
+        }
+      ]
+    },
+    {
+      "id": "compute",
+      "name": "Compute",
+      "shape": "box",
+      "fields": ["tech", "replicas", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "service",
+          "name": "Service",
+          "tech": ["Spring Boot", "Node.js", "Go", "Kubernetes"],
+          "also": ["server", "microservice"]
+        },
+        {
+          "kind": "monolith",
+          "name": "Monolith",
+          "tech": ["Spring Boot", "Rails", "Django"]
+        },
+        {
+          "kind": "serverless_fn",
+          "name": "Function",
+          "tech": ["Lambda"],
+          "also": ["serverless"]
+        },
+        {
+          "kind": "worker",
+          "name": "Worker",
+          "tech": ["Celery"],
+          "also": ["consumer", "job"]
+        },
+        {
+          "kind": "scheduler",
+          "name": "Scheduler",
+          "tech": ["Cron", "Airflow"],
+          "also": ["timer"]
+        },
+        {
+          "kind": "ml_service",
+          "name": "ML service",
+          "tech": ["TensorFlow Serving", "PyTorch"],
+          "also": ["model", "inference", "ranking"]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "name": "Data stores",
+      "shape": "cylinder",
+      "fields": ["tech", "replicas", "shards", "role", "consistency", "partitionKey", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "db_sql",
+          "name": "SQL database",
+          "tech": ["PostgreSQL", "MySQL"],
+          "also": ["relational", "db"]
+        },
+        {
+          "kind": "db_document",
+          "name": "Document store",
+          "tech": ["MongoDB"],
+          "also": ["nosql", "db"]
+        },
+        {
+          "kind": "db_wide_column",
+          "name": "Wide-column store",
+          "tech": ["Cassandra", "HBase"],
+          "also": ["nosql", "db"]
+        },
+        {
+          "kind": "db_key_value",
+          "name": "Key-value store",
+          "tech": ["DynamoDB", "RocksDB"],
+          "also": ["nosql", "kv", "db"]
+        },
+        {
+          "kind": "db_graph",
+          "name": "Graph database",
+          "tech": ["Neo4j"],
+          "also": ["db"]
+        },
+        {
+          "kind": "db_timeseries",
+          "name": "Time-series database",
+          "tech": ["InfluxDB", "TimescaleDB"],
+          "also": ["metrics", "db"]
+        },
+        {
+          "kind": "db_search",
+          "name": "Search index",
+          "tech": ["Elasticsearch", "OpenSearch"],
+          "also": ["full text"]
+        },
+        {
+          "kind": "db_vector",
+          "name": "Vector database",
+          "tech": ["pgvector", "Milvus"],
+          "also": ["embeddings", "db"]
+        },
+        {
+          "kind": "object_store",
+          "name": "Object storage",
+          "tech": ["S3"],
+          "also": ["blob"],
+          "fields": ["tech", "replicas", "shards", "role", "consistency", "capacity", "notes"]
+        },
+        {
+          "kind": "data_warehouse",
+          "name": "Data warehouse",
+          "tech": ["BigQuery", "Redshift", "Snowflake"],
+          "also": ["analytics", "olap"]
+        },
+        {
+          "kind": "file_system",
+          "name": "File system",
+          "tech": ["HDFS", "NFS"],
+          "fields": ["tech", "replicas", "shards", "role", "consistency", "capacity", "notes"]
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "name": "Cache",
+      "shape": "cylinder",
+      "fields": ["tech", "replicas", "shards", "role", "consistency", "ttl", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "cache",
+          "name": "Cache",
+          "tech": ["Redis", "Memcached", "In-process"]
+        }
+      ]
+    },
+    {
+      "id": "messaging",
+      "name": "Messaging",
+      "shape": "box",
+      "fields": ["tech", "replicas", "shards", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "queue",
+          "name": "Queue",
+          "tech": ["SQS", "RabbitMQ"],
+          "also": ["message broker", "mq"]
+        },
+        {
+          "kind": "pubsub_topic",
+          "name": "Pub/sub topic",
+          "tech": ["SNS", "Pub/Sub"],
+          "also": ["publish subscribe"]
+        },
+        {
+          "kind": "stream_log",
+          "name": "Stream log",
+          "tech": ["Kafka", "Kinesis"],
+          "also": ["event streaming"],
+          "fields": ["tech", "replicas", "shards", "partitionKey", "capacity", "notes"]
+        },
+        {
+          "kind": "event_bus",
+          "name": "Event bus",
+          "tech": ["EventBridge"]
+        },
+        {
+          "kind": "dead_letter_queue",
+          "name": "Dead-letter queue",
+          "tech": ["SQS", "RabbitMQ"],
+          "also": ["dlq", "failed messages"]
+        },
+        {
+          "kind": "notification_service",
+          "name": "Notification service",
+          "tech": ["APNs", "FCM"],
+          "also": ["push", "email", "sms"],
+          "fields": ["tech", "replicas", "capacity", "notes"]
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "name": "Platform",
+      "shape": "box",
+      "fields": ["tech", "replicas", "capacity", "notes"],
+      "components": [
+        {
+          "kind": "auth_service",
+          "name": "Auth service",
+          "tech": ["OAuth2", "OIDC"],
+          "also": ["login", "identity"]
+        },
+        {
+          "kind": "service_discovery",
+          "name": "Service discovery",
+          "tech": ["Consul", "etcd"],
+          "also": ["registry"]
+        },
+        {
+          "kind": "config_store",
+          "name": "Config store",
+          "tech": ["etcd", "Consul"],
+          "also": ["feature flags"]
+        },
+        {
+          "kind": "coordination",
+          "name": "Coordination",
+          "tech": ["ZooKeeper", "etcd"],
+          "also": ["lock", "leader election", "consensus"]
+        },
+        {
+          "kind": "monitoring",
+          "name": "Monitoring",
+          "tech": ["Prometheus", "Grafana"],
+          "also": ["metrics", "alerting"]
+        },
+        {
+          "kind": "logging",
+          "name": "Logging",
+          "tech": ["Fluentd", "Loki"],
+          "also": ["logs"]
+        },
+        {
+          "kind": "secrets",
+          "name": "Secrets manager",
+          "tech": ["Vault", "KMS"],
+          "also": ["keys"]
+        }
+      ]
+    },
+    {
+      "id": "zones",
+      "name": "Zones",
+      "shape": "zone",
+      "fields": [],
+      "components": [
+        {
+          "kind": "region",
+          "name": "Region"
+        },
+        {
+          "kind": "availability_zone",
+          "name": "Availability zone",
+          "also": ["az"]
+        },
+        {
+          "kind": "vpc",
+          "name": "VPC",
+          "also": ["private network"]
+        },
+        {
+          "kind": "cluster",
+          "name": "Cluster"
+        },
+        {
+          "kind": "shard_group",
+          "name": "Shard group",
+          "also": ["partition"]
+        }
+      ]
+    },
+    {
+      "id": "annotations",
+      "name": "Annotations",
+      "shape": "note",
+      "fields": [],
+      "components": [
+        {
+          "kind": "sticky_note",
+          "name": "Sticky note",
+          "text": "Note"
+        },
+        {
+          "kind": "callout",
+          "name": "Callout",
+          "shape": "callout",
+          "text": "Callout"
+        },
+        {
+          "kind": "capacity_box",
+          "name": "Capacity box",
+          "shape": "text",
+          "text": "Capacity\nPeak reads: ?\nPeak writes: ?\nStorage: ?"
+        },
+        {
+          "kind": "legend",
+          "name": "Legend",
+          "also": ["key"],
+          "shape": "text",
+          "text": "Legend\nSolid line: waits for a reply\nDashed line: sends and moves on"
+        },
+        {
+          "kind": "step_badge",
+          "name": "Step badge",
+          "also": ["number"],
+          "shape": "badge",
+          "text": "1"
+        }
+      ]
+    }
+  ]
+}

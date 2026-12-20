@@ -3,6 +3,7 @@
  * only the parts of them that cover those words, each carried inside the file.
  */
 import { toBase64, type Element } from '../engine/index.ts';
+import { badgeOf, chipsOf } from './decorations.ts';
 import { FONTS } from './fonts.ts';
 
 const unquoted = (name: string) => name.trim().replace(/^["']|["']$/g, '');
@@ -22,6 +23,13 @@ export function lettersUsed(elements: readonly Element[]): Map<string, Set<numbe
   for (const element of elements) {
     if (element.type === 'text') add(FONTS[element.fontFamily], element.text);
     if (element.type === 'frame') add(FONTS[2], element.name);
+    add(
+      FONTS[2],
+      chipsOf(element)
+        .map((chip) => chip.text)
+        .join(''),
+    );
+    add(FONTS[2], badgeOf(element)?.text ?? '');
   }
   return used;
 }

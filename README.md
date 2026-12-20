@@ -3,8 +3,9 @@
 A local-first whiteboard for practising system design interviews. Free and open source (MIT).
 
 **Status:** early development. You can draw and join shapes with arrows that follow them, group and frame
-them, copy and paste, and add pictures and links. Boards are saved in your browser as you work, kept on a
-home screen, and can be exported as PNG, SVG or `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
+them, copy and paste, and add pictures and links. A library of system design components, with details for
+each, templates and a capacity calculator, is built in. Boards are saved in your browser as you work, kept
+on a home screen, and can be exported as PNG, SVG or `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
@@ -31,6 +32,16 @@ pnpm verify                    # types, lint, format, unit, licences, build, bun
 pnpm audit                     # known vulnerabilities
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M4
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Press `/`, type `postgres` and press `Enter`. Or drag a component from the list on the left.
+3. In the panel on the right, set replicas, shards and a role. The drawing shows them.
+4. Join two components with an arrow (`A`). Say its protocol, choose **Does not (async)** and number it.
+5. Open **Templates** under the list and pick one. Select some shapes to save them as your own.
+6. Press **Calculator**, type `10m` users and the rest, then **Insert on board**.
+7. Press `Ctrl/Cmd K` and type `add redis`. `Ctrl/Cmd B` shows or hides the component list.
 
 ## Demo: M3b
 

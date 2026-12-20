@@ -10,9 +10,11 @@ import {
   centre,
   colourSchema,
   commonBounds,
+  componentMeta,
   copyOf,
   createElement,
   DEFAULT_STYLE,
+  edgeMeta,
   elbowRoute,
   Engine,
   fromLocal,
@@ -33,15 +35,20 @@ import {
   type Arrowheads,
   type Box,
   type Clipboard,
+  type ComponentMeta,
+  type EdgeMeta,
   type Element,
   type ElementStyle,
   type ElementOf,
   type Environment,
   type FileData,
   type Guide,
+  type Patched,
   type Point,
   type TextStyle,
 } from '../engine/index.ts';
+import { buildComponent, looseText, type Looks } from '../palette/build.ts';
+import { buildTemplate, type Template } from '../palette/templates.ts';
 import { logError } from '../shared/logger.ts';
 import { fitBox, panBy, toScene, toScreen, visibleBox, zoomAt, type Viewport } from '../render/viewport.ts';
 import {
@@ -135,13 +142,13 @@ export interface UiState {
   readOnly: boolean;
   /** The link of the one selected element, and where to show it. */
   link: { url: string; x: number; y: number } | null;
+  /** The one selected component or arrow, for the inspector. */
+  inspect: Inspect | null;
 }
 
-/** What quick connect can add. The list itself is data, read by the app. */
-export interface Component {
-  kind: string;
-  name: string;
-}
+export type Inspect =
+  | { kind: 'component'; id: string; meta: ComponentMeta }
+  | { kind: 'arrow'; id: string; meta: EdgeMeta; label: string };
 
 type Gesture =
   | { kind: 'pan'; x: number; y: number }
@@ -185,7 +192,9 @@ const MAX_POINTS = 10_000;
 const DOT_OFFSET = 18;
 const DOT_NEAR = 30;
 const LASER_LASTS = 1000;
-const COMPONENT = { width: 140, height: 70 };
+/** Scene units between one component placed by a click and the next, and how many before starting over. */
+const CASCADE = 24;
+const CASCADES = 10;
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (value: number) => Math.min(LIMIT, Math.max(-LIMIT, value));
@@ -331,6 +340,9 @@ export class Editor {
   private clipboard: Clipboard | null = null;
   private copiedStyle: StylePatch | null = null;
   private pickImage: (() => void) | null = null;
+  private findComponent: (() => void) | null = null;
+  /** How many components have been clicked onto the board without the view moving. */
+  private cascade = { view: '', step: 0 };
   /** The points an elbow draft was drawn with, before routing. */
   private drawn: readonly Point[] | null = null;
 
@@ -515,6 +527,11 @@ export class Editor {
   /** The app alone can open a file picker, so it says how. */
   onPickImage(pick: (() => void) | null): void {
     this.pickImage = pick;
+  }
+
+  /** The sidebar is the app's, so it says how to get to its search. */
+  onFindComponent(find: (() => void) | null): void {
+    this.findComponent = find;
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -808,36 +825,159 @@ export class Editor {
     if (this.copiedStyle && this.engine.selection.length) this.setStyle(this.copiedStyle);
   }
 
+  // Components (section 5).
+
+  private looks(): Looks {
+    return { shape: this.styles.rectangle, text: this.styles.text, font: this.textStyle };
+  }
+
+  /** A step badge takes the next number. */
+  private labelFor(kind: string): string | undefined {
+    if (kind !== 'step_badge') return undefined;
+    const badges = this.engine.elements().filter((e) => componentMeta(e)?.kind === kind);
+    return String(badges.length + 1);
+  }
+
+  private build(kind: string, centre: Point, tech?: string): Element[] {
+    const placing = { env: this.env, looks: this.looks(), centre, tech, label: this.labelFor(kind) };
+    return buildComponent(kind, placing);
+  }
+
+  /**
+   * Where something new goes: the given screen point, or else the middle of the view, each one a
+   * little further on than the last.
+   */
+  private landing(at?: Point): Point {
+    if (at) return this.scenePoint({ x: at[0], y: at[1] });
+    const view = JSON.stringify(this.viewport);
+    this.cascade = { view, step: view === this.cascade.view ? (this.cascade.step + 1) % CASCADES : 0 };
+    const [x, y] = this.scenePoint({ x: this.width / 2, y: this.height / 2 });
+    const along = this.cascade.step * CASCADE;
+    return [x + along, y + along];
+  }
+
+  /** Puts new elements on the board as one step, snapped as a whole, and selects them. */
+  private placeElements(elements: readonly Element[]): void {
+    if (this.readOnly || !elements.length) return;
+    this.finish();
+    // Labels and arrows follow their shapes, so the shapes alone are measured.
+    const solid = elements.filter((e) => e.type !== 'arrow' && !(e.type === 'text' && e.containerId));
+    const box = commonBounds(solid);
+    let [dx, dy] = [0, 0];
+    if (this.grid) [dx, dy] = [snapToGrid(box.x) - box.x, snapToGrid(box.y) - box.y];
+    else if (this.snap) ({ dx, dy } = snapBox(box, this.statics(new Set()), 8 / this.viewport.zoom));
+    const placed = elements.map((e) => ({ ...e, x: clamp(e.x + dx), y: clamp(e.y + dy) }));
+    this.setTool('select');
+    this.attempt(() => {
+      this.engine.dispatch({ type: 'addElements', elements: placed });
+      this.engine.select(placed.map((element) => element.id));
+    });
+    this.emit(true);
+  }
+
+  /** Adds a component from the library, at a screen point or in the middle of the view. */
+  placeComponent(kind: string, { at, tech }: { at?: Point; tech?: string } = {}): void {
+    if (this.readOnly) return;
+    this.finish();
+    this.placeElements(this.build(kind, this.landing(at), tech));
+  }
+
+  insertTemplate(template: Template): void {
+    if (this.readOnly) return;
+    this.finish();
+    const placing = { env: this.env, looks: this.looks(), centre: this.landing() };
+    this.placeElements(buildTemplate(template, placing));
+  }
+
+  /** Words from the calculator, as a capacity box. */
+  insertCapacityBox(words: string): void {
+    if (this.readOnly) return;
+    this.finish();
+    const placing = { env: this.env, looks: this.looks() };
+    const sd = { kind: 'capacity_box' };
+    this.placeElements([looseText(words, this.landing(), placing, { customData: { sd } })]);
+  }
+
+  /** A saved template: its elements in the middle of the view, as one group and one step. */
+  insertCluster(elements: readonly Element[], files: ReadonlyMap<string, string> = new Map()): void {
+    if (this.readOnly || !elements.length) return;
+    this.finish();
+    const box = commonBounds(elements);
+    const [x, y] = this.landing();
+    const offset: Point = [x - (box.x + box.width / 2), y - (box.y + box.height / 2)];
+    const renamed = elements.map((element) =>
+      element.type === 'image'
+        ? { ...element, fileId: files.get(element.fileId) ?? element.fileId }
+        : element,
+    );
+    this.setTool('select');
+    this.engine.begin('template');
+    this.attempt(() => {
+      this.engine.dispatch({ type: 'pasteElements', elements: renamed, offset });
+      if (this.readState().canGroup) {
+        this.engine.dispatch({ type: 'group', ids: this.engine.selection, groupId: this.env.id() });
+      }
+    });
+    this.engine.commit();
+    this.emit(true);
+  }
+
+  setComponentMeta(id: string, meta: Patched<Omit<ComponentMeta, 'kind'>>): void {
+    this.run({ type: 'setComponentMeta', ids: [id], meta });
+  }
+
+  setEdgeMeta(id: string, meta: Patched<EdgeMeta>): void {
+    this.run({ type: 'setEdgeMeta', ids: [id], meta });
+  }
+
+  /** Gives an arrow the next flow number, or takes its number away. */
+  numberFlow(id: string, numbered: boolean): void {
+    const used = this.engine.elements().map((element) => edgeMeta(element)?.seq ?? 0);
+    this.setEdgeMeta(id, { seq: numbered ? Math.max(0, ...used) + 1 : null });
+  }
+
+  numberFlows(): void {
+    this.run({ type: 'numberFlows' });
+  }
+
+  /** The words on an arrow, as typed in the inspector. None takes the label off. */
+  setArrowLabel(id: string, words: string): void {
+    const arrow = this.engine.get(id);
+    if (arrow?.type !== 'arrow' || arrow.locked) return;
+    const label = this.engine.labelOf(id);
+    const text = words.trim().slice(0, LIMITS.text);
+    if (label) {
+      if (!text) this.run({ type: 'deleteElements', ids: [label.id] });
+      else if (text !== label.originalText) this.run({ type: 'editText', id: label.id, text });
+      return;
+    }
+    if (!text) return;
+    const { strokeColor, opacity, x, y } = arrow;
+    const element = this.newText(x, y, {
+      strokeColor,
+      opacity,
+      textAlign: 'center',
+      verticalAlign: 'middle',
+      containerId: id,
+      originalText: text,
+      text,
+    });
+    this.run({ type: 'addElements', elements: [element] });
+  }
+
   // Quick connect.
 
   /** Adds the chosen component where the arrow was dropped, joined to it, as part of the same step. */
-  chooseComponent({ kind, name }: Component): void {
+  chooseComponent(kind: string): void {
     const connecting = this.connecting;
     const arrow = connecting && this.engine.get(connecting.arrow);
     if (!connecting || arrow?.type !== 'arrow') return this.finishConnect();
-    const { width, height } = COMPONENT;
     const [x, y] = connecting.at;
-    const shape = createElement(
-      {
-        ...this.styles.rectangle,
-        type: 'rectangle',
-        x: clamp(x - width / 2),
-        y: clamp(y - height / 2),
-        width,
-        height,
-        customData: { sd: { kind } },
-      },
-      this.env,
-    );
-    const label = this.newText(x, y, {
-      originalText: name,
-      text: name,
-      textAlign: 'center',
-      verticalAlign: 'middle',
-      containerId: shape.id,
-    });
+    const elements = this.build(kind, [clamp(x), clamp(y)]);
+    const [shape] = elements;
+    if (!shape) return this.finishConnect();
     this.attempt(() => {
-      this.engine.dispatch({ type: 'addElements', elements: [shape, label] });
+      this.engine.dispatch({ type: 'addElements', elements });
       this.engine.dispatch({
         type: 'editPath',
         id: arrow.id,
@@ -1462,6 +1602,7 @@ export class Editor {
     };
     const command = input.shift ? (shifted[input.code] ?? shifted[key]) : undefined;
     if (command) command();
+    else if (key === '/' && this.findComponent) this.findComponent();
     else if (key === 'delete' || key === 'backspace') this.deleteSelection();
     else if (key.startsWith('arrow')) return this.nudgeKey(key, input.shift ? 10 : 1);
     else return this.characterKey(input, key);
@@ -2149,7 +2290,19 @@ export class Editor {
       ),
       linkable: Boolean(one && !one.locked),
       link,
+      inspect: this.readInspect(one),
     };
+  }
+
+  private readInspect(element: Element | undefined): Inspect | null {
+    if (!element || element.locked || this.readOnly || this.connecting) return null;
+    const { id } = element;
+    if (element.type === 'arrow') {
+      const meta = edgeMeta(element) ?? { mode: element.strokeStyle === 'dashed' ? 'async' : 'sync' };
+      return { kind: 'arrow', id, meta, label: this.engine.labelOf(id)?.originalText ?? '' };
+    }
+    const meta = componentMeta(element);
+    return meta ? { kind: 'component', id, meta } : null;
   }
 
   private emit(sceneChanged: boolean): void {
