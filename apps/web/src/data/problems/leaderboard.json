@@ -47,6 +47,257 @@
       "Durable storage behind the cache, and a new table for each period."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "score",
+        "label": "recording a new score",
+        "aliases": ["record score", "submit score", "update score", "new score"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how results reach the table."
+      },
+      {
+        "id": "top",
+        "label": "showing the top players",
+        "aliases": ["top 10", "top player", "top k", "best player"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that the best can be listed."
+      },
+      {
+        "id": "rank",
+        "label": "showing a player’s rank and neighbours",
+        "aliases": ["own rank", "my rank", "player rank", "around them", "neighbour"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that anyone can find where they stand."
+      },
+      {
+        "id": "periods",
+        "label": "daily, weekly and all-time tables",
+        "aliases": ["daily", "weekly", "all time", "season", "monthly"],
+        "criterion": "functional_scope",
+        "hint": "Name the periods kept."
+      },
+      {
+        "id": "freshness",
+        "label": "ranks updating within seconds",
+        "aliases": ["real time", "within a few second", "latency", "millisecond", "freshness"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how soon a score shows."
+      },
+      {
+        "id": "integrity",
+        "label": "trusted, fair scores",
+        "aliases": ["cheat", "trusted", "tie", "server side score", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say who may send a score, and how ties are ordered."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as friends or rewards",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "friend leaderboard",
+          "reward",
+          "matchmaking",
+          "regional"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "player",
+        "label": "the player",
+        "aliases": ["user", "player", "gamer"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name who is ranked."
+      },
+      {
+        "id": "score",
+        "label": "the score",
+        "aliases": ["score", "point", "result"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Say whether a score replaces or adds."
+      },
+      {
+        "id": "board",
+        "label": "a table for each period",
+        "aliases": ["leaderboard", "board", "season", "period"],
+        "criterion": "coverage",
+        "hint": "Each period has its own table."
+      },
+      {
+        "id": "match",
+        "label": "the finished match",
+        "aliases": ["match", "game", "match result"],
+        "criterion": "coverage",
+        "hint": "Scores come from somewhere you can check."
+      }
+    ],
+    "api": [
+      {
+        "id": "submit",
+        "label": "submitting a score",
+        "aliases": ["post /scores", "post /leaderboard/scores", "update score", "post /matches"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for a finished match.",
+        "method": "POST"
+      },
+      {
+        "id": "top",
+        "label": "reading the top",
+        "aliases": ["get /leaderboard", "get /leaderboard/top", "get /top", "get /scores"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for the best players.",
+        "method": "GET"
+      },
+      {
+        "id": "rank",
+        "label": "reading one player’s rank",
+        "aliases": ["get /leaderboard/{user}", "get /rank", "get /players/{id}/rank", "get /users/{id}"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for one person.",
+        "method": "GET"
+      },
+      {
+        "id": "around",
+        "label": "reading those nearby",
+        "aliases": ["around", "neighbours", "get /leaderboard/around", "window of rank"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for those just above and below.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "service",
+        "label": "a leaderboard service",
+        "anyOf": ["service", "monolith", "serverless_fn", "leaderboard service"],
+        "required": true,
+        "hint": "Something accepts scores and answers questions."
+      },
+      {
+        "id": "sorted",
+        "label": "sorted sets in memory",
+        "anyOf": ["cache", "redis", "sorted set", "skip list"],
+        "required": true,
+        "hint": "A structure that stays sorted answers rank at once."
+      },
+      {
+        "id": "database",
+        "label": "a durable store of scores",
+        "anyOf": ["db_sql", "db_key_value", "db_document", "db_wide_column"],
+        "required": true,
+        "hint": "Memory can be lost, so keep the results."
+      },
+      {
+        "id": "game",
+        "label": "the game server that reports results",
+        "anyOf": ["game server", "game service", "client_third_party", "match service"],
+        "required": true,
+        "hint": "Take scores from a server, not from the player."
+      },
+      {
+        "id": "queue",
+        "label": "a queue of score events",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka"],
+        "required": false,
+        "hint": "A queue can absorb a burst of results."
+      }
+    ],
+    "flows": [
+      {
+        "id": "update",
+        "label": "recording a score",
+        "path": [
+          "service|client_third_party|client_mobile|client_web",
+          "api_gateway|service|load_balancer|queue",
+          "cache|db_key_value"
+        ],
+        "hint": "Trace a result into the ranked set."
+      },
+      {
+        "id": "read",
+        "label": "reading a rank",
+        "path": ["client_web|client_mobile", "service|monolith|api_gateway|load_balancer", "cache"],
+        "hint": "Trace a rank request."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "structure",
+        "label": "why a sorted structure is needed",
+        "aliases": ["sorted set", "zset", "skip list", "zrank", "zrevrange", "logarithmic"],
+        "weight": 2,
+        "hint": "Counting everyone above a player does not scale."
+      },
+      {
+        "id": "sharding",
+        "label": "splitting the table",
+        "aliases": [
+          "shard by score range",
+          "shard by player",
+          "partition by range",
+          "scatter gather",
+          "approximate rank"
+        ],
+        "weight": 2,
+        "hint": "Compare the two ways of splitting."
+      },
+      {
+        "id": "durability",
+        "label": "rebuilding after a failure",
+        "aliases": ["persistence", "replica", "rebuild from database", "snapshot", "append only file"],
+        "hint": "Say how the set comes back."
+      },
+      {
+        "id": "windows",
+        "label": "periods that reset",
+        "aliases": ["new set per period", "key per day", "expire old", "rollover", "rotate"],
+        "hint": "A weekly table starts again each week."
+      },
+      {
+        "id": "ties",
+        "label": "ties and cheating",
+        "aliases": ["tie break", "earliest first", "composite score", "anti cheat", "server authoritative"],
+        "hint": "Decide who is higher when scores are equal."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "score updates each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "users",
+        "label": "monthly players",
+        "quantity": "users"
+      },
+      {
+        "id": "storage",
+        "label": "memory for the table",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

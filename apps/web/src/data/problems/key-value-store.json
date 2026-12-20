@@ -47,6 +47,249 @@
       "A log-structured storage engine, gossip and repair."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "basic",
+        "label": "writing, reading and deleting by key",
+        "aliases": ["put and get", "get and put", "write value", "read value", "delete key"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what a caller can do with a key."
+      },
+      {
+        "id": "tunable",
+        "label": "choosing how strict reads and writes are",
+        "aliases": ["tunable consistency", "consistency level", "strong or eventual", "strict read"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that the caller can trade speed for certainty."
+      },
+      {
+        "id": "grow",
+        "label": "adding machines while running",
+        "aliases": ["add node", "add machine", "scale out", "rebalance", "horizontal scaling"],
+        "criterion": "functional_scope",
+        "hint": "Say that the store can grow without stopping."
+      },
+      {
+        "id": "availability",
+        "label": "surviving failed machines and splits",
+        "aliases": [
+          "availability",
+          "highly available",
+          "partition tolerance",
+          "fault tolerant",
+          "network split"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what you keep when the network breaks."
+      },
+      {
+        "id": "durability",
+        "label": "never losing an accepted write",
+        "aliases": ["durability", "durable", "never lose", "replicate three"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say when a write counts as safe."
+      },
+      {
+        "id": "latency",
+        "label": "quick reads and writes",
+        "aliases": ["latency", "10ms", "millisecond", "p99", "throughput"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give an operation a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as range queries or transactions",
+        "aliases": ["out of scope", "not in scope", "range query", "transaction", "join", "secondary index"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "pair",
+        "label": "the key and value",
+        "aliases": ["key value", "key", "value", "record"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is stored."
+      },
+      {
+        "id": "node",
+        "label": "the storage node",
+        "aliases": ["node", "server", "machine", "instance"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each machine holds part of the keys."
+      },
+      {
+        "id": "partition",
+        "label": "partitions and their owners",
+        "aliases": ["partition", "hash ring", "token range", "virtual node", "slot"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Someone must know which nodes hold a key."
+      },
+      {
+        "id": "version",
+        "label": "versions of a value",
+        "aliases": ["version", "vector clock", "timestamp", "sibling"],
+        "criterion": "coverage",
+        "hint": "Two copies can disagree, so mark their age."
+      }
+    ],
+    "api": [
+      {
+        "id": "put",
+        "label": "writing",
+        "aliases": ["put", "put /keys", "post /keys", "write key", "set"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the write, with a consistency level.",
+        "method": "PUT"
+      },
+      {
+        "id": "get",
+        "label": "reading",
+        "aliases": ["get", "get /keys", "get /keys/{key}", "read key", "lookup"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the read, with a consistency level.",
+        "method": "GET"
+      },
+      {
+        "id": "delete",
+        "label": "deleting",
+        "aliases": ["delete", "delete /keys", "remove", "tombstone"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a delete reaches every copy.",
+        "method": "DELETE"
+      },
+      {
+        "id": "cluster",
+        "label": "joining and leaving the cluster",
+        "aliases": ["join cluster", "add node", "remove node", "decommission", "gossip"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how membership changes."
+      }
+    ],
+    "components": [
+      {
+        "id": "coordinator",
+        "label": "a node or router that coordinates requests",
+        "anyOf": ["coordinator", "router", "proxy", "load_balancer", "client library", "api_gateway"],
+        "required": true,
+        "hint": "Something sends each request to the right copies."
+      },
+      {
+        "id": "storage",
+        "label": "several storage nodes",
+        "anyOf": ["db_key_value", "storage node", "data node", "kv node"],
+        "required": true,
+        "hint": "Draw the machines that hold the data."
+      },
+      {
+        "id": "replicas",
+        "label": "replicas of each partition",
+        "anyOf": ["replica", "follower", "replication"],
+        "required": true,
+        "hint": "Keep more than one copy, apart from one another."
+      },
+      {
+        "id": "membership",
+        "label": "membership and failure detection",
+        "anyOf": ["coordination", "service_discovery", "gossip", "zookeeper", "etcd", "failure detector"],
+        "required": true,
+        "hint": "The others must learn that a node is gone."
+      },
+      {
+        "id": "log",
+        "label": "a write-ahead log and storage engine",
+        "anyOf": ["commit log", "write ahead log", "wal", "sstable", "memtable", "lsm"],
+        "required": true,
+        "hint": "A write should survive a restart."
+      },
+      {
+        "id": "monitoring",
+        "label": "monitoring",
+        "anyOf": ["monitoring", "metrics", "prometheus"],
+        "required": false,
+        "hint": "Watch for lagging and overloaded nodes."
+      }
+    ],
+    "flows": [
+      {
+        "id": "write",
+        "label": "writing a key",
+        "path": [
+          "client_third_party|client_web|client_mobile|service",
+          "load_balancer|api_gateway|reverse_proxy|service",
+          "db_key_value"
+        ],
+        "hint": "Trace a write to the node that stores it."
+      },
+      {
+        "id": "replicate",
+        "label": "copying to a replica",
+        "path": [
+          "service|load_balancer|reverse_proxy|client_third_party|api_gateway",
+          "db_key_value",
+          "db_key_value"
+        ],
+        "hint": "Trace a write on to a second copy."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "hashing",
+        "label": "placing keys with consistent hashing",
+        "aliases": ["consistent hashing", "hash ring", "virtual node", "rendezvous hashing", "rebalance"],
+        "weight": 2,
+        "hint": "Few keys should move when a node joins."
+      },
+      {
+        "id": "quorum",
+        "label": "quorum reads and writes",
+        "aliases": ["quorum", "w plus r", "read repair", "sloppy quorum", "consistency level"],
+        "weight": 2,
+        "hint": "Say how many copies must answer."
+      },
+      {
+        "id": "conflicts",
+        "label": "resolving conflicting writes",
+        "aliases": ["vector clock", "last write wins", "conflict resolution", "sibling", "crdt"],
+        "weight": 2,
+        "hint": "Two sides of a split may both accept a write."
+      },
+      {
+        "id": "repair",
+        "label": "detecting failure and repairing",
+        "aliases": ["gossip", "heartbeat", "hinted handoff", "merkle tree", "anti entropy"],
+        "hint": "A node that returns has missed things."
+      },
+      {
+        "id": "engine",
+        "label": "the storage engine",
+        "aliases": ["lsm tree", "sstable", "memtable", "compaction", "bloom filter", "write ahead log"],
+        "hint": "Say how writes stay fast and reads still find things."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "operations each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "data with its copies",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

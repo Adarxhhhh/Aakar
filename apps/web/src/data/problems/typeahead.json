@@ -47,6 +47,261 @@
       "Caching at the edge and in the browser, and splitting by prefix."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "suggest",
+        "label": "suggestions after each letter",
+        "aliases": ["suggestion", "autocomplete", "as they type", "each letter", "prefix"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that endings appear as someone types."
+      },
+      {
+        "id": "popular",
+        "label": "most popular first",
+        "aliases": ["most popular", "by frequency", "top suggestion", "ranked by popularity"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how suggestions are ordered."
+      },
+      {
+        "id": "trends",
+        "label": "picking up new searches",
+        "aliases": ["trending", "new popular search", "newly popular", "recent search"],
+        "criterion": "functional_scope",
+        "hint": "Say that new trends come through."
+      },
+      {
+        "id": "filter",
+        "label": "hiding offensive suggestions",
+        "aliases": ["offensive", "filter", "block list", "inappropriate"],
+        "criterion": "functional_scope",
+        "hint": "Say what must never be shown."
+      },
+      {
+        "id": "latency",
+        "label": "answering in under 100 ms",
+        "aliases": ["latency", "100ms", "under 100 millisecond", "fast", "p99"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give each letter a time budget."
+      },
+      {
+        "id": "availability",
+        "label": "availability over exactness",
+        "aliases": ["availability", "highly available", "eventual consistency", "stale"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say whether slightly old suggestions are fine."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as spelling correction",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "spelling correction",
+          "fuzzy",
+          "personalisation",
+          "personalization",
+          "multi language"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "query",
+        "label": "the query and its count",
+        "aliases": ["query", "search term", "phrase", "frequency", "count"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Count how often each search is made."
+      },
+      {
+        "id": "prefix",
+        "label": "the prefix and its best endings",
+        "aliases": ["prefix", "trie node", "top suggestion"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "The answer for a beginning can be kept ready."
+      },
+      {
+        "id": "log",
+        "label": "the search log",
+        "aliases": ["search log", "query log", "search event"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "New counts come from what people search."
+      },
+      {
+        "id": "blocked",
+        "label": "blocked terms",
+        "aliases": ["block list", "blocked term", "offensive term", "filter list"],
+        "criterion": "coverage",
+        "hint": "Keep what must not be suggested."
+      }
+    ],
+    "api": [
+      {
+        "id": "suggest",
+        "label": "fetching suggestions",
+        "aliases": ["get /suggestions", "get /autocomplete", "get /suggest", "q=", "prefix="],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call taking what has been typed.",
+        "method": "GET"
+      },
+      {
+        "id": "log",
+        "label": "recording a search",
+        "aliases": ["post /search", "post /queries", "record search", "log query"],
+        "criterion": "requirement_coverage",
+        "hint": "A chosen search should be counted.",
+        "method": "POST"
+      },
+      {
+        "id": "block",
+        "label": "blocking a suggestion",
+        "aliases": ["post /blocklist", "delete /suggestions", "add blocked term", "remove suggestion"],
+        "criterion": "requirement_coverage",
+        "hint": "Operators need to remove things quickly.",
+        "method": "POST"
+      },
+      {
+        "id": "limit",
+        "label": "how many to return and how to cache",
+        "aliases": ["limit", "top 5", "top 10", "cache control", "debounce"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how many come back and how long they may be kept."
+      }
+    ],
+    "components": [
+      {
+        "id": "cdn",
+        "label": "caching close to the person",
+        "anyOf": ["cdn", "browser cache", "edge cache", "client cache"],
+        "required": true,
+        "hint": "Common beginnings need not reach your servers."
+      },
+      {
+        "id": "service",
+        "label": "a suggestion service",
+        "anyOf": ["service", "suggestion service", "query service", "api_gateway"],
+        "required": true,
+        "hint": "Something answers each prefix."
+      },
+      {
+        "id": "trie",
+        "label": "a prefix structure held in memory",
+        "anyOf": ["trie", "cache", "redis", "prefix tree"],
+        "required": true,
+        "hint": "Each lookup must avoid scanning."
+      },
+      {
+        "id": "logs",
+        "label": "a stream of search logs",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Searches are counted away from the fast path."
+      },
+      {
+        "id": "builder",
+        "label": "jobs that count and rebuild",
+        "anyOf": ["worker", "aggregator", "batch job", "spark", "stream processor", "mapreduce"],
+        "required": true,
+        "hint": "Counts become ranked lists in the background."
+      },
+      {
+        "id": "store",
+        "label": "storage for built data",
+        "anyOf": ["db_key_value", "object_store", "db_wide_column", "data_warehouse"],
+        "required": true,
+        "hint": "New servers load the built structure from somewhere."
+      }
+    ],
+    "flows": [
+      {
+        "id": "suggest",
+        "label": "answering a prefix",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer|cdn",
+          "cache|db_key_value|service"
+        ],
+        "hint": "Trace one keystroke to its answer."
+      },
+      {
+        "id": "build",
+        "label": "turning searches into suggestions",
+        "path": [
+          "service",
+          "stream_log|queue|pubsub_topic|object_store",
+          "worker",
+          "db_key_value|object_store|cache"
+        ],
+        "hint": "Trace a search into the next build."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "trie_design",
+        "label": "a tree with the best at each node",
+        "aliases": ["trie", "prefix tree", "top k per node", "precomputed suggestion", "compressed trie"],
+        "weight": 2,
+        "hint": "Do the sorting before anyone types."
+      },
+      {
+        "id": "updates",
+        "label": "rebuilding without a pause",
+        "aliases": ["offline build", "swap", "blue green", "weekly rebuild", "decay old count"],
+        "weight": 2,
+        "hint": "Say how the served data is replaced."
+      },
+      {
+        "id": "sharding",
+        "label": "splitting by prefix",
+        "aliases": [
+          "shard by prefix",
+          "partition by first letter",
+          "hot prefix",
+          "shard map",
+          "range partition"
+        ],
+        "hint": "Some letters are far busier than others."
+      },
+      {
+        "id": "freshness",
+        "label": "catching new trends",
+        "aliases": ["streaming update", "sliding window", "recency weight", "time decay", "heavy hitter"],
+        "hint": "Weigh recent searches more."
+      },
+      {
+        "id": "client",
+        "label": "saving requests on the device",
+        "aliases": ["debounce", "throttle request", "browser cache", "prefetch"],
+        "hint": "Not every keystroke needs a request."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "suggestion requests each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for queries",
+        "quantity": "storage"
+      },
+      {
+        "id": "users",
+        "label": "daily searches",
+        "quantity": "users"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

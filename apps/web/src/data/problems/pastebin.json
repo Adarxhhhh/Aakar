@@ -47,6 +47,254 @@
       "Cleaning up expired pastes, and rate limits."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "create",
+        "label": "creating a paste with a link",
+        "aliases": ["create paste", "new paste", "paste text", "share text", "get a link"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that text goes in and a link comes out."
+      },
+      {
+        "id": "read",
+        "label": "reading it from the link",
+        "aliases": ["read paste", "view paste", "open link", "get the text"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that the link shows the text."
+      },
+      {
+        "id": "expire",
+        "label": "choosing when it expires",
+        "aliases": ["expiry", "expire", "expiration", "time to live", "ttl"],
+        "criterion": "functional_scope",
+        "hint": "Say that pastes can lapse."
+      },
+      {
+        "id": "control",
+        "label": "privacy and deletion",
+        "aliases": ["unlisted", "private", "delete paste", "visibility"],
+        "criterion": "functional_scope",
+        "hint": "Say who may see a paste and who may remove it."
+      },
+      {
+        "id": "scale",
+        "label": "far more reading than writing",
+        "aliases": ["read heavy", "latency", "fast read", "10 to 1", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give reading a time budget."
+      },
+      {
+        "id": "limits",
+        "label": "size limits and durability",
+        "aliases": ["size limit", "10 mb", "max size", "durability", "never lose"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the largest paste and how safe it is."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as editing or accounts",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "edit paste",
+          "syntax highlighting",
+          "user account",
+          "searching paste"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "paste",
+        "label": "the paste and its details",
+        "aliases": ["paste", "metadata", "snippet"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Keep the details apart from the text."
+      },
+      {
+        "id": "content",
+        "label": "the text itself",
+        "aliases": ["content", "body", "blob", "text file"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Large text has a different home from small facts."
+      },
+      {
+        "id": "key",
+        "label": "the short key",
+        "aliases": ["key", "short id", "slug", "url", "link"],
+        "criterion": "coverage",
+        "hint": "Name what goes in the link."
+      },
+      {
+        "id": "author",
+        "label": "the person",
+        "aliases": ["user", "author", "owner"],
+        "criterion": "coverage",
+        "hint": "Say who may delete a paste."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating",
+        "aliases": ["post /pastes", "post /paste", "create paste", "post /documents"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that stores text and returns a link.",
+        "method": "POST"
+      },
+      {
+        "id": "read",
+        "label": "reading",
+        "aliases": ["get /{key}", "get /{id}", "get /pastes", "get /pastes/{id}", "get /raw"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for the text behind a key.",
+        "method": "GET"
+      },
+      {
+        "id": "delete",
+        "label": "deleting",
+        "aliases": ["delete /pastes", "delete /{key}", "delete paste", "delete token"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to remove one’s own.",
+        "method": "DELETE"
+      },
+      {
+        "id": "options",
+        "label": "expiry and visibility options",
+        "aliases": ["expires_at", "expiry", "ttl", "visibility", "unlisted"],
+        "criterion": "requirement_coverage",
+        "hint": "Take these when the paste is made."
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a load balancer or gateway",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy", "rate_limiter"],
+        "required": true,
+        "hint": "Put an entry point in front, and limit abuse there."
+      },
+      {
+        "id": "service",
+        "label": "a service for creating and reading",
+        "anyOf": ["service", "monolith", "serverless_fn"],
+        "required": true,
+        "hint": "Something makes keys and serves text."
+      },
+      {
+        "id": "blobs",
+        "label": "object storage for the text",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Text of any size sits well in object storage."
+      },
+      {
+        "id": "metadata",
+        "label": "a database for details",
+        "anyOf": ["db_sql", "db_key_value", "db_document", "db_wide_column"],
+        "required": true,
+        "hint": "Keys, expiry and owners need a database."
+      },
+      {
+        "id": "cache",
+        "label": "caching for popular pastes",
+        "anyOf": ["cache", "cdn", "redis"],
+        "required": true,
+        "hint": "A shared paste is read again and again."
+      },
+      {
+        "id": "cleanup",
+        "label": "a job that removes expired pastes",
+        "anyOf": ["scheduler", "worker", "cleanup job", "cron", "lifecycle rule"],
+        "required": true,
+        "hint": "Expired text should stop taking space."
+      },
+      {
+        "id": "keys",
+        "label": "a source of unique keys",
+        "anyOf": ["key generator", "key generation service", "coordination", "counter"],
+        "required": false,
+        "hint": "Say where keys come from."
+      }
+    ],
+    "flows": [
+      {
+        "id": "create",
+        "label": "making a paste",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "object_store|db_sql|db_key_value|db_document"
+        ],
+        "hint": "Trace new text into storage."
+      },
+      {
+        "id": "read",
+        "label": "reading a paste",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer|cdn",
+          "cache|db_sql|db_key_value|db_document|object_store"
+        ],
+        "hint": "Trace a link to its text."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "split",
+        "label": "details and contents apart",
+        "aliases": ["metadata and content", "store content separately", "inline small paste", "two stores"],
+        "weight": 2,
+        "hint": "Say which sizes go where."
+      },
+      {
+        "id": "keys",
+        "label": "making unique, unguessable keys",
+        "aliases": ["base62", "random key", "hash collision", "pre generated key", "key generation"],
+        "weight": 2,
+        "hint": "Unlisted links must be hard to guess."
+      },
+      {
+        "id": "expiry",
+        "label": "cleaning up expired pastes",
+        "aliases": ["lazy delete", "sweep", "ttl index", "lifecycle policy", "check on read"],
+        "hint": "Compare deleting on a timer with deleting when read."
+      },
+      {
+        "id": "caching",
+        "label": "caching reads",
+        "aliases": ["cache popular", "eviction", "lru", "cache header", "immutable content"],
+        "hint": "Pastes rarely change, which helps."
+      },
+      {
+        "id": "abuse",
+        "label": "abuse and limits",
+        "aliases": ["rate limit per user", "spam", "malware scan", "report abuse", "size check"],
+        "hint": "Free text storage attracts misuse."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "pastes written and read each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "new text each day",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -18,7 +18,7 @@ import {
   readProblems,
 } from './problems.ts';
 
-/** In the order of section 6.2: the check data is written for them in this order. */
+/** In the order of section 6.2. */
 const TITLES =
   `Bitly, Dropbox, Local Delivery Service, Ticketmaster, FB News Feed, Tinder, LeetCode, WhatsApp,
   Rate Limiter, YouTube, FB Live Comments, YouTube Top K, Uber, Web Crawler, Ad Click Aggregator,
@@ -39,7 +39,7 @@ const whole = files.map(([, data]) => problemFileSchema.parse(data));
 /** As the app holds them: without the expected parts, which it loads apart. */
 const briefs = Object.fromEntries(
   whole.map((problem) => {
-    const brief = { ...problem };
+    const brief: Partial<typeof problem> = { ...problem };
     delete brief.checks;
     return [`${problem.id}.json`, brief];
   }),
@@ -47,8 +47,6 @@ const briefs = Object.fromEntries(
 const problems = readProblems(briefs);
 const words = (text: string) => text.split(/\s+/).length;
 
-/** Phase 14 writes the lists of the rest, and then `checks` becomes required. */
-const LISTED = 44;
 /** Section 6.2: the fewest of each, and the fewest names for each. */
 const LEAST = { requirements: 4, entities: 4, api: 4, components: 5, flows: 2, deepDives: 4 } as const;
 const NAMES = 3;
@@ -59,7 +57,6 @@ const partNames = components.groups
   .filter(({ id }) => id !== 'zones' && id !== 'annotations')
   .flatMap((group): { name: string }[] => group.components);
 const kinds = new Set(library.map(({ kind }) => kind));
-const listed = whole.flatMap(({ id, checks }) => (checks ? [{ id, checks }] : []));
 
 describe('problem files', () => {
   it('are the 52 of the specification, under its titles', () => {
@@ -124,12 +121,7 @@ describe('problem files', () => {
     for (const { brief } of problems) expect(firstSentence(brief.whatItIs).length).toBeGreaterThan(20);
   });
 
-  it('have their expected parts, in the order of the specification', () => {
-    const have = new Set(whole.flatMap(({ title, checks }) => (checks ? [title] : [])));
-    expect(TITLES.slice(0, LISTED).filter((title) => !have.has(title))).toEqual([]);
-  });
-
-  it.each(listed)('$id expects enough of each part, under enough names', ({ checks }) => {
+  it.each(whole)('$id expects enough of each part, under enough names', ({ checks }) => {
     for (const [group, least] of Object.entries(LEAST)) {
       expect(checks[group as keyof typeof LEAST].length, group).toBeGreaterThanOrEqual(least);
     }
@@ -153,7 +145,7 @@ describe('problem files', () => {
     }
   });
 
-  it.each(listed)('$id names only kinds and criteria that exist', ({ checks }) => {
+  it.each(whole)('$id names only kinds and criteria that exist', ({ checks }) => {
     const { steps } = frameworkOf('standard-v1');
     for (const group of ['requirements', 'entities', 'api', 'deepDives'] satisfies CheckGroup[]) {
       const known = steps
@@ -170,7 +162,7 @@ describe('problem files', () => {
     }
   });
 
-  it.each(listed)('$id sees nothing written or dived into in library parts alone', ({ checks }) => {
+  it.each(whole)('$id sees nothing written or dived into in library parts alone', ({ checks }) => {
     const units = partNames.map(({ name }) => ({ words: searchable(name), text: name, diagram: true }));
     const seen = [...checks.requirements, ...checks.deepDives].filter(
       (item) => matchWords(item.aliases, units).value > 0,

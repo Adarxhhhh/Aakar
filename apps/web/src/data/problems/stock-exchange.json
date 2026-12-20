@@ -47,6 +47,243 @@
       "Fanning out market data separately from matching."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "orders",
+        "label": "placing and cancelling orders",
+        "aliases": ["place order", "cancel order", "buy", "sell", "limit order"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that orders come in and can be withdrawn."
+      },
+      {
+        "id": "match",
+        "label": "matching by price and time",
+        "aliases": ["match", "matching", "price time priority", "fill", "execute trade"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how a buyer and seller are paired."
+      },
+      {
+        "id": "publish",
+        "label": "publishing fills, prices and trades",
+        "aliases": ["market data", "order book", "live price", "trade report", "notify fill"],
+        "criterion": "functional_scope",
+        "hint": "Say what brokers and watchers are told."
+      },
+      {
+        "id": "latency",
+        "label": "matching in under a millisecond",
+        "aliases": ["latency", "microsecond", "under 1ms", "sub millisecond", "low latency"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a number on matching time."
+      },
+      {
+        "id": "fair",
+        "label": "fair, ordered and recoverable",
+        "aliases": ["fairness", "deterministic", "sequence", "no lost trade", "recovery", "durability"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that order of arrival is kept, even after a crash."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as settlement or accounts",
+        "aliases": ["out of scope", "not in scope", "settlement", "clearing", "market order", "user account"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "order",
+        "label": "the order",
+        "aliases": ["order", "limit order", "buy and sell order"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "An order has a side, a price, a size and a time."
+      },
+      {
+        "id": "book",
+        "label": "the order book",
+        "aliases": ["order book", "book", "price level", "bid and ask"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Waiting orders are kept by price and arrival."
+      },
+      {
+        "id": "trade",
+        "label": "the trade",
+        "aliases": ["trade", "fill", "execution"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A match produces a record for both sides."
+      },
+      {
+        "id": "symbol",
+        "label": "the share and the broker",
+        "aliases": ["symbol", "stock", "instrument", "broker", "ticker"],
+        "criterion": "coverage",
+        "hint": "Say what is traded and who sends orders."
+      }
+    ],
+    "api": [
+      {
+        "id": "place",
+        "label": "entering an order",
+        "aliases": ["post /orders", "place order", "new order", "fix", "submit order"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the message that enters an order.",
+        "method": "POST"
+      },
+      {
+        "id": "cancel",
+        "label": "cancelling",
+        "aliases": ["delete /orders", "cancel order", "cancel request"],
+        "criterion": "requirement_coverage",
+        "hint": "Add the message that withdraws it.",
+        "method": "DELETE"
+      },
+      {
+        "id": "executions",
+        "label": "reporting fills",
+        "aliases": ["execution report", "fill notification", "order status", "on fill", "websocket"],
+        "criterion": "requirement_coverage",
+        "hint": "Brokers must hear what happened."
+      },
+      {
+        "id": "market",
+        "label": "publishing market data",
+        "aliases": ["subscribe", "market data feed", "multicast", "get /orderbook", "depth"],
+        "criterion": "requirement_coverage",
+        "hint": "Watchers receive prices without asking each time."
+      }
+    ],
+    "components": [
+      {
+        "id": "gateway",
+        "label": "an order gateway",
+        "anyOf": ["api_gateway", "order gateway", "gateway", "load_balancer"],
+        "required": true,
+        "hint": "Check and authenticate orders at the door."
+      },
+      {
+        "id": "risk",
+        "label": "risk checks",
+        "anyOf": ["risk check", "risk service", "risk manager", "validation service"],
+        "required": true,
+        "hint": "Refuse what must never reach the book."
+      },
+      {
+        "id": "sequencer",
+        "label": "a sequencer and durable log",
+        "anyOf": ["sequencer", "stream_log", "queue", "journal", "event log"],
+        "required": true,
+        "hint": "Give every order a place in one line."
+      },
+      {
+        "id": "engine",
+        "label": "a matching engine",
+        "anyOf": ["matching engine", "matching service", "order book", "matcher"],
+        "required": true,
+        "hint": "Something holds the book and matches."
+      },
+      {
+        "id": "market_data",
+        "label": "a market data publisher",
+        "anyOf": ["market data", "pubsub_topic", "multicast", "event_bus", "publisher"],
+        "required": true,
+        "hint": "Publishing must not slow matching."
+      },
+      {
+        "id": "standby",
+        "label": "a standby that can take over",
+        "anyOf": ["standby engine", "replica", "follower", "hot standby"],
+        "required": true,
+        "hint": "A second engine can replay the same log."
+      },
+      {
+        "id": "records",
+        "label": "a store of orders and trades",
+        "anyOf": ["db_sql", "db_wide_column", "db_timeseries", "object_store", "trade store"],
+        "required": false,
+        "hint": "History is kept away from the fast path."
+      }
+    ],
+    "flows": [
+      {
+        "id": "match",
+        "label": "matching an order",
+        "path": [
+          "client_third_party|client_web|client_mobile",
+          "api_gateway|load_balancer|service",
+          "service|queue|stream_log",
+          "service|worker"
+        ],
+        "hint": "Trace an order to the matching engine."
+      },
+      {
+        "id": "publish",
+        "label": "publishing a trade",
+        "path": [
+          "service|worker|stream_log",
+          "pubsub_topic|event_bus|stream_log|queue",
+          "client_third_party|client_web|client_mobile|service"
+        ],
+        "hint": "Trace a fill out to those watching."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "book_structure",
+        "label": "the order book in memory",
+        "aliases": ["price level", "linked list", "sorted map", "in memory book", "price time priority"],
+        "weight": 2,
+        "hint": "Say how add, cancel and match each stay quick."
+      },
+      {
+        "id": "single_thread",
+        "label": "one ordered line for each share",
+        "aliases": ["single threaded", "sequencer", "deterministic", "shard by symbol", "ring buffer"],
+        "weight": 2,
+        "hint": "Locks cost more than taking turns."
+      },
+      {
+        "id": "recovery",
+        "label": "recovering by replay",
+        "aliases": ["replay", "event sourcing", "hot standby", "snapshot", "failover"],
+        "weight": 2,
+        "hint": "A standby must reach exactly the same state."
+      },
+      {
+        "id": "low_latency",
+        "label": "cutting delay",
+        "aliases": ["kernel bypass", "shared memory", "avoid disk", "garbage collection", "colocate", "mmap"],
+        "hint": "Count every hop on the matching path."
+      },
+      {
+        "id": "fanout",
+        "label": "sharing market data fairly",
+        "aliases": ["multicast", "udp", "conflate", "incremental update", "snapshot and delta"],
+        "hint": "Everyone should hear at the same moment."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "orders each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "a day of orders and trades",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

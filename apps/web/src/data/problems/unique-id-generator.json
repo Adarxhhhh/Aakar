@@ -43,6 +43,239 @@
       "Assigning machine numbers safely."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "issue",
+        "label": "handing out ids, one or many at once",
+        "aliases": ["new id", "generate id", "next id", "batch of id", "issue id"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what a caller asks for."
+      },
+      {
+        "id": "order",
+        "label": "ids that sort roughly by time",
+        "aliases": ["sortable", "time ordered", "roughly ordered", "increasing", "k sorted"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how strictly ids must follow time."
+      },
+      {
+        "id": "unique",
+        "label": "never issuing the same id twice",
+        "aliases": ["unique", "no duplicate", "never twice", "collision"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the one promise that cannot break."
+      },
+      {
+        "id": "compact",
+        "label": "fitting in 64 bits",
+        "aliases": ["64 bit", "64bit", "fit in a long", "numeric id", "8 byte"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the size allowed."
+      },
+      {
+        "id": "speed",
+        "label": "fast and always available",
+        "aliases": [
+          "latency",
+          "under 1ms",
+          "1 millisecond",
+          "availability",
+          "no single point of failure",
+          "throughput"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give issuing a time and availability target."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as secrecy or no gaps",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "unguessable",
+          "gapless",
+          "strictly sequential",
+          "human readable"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not promise."
+      }
+    ],
+    "entities": [
+      {
+        "id": "identifier",
+        "label": "the id and its parts",
+        "aliases": ["id", "identifier", "bit layout"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Say what each group of bits means."
+      },
+      {
+        "id": "machine",
+        "label": "the machine number",
+        "aliases": ["machine id", "worker id", "node id", "datacenter id"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each generator needs a number of its own."
+      },
+      {
+        "id": "time",
+        "label": "the timestamp",
+        "aliases": ["timestamp", "epoch", "millisecond"],
+        "criterion": "coverage",
+        "hint": "Time gives rough order."
+      },
+      {
+        "id": "sequence",
+        "label": "the sequence or range",
+        "aliases": ["sequence", "counter", "range", "block of id"],
+        "criterion": "coverage",
+        "hint": "Several ids can be made in one moment."
+      }
+    ],
+    "api": [
+      {
+        "id": "one",
+        "label": "asking for an id",
+        "aliases": ["get /id", "get /ids", "post /ids", "next id", "nextid", "generate"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns one id.",
+        "method": "GET"
+      },
+      {
+        "id": "many",
+        "label": "asking for a batch",
+        "aliases": ["count=", "batch of id", "get /ids?count", "range of id"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to take many at once.",
+        "method": "GET"
+      },
+      {
+        "id": "register",
+        "label": "giving a generator its machine number",
+        "aliases": ["register", "lease machine id", "assign worker id", "acquire range"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a new machine gets a number."
+      },
+      {
+        "id": "errors",
+        "label": "saying when ids cannot be issued",
+        "aliases": ["503", "error", "wait", "refuse when clock", "unavailable"],
+        "criterion": "requirement_coverage",
+        "hint": "Say what a caller sees if the generator must stop."
+      }
+    ],
+    "components": [
+      {
+        "id": "callers",
+        "label": "the services that need ids",
+        "anyOf": ["client_third_party", "client_web", "client_mobile", "calling service", "application"],
+        "required": true,
+        "hint": "Show who asks for ids."
+      },
+      {
+        "id": "generators",
+        "label": "several independent generators",
+        "anyOf": ["service", "id generator", "serverless_fn", "id service"],
+        "required": true,
+        "hint": "No single machine should be needed."
+      },
+      {
+        "id": "balancer",
+        "label": "a way to reach any generator",
+        "anyOf": ["load_balancer", "service_discovery", "client library", "api_gateway"],
+        "required": true,
+        "hint": "A caller should not care which answers."
+      },
+      {
+        "id": "assigner",
+        "label": "a source of machine numbers or ranges",
+        "anyOf": ["coordination", "config_store", "zookeeper", "etcd", "db_sql"],
+        "required": true,
+        "hint": "Something must stop two machines sharing a number."
+      },
+      {
+        "id": "clock",
+        "label": "time synchronisation",
+        "anyOf": ["ntp", "time server", "clock sync"],
+        "required": true,
+        "hint": "Time-based ids lean on the clock."
+      },
+      {
+        "id": "monitoring",
+        "label": "monitoring of clock drift",
+        "anyOf": ["monitoring", "metrics", "alert"],
+        "required": false,
+        "hint": "A clock that jumps should be noticed."
+      }
+    ],
+    "flows": [
+      {
+        "id": "request",
+        "label": "getting an id",
+        "path": [
+          "client_third_party|client_web|client_mobile|service",
+          "load_balancer|service_discovery|api_gateway",
+          "service"
+        ],
+        "hint": "Trace a request to a generator."
+      },
+      {
+        "id": "register",
+        "label": "a generator starting up",
+        "path": ["service", "coordination|config_store|db_sql|db_key_value"],
+        "hint": "Trace how a generator gets its number."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "layout",
+        "label": "splitting the bits",
+        "aliases": ["41 bit", "sequence bit", "snowflake", "bit allocation", "custom epoch"],
+        "weight": 2,
+        "hint": "Work out how long the time bits last."
+      },
+      {
+        "id": "alternatives",
+        "label": "comparing other ways",
+        "aliases": ["uuid", "database auto increment", "ticket server", "range allocation", "segment"],
+        "weight": 2,
+        "hint": "Say why the others fall short here."
+      },
+      {
+        "id": "clock_skew",
+        "label": "clocks that go backwards",
+        "aliases": ["clock skew", "clock drift", "ntp", "wait until", "clock moves back"],
+        "weight": 2,
+        "hint": "A clock can jump, and ids must not repeat."
+      },
+      {
+        "id": "machine_ids",
+        "label": "assigning machine numbers safely",
+        "aliases": ["lease", "ephemeral node", "reuse machine id", "fencing", "restart"],
+        "hint": "A restarted machine must not take a number in use."
+      },
+      {
+        "id": "exhaustion",
+        "label": "running out within a millisecond",
+        "aliases": ["sequence overflow", "wait next millisecond", "throughput per node", "rollover"],
+        "hint": "Say what happens when the counter fills."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "ids each second",
+        "quantity": "qps"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -47,6 +47,275 @@
       "Idempotency keys and daily reconciliation."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "fund",
+        "label": "adding and withdrawing money",
+        "aliases": ["add money", "top up", "deposit", "withdraw", "from a bank"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how money enters and leaves."
+      },
+      {
+        "id": "transfer",
+        "label": "sending money to another user",
+        "aliases": ["send money", "transfer", "pay another", "p2p"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people pay one another."
+      },
+      {
+        "id": "view",
+        "label": "checking balance and history",
+        "aliases": ["balance", "transaction history", "past transaction", "statement"],
+        "criterion": "functional_scope",
+        "hint": "Say what people can see of their money."
+      },
+      {
+        "id": "correctness",
+        "label": "balances that are never wrong",
+        "aliases": [
+          "strong consistency",
+          "never negative",
+          "atomic",
+          "accurate balance",
+          "no lost money",
+          "double spend"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that money is never created or lost."
+      },
+      {
+        "id": "idempotent",
+        "label": "no transfer happening twice",
+        "aliases": ["exactly once", "idempotent", "no duplicate", "twice"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what a retry does."
+      },
+      {
+        "id": "audit",
+        "label": "records kept and checked",
+        "aliases": ["audit", "durability", "keep records", "compliance", "fraud"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how long records are kept and who can trace them."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as cards or currencies",
+        "aliases": ["out of scope", "not in scope", "multiple currency", "card payment", "loan", "interest"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "wallet",
+        "label": "the wallet and balance",
+        "aliases": ["wallet", "balance", "account"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each person holds a balance."
+      },
+      {
+        "id": "transfer",
+        "label": "the transfer",
+        "aliases": ["transfer", "transaction", "payment"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A transfer moves through states."
+      },
+      {
+        "id": "ledger",
+        "label": "ledger entries",
+        "aliases": ["ledger", "ledger entry", "journal", "debit", "credit"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Record both sides of every movement."
+      },
+      {
+        "id": "owner",
+        "label": "the person and their bank",
+        "aliases": ["user", "bank account", "customer"],
+        "criterion": "coverage",
+        "hint": "Say who owns a wallet and where money comes from."
+      }
+    ],
+    "api": [
+      {
+        "id": "transfer",
+        "label": "transferring",
+        "aliases": ["post /transfers", "post /payments", "send money", "idempotency key"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that is safe to repeat.",
+        "method": "POST"
+      },
+      {
+        "id": "fund",
+        "label": "adding and withdrawing",
+        "aliases": [
+          "post /deposits",
+          "post /withdrawals",
+          "post /topup",
+          "post /wallets/{id}/deposit",
+          "withdraw"
+        ],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls that move money to and from a bank.",
+        "method": "POST"
+      },
+      {
+        "id": "balance",
+        "label": "reading the balance",
+        "aliases": ["get /balance", "get /wallets", "get /wallets/{id}", "get /accounts"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for the balance.",
+        "method": "GET"
+      },
+      {
+        "id": "history",
+        "label": "reading past transactions",
+        "aliases": ["get /transactions", "get /transfers", "get /history", "get /wallets/{id}/transactions"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for history.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "wallet_service",
+        "label": "a wallet or transfer service",
+        "anyOf": ["wallet service", "transfer service", "payment service", "service"],
+        "required": true,
+        "hint": "Something applies the rules of moving money."
+      },
+      {
+        "id": "database",
+        "label": "a transactional database",
+        "anyOf": ["db_sql", "postgres", "mysql", "spanner"],
+        "required": true,
+        "hint": "Balances need transactions."
+      },
+      {
+        "id": "ledger_store",
+        "label": "an append-only ledger",
+        "anyOf": ["ledger", "ledger database", "stream_log", "event store"],
+        "required": true,
+        "hint": "A history that is only added to can explain every balance."
+      },
+      {
+        "id": "bank",
+        "label": "the outside bank",
+        "anyOf": ["client_third_party", "bank", "payment network", "payment provider"],
+        "required": true,
+        "hint": "Money enters and leaves through others."
+      },
+      {
+        "id": "fraud",
+        "label": "fraud checking",
+        "anyOf": ["fraud service", "fraud check", "ml_service", "risk service"],
+        "required": true,
+        "hint": "Say where a suspicious transfer is caught."
+      },
+      {
+        "id": "events",
+        "label": "a queue for follow-up work",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "event_bus", "outbox"],
+        "required": true,
+        "hint": "Notices and checks can follow a transfer."
+      },
+      {
+        "id": "reconcile",
+        "label": "a reconciliation job",
+        "anyOf": ["reconciliation", "scheduler", "batch job", "worker"],
+        "required": false,
+        "hint": "Compare your ledger with the bank’s."
+      }
+    ],
+    "flows": [
+      {
+        "id": "transfer",
+        "label": "sending money",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "service",
+          "db_sql|db_key_value|stream_log"
+        ],
+        "hint": "Trace a transfer to the transaction."
+      },
+      {
+        "id": "fund",
+        "label": "adding money",
+        "path": ["service|api_gateway", "service", "client_third_party"],
+        "hint": "Trace a top-up out to the bank."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "atomicity",
+        "label": "moving money atomically",
+        "aliases": ["database transaction", "row lock", "serializable", "atomic update", "lock order"],
+        "weight": 2,
+        "hint": "Say what stops two transfers spending the same money."
+      },
+      {
+        "id": "ledger",
+        "label": "a double-entry ledger",
+        "aliases": ["double entry", "append only", "immutable", "event sourcing", "balance from entries"],
+        "weight": 2,
+        "hint": "A balance should be provable from its entries."
+      },
+      {
+        "id": "across_partitions",
+        "label": "transfers across database partitions",
+        "aliases": [
+          "two phase commit",
+          "saga",
+          "try confirm cancel",
+          "compensate",
+          "distributed transaction",
+          "shard by user"
+        ],
+        "weight": 2,
+        "hint": "The two wallets may live in different places."
+      },
+      {
+        "id": "retries",
+        "label": "retrying safely",
+        "aliases": ["idempotency key", "deduplication", "request id", "unknown outcome"],
+        "hint": "A timeout does not say whether money moved."
+      },
+      {
+        "id": "reconcile",
+        "label": "reconciliation and fraud",
+        "aliases": ["reconciliation", "settlement", "mismatch", "velocity check", "daily cap"],
+        "hint": "Plan how a wrong figure would be found."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "transfers each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "years of ledger entries",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

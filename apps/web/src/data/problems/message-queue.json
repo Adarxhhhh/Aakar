@@ -44,6 +44,281 @@
       "Reader positions, group rebalancing and safe retries."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "publish",
+        "label": "publishing to a topic",
+        "aliases": ["publish", "produce", "producer", "send to topic"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that programs leave messages."
+      },
+      {
+        "id": "consume",
+        "label": "reading and sharing work in a group",
+        "aliases": ["consume", "subscribe", "consumer group", "share the work", "read from topic"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that readers take messages, together."
+      },
+      {
+        "id": "ack",
+        "label": "confirming messages are done",
+        "aliases": ["acknowledge", "ack", "commit offset", "mark done"],
+        "criterion": "functional_scope",
+        "hint": "Say how the queue learns a message was handled."
+      },
+      {
+        "id": "replay",
+        "label": "keeping and re-reading messages",
+        "aliases": ["replay", "retention", "read again", "keep for 7 day", "old message"],
+        "criterion": "functional_scope",
+        "hint": "Say how long messages stay."
+      },
+      {
+        "id": "durability",
+        "label": "not losing accepted messages",
+        "aliases": ["durability", "durable", "never lose", "no message loss", "availability"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State when a message counts as stored."
+      },
+      {
+        "id": "guarantee",
+        "label": "ordering and delivery guarantees",
+        "aliases": ["ordering", "at least once", "exactly once", "at most once", "order per"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what is promised about order and repeats."
+      },
+      {
+        "id": "throughput",
+        "label": "very high throughput",
+        "aliases": ["throughput", "million message", "1gb", "low latency", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a number on the flow."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as transforming messages",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "stream processing",
+          "message transformation",
+          "priority",
+          "schema registry"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "message",
+        "label": "the message",
+        "aliases": ["message", "record", "event"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what travels."
+      },
+      {
+        "id": "topic",
+        "label": "topics and partitions",
+        "aliases": ["topic", "partition", "queue"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A topic is split so work can be shared."
+      },
+      {
+        "id": "group",
+        "label": "consumers and their groups",
+        "aliases": ["consumer group", "consumer", "subscriber"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each group reads at its own pace."
+      },
+      {
+        "id": "offset",
+        "label": "reading positions",
+        "aliases": ["offset", "position", "cursor", "checkpoint"],
+        "criterion": "coverage",
+        "hint": "Remember how far each group has read."
+      },
+      {
+        "id": "broker",
+        "label": "brokers and producers",
+        "aliases": ["broker", "producer", "server"],
+        "criterion": "coverage",
+        "hint": "Say who stores and who sends."
+      }
+    ],
+    "api": [
+      {
+        "id": "publish",
+        "label": "publishing",
+        "aliases": ["publish", "produce", "send", "post /topics/{id}/messages", "post /messages"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that appends a message.",
+        "method": "POST"
+      },
+      {
+        "id": "consume",
+        "label": "consuming",
+        "aliases": ["consume", "poll", "fetch", "subscribe", "get /topics/{id}/messages"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that hands messages to a reader.",
+        "method": "GET"
+      },
+      {
+        "id": "commit",
+        "label": "acknowledging",
+        "aliases": ["ack", "acknowledge", "commit offset", "post /offsets", "delete message"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that records progress.",
+        "method": "POST"
+      },
+      {
+        "id": "admin",
+        "label": "creating topics and seeking",
+        "aliases": ["create topic", "post /topics", "seek", "reset offset", "set retention"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to manage topics and go back.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "producers",
+        "label": "producers and consumers",
+        "anyOf": ["service", "worker", "client_third_party", "producer", "consumer"],
+        "required": true,
+        "hint": "Show who writes and who reads."
+      },
+      {
+        "id": "brokers",
+        "label": "brokers holding partitions",
+        "anyOf": ["stream_log", "queue", "broker", "pubsub_topic"],
+        "required": true,
+        "hint": "Draw the machines that hold the log."
+      },
+      {
+        "id": "replicas",
+        "label": "replicated partitions",
+        "anyOf": ["replica", "follower", "replication", "leader and follower"],
+        "required": true,
+        "hint": "A broker can be lost."
+      },
+      {
+        "id": "controller",
+        "label": "a controller for metadata and leaders",
+        "anyOf": ["coordination", "config_store", "controller", "zookeeper", "etcd", "raft"],
+        "required": true,
+        "hint": "Someone decides who leads each partition."
+      },
+      {
+        "id": "disk",
+        "label": "durable log storage",
+        "anyOf": ["file_system", "object_store", "disk", "segment file", "commit log"],
+        "required": true,
+        "hint": "Messages are written to disk in order."
+      },
+      {
+        "id": "offsets",
+        "label": "a store of reading positions",
+        "anyOf": ["offset store", "db_key_value", "consumer coordinator", "group coordinator"],
+        "required": true,
+        "hint": "Positions must survive a restart."
+      },
+      {
+        "id": "dead",
+        "label": "a place for messages that keep failing",
+        "anyOf": ["dead_letter_queue", "dead letter", "failed queue", "poison queue"],
+        "required": false,
+        "hint": "One bad message should not block the rest."
+      }
+    ],
+    "flows": [
+      {
+        "id": "produce",
+        "label": "publishing a message",
+        "path": [
+          "service|worker|client_third_party|client_web",
+          "stream_log|queue|pubsub_topic",
+          "file_system|object_store|db_key_value|stream_log|queue"
+        ],
+        "hint": "Trace a message until it is safely stored."
+      },
+      {
+        "id": "deliver",
+        "label": "reading a message",
+        "path": ["service|client_third_party", "stream_log|queue|pubsub_topic", "service|worker"],
+        "hint": "Trace a message from producer to consumer."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "log",
+        "label": "an append-only partitioned log",
+        "aliases": ["append only log", "sequential write", "partition key", "segment file", "page cache"],
+        "weight": 2,
+        "hint": "Writing in order is what makes it fast."
+      },
+      {
+        "id": "replication",
+        "label": "replication and leader failover",
+        "aliases": ["leader and follower", "in sync replica", "isr", "quorum", "leader election"],
+        "weight": 2,
+        "hint": "Say when the producer is told it is safe."
+      },
+      {
+        "id": "rebalance",
+        "label": "sharing partitions within a group",
+        "aliases": ["rebalance", "partition assignment", "group coordinator", "one consumer per partition"],
+        "weight": 2,
+        "hint": "Readers join and leave while work goes on."
+      },
+      {
+        "id": "delivery",
+        "label": "delivery guarantees",
+        "aliases": [
+          "idempotent producer",
+          "commit after processing",
+          "deduplication",
+          "transaction",
+          "redelivery"
+        ],
+        "hint": "A crash between doing and confirming repeats work."
+      },
+      {
+        "id": "retention",
+        "label": "retention and slow readers",
+        "aliases": ["retention", "compaction", "delete old segment", "consumer lag", "backpressure"],
+        "hint": "A slow reader should not fill the disk for ever."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "messages each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "a week of messages",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "traffic in and out",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

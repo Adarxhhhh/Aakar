@@ -64,8 +64,7 @@ export type Problem = z.infer<typeof problemSchema>;
 
 /** A file as it is on disk. The app holds the expected parts apart, and loads them when it needs them. */
 export const problemFileSchema = problemSchema.extend({
-  /** Not every problem has its list yet; the built-in check then runs its general checks alone. */
-  checks: problemChecksSchema.optional(),
+  checks: problemChecksSchema,
 });
 
 export function readChecks(data: unknown): ProblemChecks | undefined {
