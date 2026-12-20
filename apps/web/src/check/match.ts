@@ -81,8 +81,10 @@ export function matchFlow(path: readonly string[], graph: SceneGraph): Seen {
     for (const [i, chain] of found) if (chain.length > best[i]!.length) best[i] = chain;
   }
   const chain = best.reduce((longest, one) => (one.length > longest.length ? one : longest), []);
-  if (chain.length === path.length) return { value: 1, targets: chain };
-  return chain.length >= 2 ? { value: 0.5, targets: chain } : MISSING;
+  // A request may come back through a part it has been to, which is still pointed at once.
+  const targets = [...new Set(chain)];
+  if (chain.length === path.length) return { value: 1, targets };
+  return chain.length >= 2 ? { value: 0.5, targets } : MISSING;
 }
 
 const QUANTITY_WORDS: Record<ProblemChecks['estimates'][number]['quantity'], readonly string[]> = {

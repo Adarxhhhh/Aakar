@@ -144,18 +144,16 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 - [x] Phase 13 (M7b): `checks` blocks for problems 1 to 26, from Bitly to Robinhood (D81). 611 unit and
       property tests and the browser tests in three engines pass. The lists have not been reviewed by a person.
       No section 15.4 item is due.
+- [x] Phase 14 (M7c): `checks` blocks for problems 27 to 52, now required in every problem file, and a good
+      and a thin board for each problem in `fixtures/problems/` (D84). Good boards
+      score 99 or 100 and thin ones 2 to 25. Section 15.4 item 15 is met, tested offline in Chromium. Still
+      to be done by a person: section 15.3 asks for at least ten of the boards to be looked over.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
-- Phase 14 notes: add a `checks` block to the other 26 files in `apps/web/src/data/problems/`, from Google
-  Docs on, then make it required in `problemSchema` and drop `LISTED` from
-  `apps/web/src/interview/problemFiles.test.ts`. Criterion ids are those of the six-step framework (D74).
-  The matcher's stemmer reads "rating" as "rate", so a rate limiter on the board meets it.
-- Phase 14 notes: the bundle will go over. JavaScript is 381.8 KB gzip of 400, and the first 26 lists added
-  about 36 KB. Section 14.2 budgets the initial JavaScript, while `scripts/check-bundle.mjs` counts every
-  script, so load the lists on demand and count only what the first page loads, or ask.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
   **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
   which drops what names nothing and adds up the scores. Add "meaning" to the banner and the assumption line.
+- Phase 15 notes: the matcher's stemmer reads "rating" as "rate", so a rate limiter on the board meets it.
 - Phase 15 notes: pictures come from `planImages` and `reviewImages`; pass `compactTo: COMPACT_TOKENS` for a
   pasted prompt. `previousReview` is typed and left empty until phase 16.
 - Phase 16 notes: `addressed` is already stored; add tone, depth and run mode to the record's schema when

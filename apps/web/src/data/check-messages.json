@@ -1,7 +1,7 @@
 {
   "assumptions": {
     "method": "This check matches words and shapes only.",
-    "noList": "This problem has no list of expected parts yet, so only general checks were run."
+    "noList": "This problem has no list of expected parts, so only general checks were run."
   },
   "summary": {
     "none": "Nothing is recorded for {{step}} yet.",
