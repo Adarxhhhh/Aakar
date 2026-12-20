@@ -47,6 +47,249 @@
       "Permanent against temporary redirects, and what each does to counting."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "shorten",
+        "label": "making a short link",
+        "aliases": ["shorten", "short link", "short url", "create link"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a long address can be turned into a short one."
+      },
+      {
+        "id": "redirect",
+        "label": "sending a short link on to its page",
+        "aliases": ["redirect", "redirection", "open link", "original page", "original url"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what happens when someone opens the short link."
+      },
+      {
+        "id": "custom_alias",
+        "label": "choosing your own ending",
+        "aliases": ["custom alias", "custom ending", "custom code", "vanity url", "custom short"],
+        "criterion": "functional_scope",
+        "hint": "Decide whether people may pick the ending of a link."
+      },
+      {
+        "id": "latency",
+        "label": "a target for how fast redirects are",
+        "aliases": ["latency", "fast redirect", "redirect time", "p99", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give the redirect a time budget in milliseconds."
+      },
+      {
+        "id": "uniqueness",
+        "label": "codes that never collide",
+        "aliases": ["unique", "uniqueness", "collision", "no duplicate"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that two long addresses must never share one short code."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as counts or accounts",
+        "aliases": ["out of scope", "not in scope", "analytics", "expiry", "user account"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "short_link",
+        "label": "the short link",
+        "aliases": ["short link", "short url", "short code", "link", "mapping"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name the record that joins a short code to a long address."
+      },
+      {
+        "id": "long_url",
+        "label": "the original address",
+        "aliases": ["long url", "original url", "destination", "target url"],
+        "criterion": "coverage",
+        "hint": "Keep the original address as something you can point to."
+      },
+      {
+        "id": "owner",
+        "label": "who made a link",
+        "aliases": ["user", "owner", "creator", "account"],
+        "criterion": "coverage",
+        "hint": "Consider who owns a link and may change it."
+      },
+      {
+        "id": "click",
+        "label": "a record of each opening",
+        "aliases": ["click", "visit", "click event", "analytics", "open count"],
+        "criterion": "coverage",
+        "hint": "If openings are counted, say what is stored for each one."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a short link",
+        "aliases": ["post /urls", "post /links", "post /shorten", "create short", "shorten url"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that takes a long address and returns a short one.",
+        "method": "POST"
+      },
+      {
+        "id": "follow",
+        "label": "following a short link",
+        "aliases": [
+          "get /{code}",
+          "get /{short}",
+          "get /{key}",
+          "get /{short_code}",
+          "get /{alias}",
+          "301",
+          "302",
+          "redirect"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call a browser makes when a short link is opened.",
+        "method": "GET"
+      },
+      {
+        "id": "stats",
+        "label": "reading how often a link was opened",
+        "aliases": ["stats", "statistics", "analytics", "click count", "get /urls"],
+        "criterion": "requirement_coverage",
+        "hint": "Consider a way for the owner to see open counts.",
+        "method": "GET"
+      },
+      {
+        "id": "remove",
+        "label": "deleting or changing a link",
+        "aliases": ["delete /urls", "delete /links", "delete link", "update link", "patch /"],
+        "criterion": "requirement_coverage",
+        "hint": "Decide whether a link can be removed or changed.",
+        "method": "DELETE"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a load balancer or gateway",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put something in front that spreads requests over several servers."
+      },
+      {
+        "id": "service",
+        "label": "a service that creates and resolves links",
+        "anyOf": ["service", "monolith", "serverless_fn"],
+        "required": true,
+        "hint": "Something has to accept requests and look codes up."
+      },
+      {
+        "id": "store",
+        "label": "a lasting store for the mappings",
+        "anyOf": ["db_key_value", "db_sql", "db_document", "db_wide_column"],
+        "required": true,
+        "hint": "The mappings must survive a restart."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for popular links",
+        "anyOf": ["cache", "redis", "memcached"],
+        "required": true,
+        "hint": "Opening links far outnumbers making them, so keep popular ones in memory."
+      },
+      {
+        "id": "codes",
+        "label": "a source of unique codes",
+        "anyOf": ["coordination", "key generator", "key generation service", "counter", "id generator"],
+        "required": true,
+        "hint": "Show where new codes come from when several servers make them."
+      },
+      {
+        "id": "events",
+        "label": "a stream for click counts",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "event_bus"],
+        "required": false,
+        "hint": "Counting can happen after the redirect has been sent."
+      }
+    ],
+    "flows": [
+      {
+        "id": "create",
+        "label": "making a link",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|serverless_fn",
+          "db_key_value|db_sql|db_document|db_wide_column"
+        ],
+        "hint": "Trace a new long address from the person to storage."
+      },
+      {
+        "id": "open",
+        "label": "opening a link",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|serverless_fn",
+          "cache",
+          "db_key_value|db_sql|db_document|db_wide_column"
+        ],
+        "hint": "Trace one redirect, checking the cache before the store."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "code_generation",
+        "label": "how short codes are generated",
+        "aliases": [
+          "base62",
+          "key generation",
+          "counter range",
+          "hashing",
+          "hash collision",
+          "id generation"
+        ],
+        "weight": 2,
+        "hint": "Compare at least two ways of making a code."
+      },
+      {
+        "id": "cache_strategy",
+        "label": "how the cache is filled and emptied",
+        "aliases": ["cache aside", "eviction", "lru", "cache invalidation", "cache hit", "ttl"],
+        "hint": "Say what goes into the cache and when it leaves."
+      },
+      {
+        "id": "hot_links",
+        "label": "very popular links",
+        "aliases": ["hot key", "hot link", "popular link", "thundering herd", "request coalescing"],
+        "hint": "Think about one link that everybody opens at once."
+      },
+      {
+        "id": "redirect_kind",
+        "label": "permanent against temporary redirects",
+        "aliases": ["301", "302", "permanent redirect", "temporary redirect", "browser caching"],
+        "hint": "The status code you choose changes what you can count."
+      },
+      {
+        "id": "async_counting",
+        "label": "counting without slowing redirects",
+        "aliases": ["async count", "asynchronous", "batch count", "aggregate clicks", "click pipeline"],
+        "hint": "Keep the counting off the path the reader waits on."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "redirects each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for the links",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

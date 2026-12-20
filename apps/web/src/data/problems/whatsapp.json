@@ -47,6 +47,281 @@
       "Publish and subscribe between chat servers."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "chat",
+        "label": "one-to-one and group chat",
+        "aliases": ["send message", "one to one", "group chat", "receive message"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people message one another and in groups."
+      },
+      {
+        "id": "offline",
+        "label": "delivery to people who were offline",
+        "aliases": ["offline", "undelivered", "deliver later", "store and forward"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what happens to a message when the reader is away."
+      },
+      {
+        "id": "receipts",
+        "label": "delivery and read receipts",
+        "aliases": ["receipt", "delivered", "read status", "seen", "tick"],
+        "criterion": "functional_scope",
+        "hint": "Decide whether senders learn that a message arrived."
+      },
+      {
+        "id": "latency",
+        "label": "near-instant delivery",
+        "aliases": ["latency", "real time", "under 500ms", "millisecond", "instant"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give online delivery a time budget."
+      },
+      {
+        "id": "reliability",
+        "label": "losing nothing and keeping order",
+        "aliases": [
+          "no message loss",
+          "guaranteed delivery",
+          "never lose",
+          "ordering",
+          "at least once",
+          "durability"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the delivery promise you are making."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as calls",
+        "aliases": ["out of scope", "not in scope", "voice call", "video call", "stories"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "user",
+        "label": "the person and their devices",
+        "aliases": ["user", "device", "client", "account"],
+        "criterion": "coverage",
+        "hint": "One person may have several devices."
+      },
+      {
+        "id": "chat",
+        "label": "the chat or group",
+        "aliases": ["chat", "conversation", "group", "channel"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Treat a pair and a group alike where you can."
+      },
+      {
+        "id": "message",
+        "label": "the message",
+        "aliases": ["message", "text message", "chat message"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what travels."
+      },
+      {
+        "id": "member",
+        "label": "who is in a chat",
+        "aliases": ["participant", "member", "membership"],
+        "criterion": "coverage",
+        "hint": "You need to find everyone in a chat quickly."
+      },
+      {
+        "id": "inbox",
+        "label": "messages waiting for a device",
+        "aliases": ["inbox", "pending message", "mailbox", "delivery status"],
+        "criterion": "coverage",
+        "hint": "Keep a list of what each device has not received."
+      }
+    ],
+    "api": [
+      {
+        "id": "send",
+        "label": "sending a message",
+        "aliases": ["send message", "sendmessage", "ws send", "post /messages"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the message a device sends over its connection."
+      },
+      {
+        "id": "receive",
+        "label": "pushing a message to a reader",
+        "aliases": ["new message", "newmessage", "receive message", "on message"],
+        "criterion": "requirement_coverage",
+        "hint": "Add the message the server pushes to a device."
+      },
+      {
+        "id": "ack",
+        "label": "acknowledging receipt",
+        "aliases": ["ack", "acknowledge", "delivered", "read receipt"],
+        "criterion": "requirement_coverage",
+        "hint": "A device should confirm what it has received."
+      },
+      {
+        "id": "group",
+        "label": "creating and changing groups",
+        "aliases": ["create chat", "create group", "post /chats", "post /groups", "add participant"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to make a chat and change who is in it.",
+        "method": "POST"
+      },
+      {
+        "id": "media",
+        "label": "sending media",
+        "aliases": ["media", "attachment", "upload url", "presigned url", "post /attachments"],
+        "criterion": "requirement_coverage",
+        "hint": "Photos and video need a different path from text.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a balancer for long-lived connections",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Connections stay open, so choose the entry point with that in mind."
+      },
+      {
+        "id": "chat_servers",
+        "label": "servers that hold connections",
+        "anyOf": [
+          "chat server",
+          "chat service",
+          "websocket server",
+          "connection server",
+          "websocket gateway",
+          "gateway server"
+        ],
+        "required": true,
+        "hint": "Something keeps a connection open to every online device."
+      },
+      {
+        "id": "routing",
+        "label": "a way to reach the right server",
+        "anyOf": [
+          "pubsub_topic",
+          "coordination",
+          "service_discovery",
+          "pub sub",
+          "session registry",
+          "redis"
+        ],
+        "required": true,
+        "hint": "Sender and reader are often on different servers."
+      },
+      {
+        "id": "messages",
+        "label": "a store for messages",
+        "anyOf": ["db_wide_column", "db_key_value", "cassandra", "dynamodb"],
+        "required": true,
+        "hint": "Writes are heavy and reads are by chat or inbox."
+      },
+      {
+        "id": "media",
+        "label": "object storage for media",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Large files should not travel through chat servers."
+      },
+      {
+        "id": "push",
+        "label": "push notifications",
+        "anyOf": ["notification_service", "apns", "fcm", "push notification"],
+        "required": true,
+        "hint": "A closed app still needs to learn of a message."
+      }
+    ],
+    "flows": [
+      {
+        "id": "send",
+        "label": "sending a message",
+        "path": [
+          "client_mobile|client_web",
+          "service|api_gateway|load_balancer",
+          "db_wide_column|db_key_value|queue|stream_log"
+        ],
+        "hint": "Trace a message from the sender to where it is kept."
+      },
+      {
+        "id": "deliver",
+        "label": "delivering to the reader",
+        "path": [
+          "client_mobile|client_web",
+          "service|api_gateway",
+          "pubsub_topic|cache|queue|stream_log",
+          "service|api_gateway",
+          "client_mobile|client_web"
+        ],
+        "hint": "Trace a message across two servers to the reader."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "connections",
+        "label": "managing millions of connections",
+        "aliases": ["websocket", "persistent connection", "heartbeat", "reconnect", "connections per server"],
+        "weight": 2,
+        "hint": "Say how many connections one server holds and how a lost one is noticed."
+      },
+      {
+        "id": "delivery",
+        "label": "delivery without loss or repeats",
+        "aliases": [
+          "acknowledgement",
+          "ack",
+          "sequence number",
+          "message id",
+          "deduplication",
+          "at least once"
+        ],
+        "weight": 2,
+        "hint": "Say what happens if an acknowledgement is lost."
+      },
+      {
+        "id": "group_fanout",
+        "label": "sending to a group",
+        "aliases": ["fan out", "fanout", "group size", "per device inbox", "group message"],
+        "hint": "One message becomes many deliveries."
+      },
+      {
+        "id": "ordering",
+        "label": "keeping messages in order",
+        "aliases": ["ordering", "sequence", "logical clock", "server timestamp", "per chat order"],
+        "hint": "Device clocks cannot be trusted to order a chat."
+      },
+      {
+        "id": "encryption",
+        "label": "encrypting from end to end",
+        "aliases": ["end to end encryption", "e2ee", "signal protocol", "key exchange", "public key"],
+        "hint": "Decide what the servers can read."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "messages each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for messages and media",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

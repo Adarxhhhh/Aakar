@@ -47,6 +47,241 @@
       "A sorted structure for the leaderboard."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "browse",
+        "label": "browsing problems",
+        "aliases": ["browse problem", "view problem", "problem list", "list of problem"],
+        "criterion": "functional_scope",
+        "hint": "Say that people can find and read problems."
+      },
+      {
+        "id": "submit",
+        "label": "running code against tests",
+        "aliases": ["submit", "submission", "run code", "execute code", "test case"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that code is run and the results come back."
+      },
+      {
+        "id": "contest",
+        "label": "contests with a live leaderboard",
+        "aliases": ["contest", "competition", "leaderboard", "ranking"],
+        "criterion": "functional_scope",
+        "hint": "Say whether timed contests are part of this."
+      },
+      {
+        "id": "isolation",
+        "label": "running untrusted code safely",
+        "aliases": ["sandbox", "isolation", "untrusted code", "security", "malicious"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that submitted code must not harm the system or others."
+      },
+      {
+        "id": "turnaround",
+        "label": "how soon results arrive",
+        "aliases": ["within 5 second", "5s", "5 second", "latency", "turnaround"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a time limit on getting a verdict."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as accounts or payments",
+        "aliases": ["out of scope", "not in scope", "user account", "payment", "discussion forum"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "problem",
+        "label": "the coding problem",
+        "aliases": ["problem", "question", "challenge"],
+        "criterion": "coverage",
+        "hint": "Name what people solve."
+      },
+      {
+        "id": "submission",
+        "label": "the submission",
+        "aliases": ["submission", "attempt", "solution"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each attempt has code, a language and a verdict."
+      },
+      {
+        "id": "tests",
+        "label": "the test cases",
+        "aliases": ["test case", "test data", "expected output"],
+        "criterion": "coverage",
+        "hint": "Tests are kept apart from what solvers can see."
+      },
+      {
+        "id": "contest",
+        "label": "the contest and its standings",
+        "aliases": ["contest", "competition", "leaderboard"],
+        "criterion": "coverage",
+        "hint": "A contest groups problems within a time window."
+      },
+      {
+        "id": "solver",
+        "label": "the solver",
+        "aliases": ["user", "participant", "competitor"],
+        "criterion": "coverage",
+        "hint": "Say who submits and is ranked."
+      }
+    ],
+    "api": [
+      {
+        "id": "problems",
+        "label": "listing and reading problems",
+        "aliases": ["get /problems", "get /problem", "get /problems/{id}"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to list problems and read one.",
+        "method": "GET"
+      },
+      {
+        "id": "submit",
+        "label": "submitting a solution",
+        "aliases": ["post /submissions", "submit", "post /problems/{id}/submit"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that takes code and a language.",
+        "method": "POST"
+      },
+      {
+        "id": "result",
+        "label": "checking on a submission",
+        "aliases": ["get /submissions", "get /submissions/{id}", "check status", "poll", "verdict"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Running takes time, so let the client ask for the verdict later.",
+        "method": "GET"
+      },
+      {
+        "id": "leaderboard",
+        "label": "reading the leaderboard",
+        "aliases": ["get /leaderboard", "leaderboard", "get /contests"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for standings.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "api_service",
+        "label": "a service for problems and submissions",
+        "anyOf": ["service", "monolith", "serverless_fn"],
+        "required": true,
+        "hint": "Something must serve problems and accept code."
+      },
+      {
+        "id": "database",
+        "label": "a database for problems and results",
+        "anyOf": ["db_sql", "db_document", "db_key_value"],
+        "required": true,
+        "hint": "Problems and verdicts need a lasting home."
+      },
+      {
+        "id": "queue",
+        "label": "a queue of submissions",
+        "anyOf": ["queue", "stream_log", "sqs", "kafka"],
+        "required": true,
+        "hint": "A queue soaks up a burst when a contest ends."
+      },
+      {
+        "id": "runners",
+        "label": "workers that run the code",
+        "anyOf": ["worker", "code runner", "judge", "execution service", "sandbox"],
+        "required": true,
+        "hint": "Run code on machines kept apart from everything else."
+      },
+      {
+        "id": "board",
+        "label": "a sorted store for standings",
+        "anyOf": ["cache", "redis", "sorted set", "leaderboard store"],
+        "required": true,
+        "hint": "Re-sorting a database on every view does not hold up."
+      }
+    ],
+    "flows": [
+      {
+        "id": "run",
+        "label": "judging a submission",
+        "path": ["client_web|client_mobile", "service|monolith", "queue|stream_log", "worker|service"],
+        "hint": "Trace a submission from the editor to the machine that runs it."
+      },
+      {
+        "id": "standings",
+        "label": "reading standings",
+        "path": ["client_web|client_mobile", "service|monolith", "cache"],
+        "hint": "Trace a leaderboard request."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "sandboxing",
+        "label": "sandboxing the runs",
+        "aliases": [
+          "container",
+          "seccomp",
+          "resource limit",
+          "cpu limit",
+          "memory limit",
+          "firecracker",
+          "micro vm",
+          "no network"
+        ],
+        "weight": 2,
+        "hint": "List what a run is not allowed to do."
+      },
+      {
+        "id": "bursts",
+        "label": "absorbing bursts",
+        "aliases": ["autoscaling", "auto scaling", "backpressure", "burst", "warm pool", "queue depth"],
+        "hint": "Contests make everyone submit at once."
+      },
+      {
+        "id": "leaderboard",
+        "label": "keeping standings live",
+        "aliases": ["sorted set", "zset", "skip list", "rank update", "leaderboard polling"],
+        "weight": 2,
+        "hint": "Say how a rank changes without recounting everyone."
+      },
+      {
+        "id": "retries",
+        "label": "not losing a submission",
+        "aliases": ["retry", "visibility timeout", "acknowledgement", "requeue", "at least once"],
+        "hint": "A runner can crash in the middle of a run."
+      },
+      {
+        "id": "languages",
+        "label": "supporting several languages",
+        "aliases": ["per language", "language runtime", "container image", "compile step", "test harness"],
+        "hint": "Say how one set of tests serves every language."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "submissions at the peak of a contest",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for submissions",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

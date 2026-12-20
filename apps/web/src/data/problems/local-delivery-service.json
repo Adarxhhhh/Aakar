@@ -47,6 +47,257 @@
       "Caching availability, and how stale it may be."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "availability_check",
+        "label": "showing what can be delivered to an address",
+        "aliases": [
+          "deliverable",
+          "available item",
+          "delivered to",
+          "nearby item",
+          "availability for address"
+        ],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that shoppers see only what can reach them."
+      },
+      {
+        "id": "order",
+        "label": "ordering several items",
+        "aliases": ["order", "place order", "checkout", "basket", "cart"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that several items can be bought in one order."
+      },
+      {
+        "id": "track",
+        "label": "tracking and cancelling an order",
+        "aliases": ["track", "order status", "cancel order", "delivery status"],
+        "criterion": "functional_scope",
+        "hint": "Decide what a shopper can do after ordering."
+      },
+      {
+        "id": "no_oversell",
+        "label": "never selling the same item twice",
+        "aliases": ["oversell", "double sell", "sold twice", "strong consistency", "consistent order"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that stock must be exact at the moment of ordering."
+      },
+      {
+        "id": "fast_lookup",
+        "label": "a quick availability lookup",
+        "aliases": ["latency", "100ms", "fast availability", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give browsing a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as payments or drivers",
+        "aliases": ["out of scope", "not in scope", "payment", "driver routing", "returns"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "item",
+        "label": "the item on sale",
+        "aliases": ["item", "product", "sku", "catalogue item"],
+        "criterion": "coverage",
+        "hint": "Separate the kind of thing from the stock of it."
+      },
+      {
+        "id": "inventory",
+        "label": "stock held at a warehouse",
+        "aliases": ["inventory", "stock", "stock level", "quantity"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each warehouse holds its own count of each item."
+      },
+      {
+        "id": "warehouse",
+        "label": "the warehouse",
+        "aliases": [
+          "warehouse",
+          "distribution centre",
+          "distribution center",
+          "fulfilment centre",
+          "dark store"
+        ],
+        "criterion": "coverage",
+        "hint": "Name the places goods are sent from."
+      },
+      {
+        "id": "order",
+        "label": "the order",
+        "aliases": ["order", "order line", "purchase"],
+        "criterion": "coverage",
+        "hint": "Record what was bought, for where and in what state."
+      }
+    ],
+    "api": [
+      {
+        "id": "availability",
+        "label": "listing what is available at a place",
+        "aliases": ["get /availability", "get /items", "availability", "lat long", "latitude"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that takes a location and returns items.",
+        "method": "GET"
+      },
+      {
+        "id": "search",
+        "label": "searching items",
+        "aliases": ["search", "keyword", "get /search"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to search what is on offer.",
+        "method": "GET"
+      },
+      {
+        "id": "order",
+        "label": "placing an order",
+        "aliases": ["post /orders", "place order", "create order", "checkout"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that orders several items at once.",
+        "method": "POST"
+      },
+      {
+        "id": "track",
+        "label": "following an order",
+        "aliases": ["get /orders", "get /orders/{id}", "order status", "track order"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a shopper see where their order is.",
+        "method": "GET"
+      },
+      {
+        "id": "cancel",
+        "label": "cancelling an order",
+        "aliases": ["cancel", "delete /orders", "post /orders/{id}/cancel"],
+        "criterion": "requirement_coverage",
+        "hint": "Decide how and until when an order can be cancelled.",
+        "method": "DELETE"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a load balancer or gateway",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "nearby",
+        "label": "a lookup of nearby warehouses",
+        "anyOf": [
+          "nearby service",
+          "location service",
+          "geo service",
+          "geospatial index",
+          "warehouse locator"
+        ],
+        "required": true,
+        "hint": "Something must turn an address into warehouses that can reach it."
+      },
+      {
+        "id": "availability",
+        "label": "a service for availability",
+        "anyOf": ["availability service", "inventory service", "catalogue service", "catalog service"],
+        "required": true,
+        "hint": "Browsing has very different load from ordering."
+      },
+      {
+        "id": "orders",
+        "label": "a service for orders",
+        "anyOf": ["order service", "checkout service", "ordering"],
+        "required": true,
+        "hint": "Ordering needs stricter rules than browsing."
+      },
+      {
+        "id": "database",
+        "label": "a transactional database for stock and orders",
+        "anyOf": ["db_sql", "postgres", "mysql"],
+        "required": true,
+        "hint": "Stock and orders must change together or not at all."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for availability",
+        "anyOf": ["cache", "redis", "memcached"],
+        "required": true,
+        "hint": "Availability is read far more often than it changes."
+      }
+    ],
+    "flows": [
+      {
+        "id": "browse",
+        "label": "checking availability",
+        "path": ["client_web|client_mobile", "service|monolith", "cache|db_sql"],
+        "hint": "Trace one availability request from the shopper to the data."
+      },
+      {
+        "id": "buy",
+        "label": "placing an order",
+        "path": ["client_web|client_mobile", "service|monolith", "db_sql"],
+        "hint": "Trace an order down to the transaction that takes the stock."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "reservation",
+        "label": "reserving stock safely",
+        "aliases": [
+          "transaction",
+          "serializable",
+          "row lock",
+          "optimistic lock",
+          "atomic decrement",
+          "reserve stock"
+        ],
+        "weight": 2,
+        "hint": "Say what stops two orders taking the last item."
+      },
+      {
+        "id": "geo",
+        "label": "finding warehouses in range",
+        "aliases": ["geohash", "quadtree", "travel time", "radius", "spatial index"],
+        "hint": "Straight-line distance is only a first filter."
+      },
+      {
+        "id": "read_scaling",
+        "label": "scaling availability reads",
+        "aliases": ["read replica", "cache invalidation", "stale read", "ttl", "denormalise", "denormalize"],
+        "hint": "Say how stale browsing may be."
+      },
+      {
+        "id": "partitioning",
+        "label": "splitting data by region",
+        "aliases": ["partition by region", "shard by region", "regional shard", "shard key", "partition key"],
+        "hint": "Orders in one city rarely touch another."
+      },
+      {
+        "id": "idempotent_order",
+        "label": "not ordering twice by accident",
+        "aliases": ["idempotency", "idempotency key", "retry safe", "duplicate order"],
+        "hint": "A shopper may tap the button twice."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "availability checks and orders each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for orders",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -43,6 +43,248 @@
       "Conflict handling and version history."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "transfer",
+        "label": "uploading and downloading files",
+        "aliases": ["upload", "download", "store file", "save file"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can put a file in and get it back."
+      },
+      {
+        "id": "sync",
+        "label": "keeping devices in step",
+        "aliases": ["sync", "synchronise", "synchronize", "across devices", "other device"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a change on one device reaches the others."
+      },
+      {
+        "id": "share",
+        "label": "sharing with others",
+        "aliases": ["share", "sharing", "shared folder", "share link", "permission"],
+        "criterion": "functional_scope",
+        "hint": "Decide whether files and folders can be shared."
+      },
+      {
+        "id": "large_files",
+        "label": "how large a file may be",
+        "aliases": ["large file", "file size", "50 gb", "50gb", "resumable"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the largest file you support."
+      },
+      {
+        "id": "durability",
+        "label": "not losing files",
+        "aliases": ["durability", "durable", "never lose", "no data loss", "reliability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how safe a stored file must be."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as live co-editing",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "collaborative editing",
+          "real time editing",
+          "version history"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "file",
+        "label": "the file",
+        "aliases": ["file", "document", "file metadata"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name the thing people store."
+      },
+      {
+        "id": "chunk",
+        "label": "the pieces of a file",
+        "aliases": ["chunk", "block", "part", "file chunk"],
+        "criterion": "coverage",
+        "hint": "A large file is easier to handle in pieces."
+      },
+      {
+        "id": "owner",
+        "label": "the person",
+        "aliases": ["user", "owner", "account"],
+        "criterion": "coverage",
+        "hint": "Say who a file belongs to."
+      },
+      {
+        "id": "share",
+        "label": "who a file is shared with",
+        "aliases": ["share", "permission", "access list", "acl", "collaborator"],
+        "criterion": "coverage",
+        "hint": "Keep a record of who else may open a file."
+      },
+      {
+        "id": "change",
+        "label": "a record of changes",
+        "aliases": ["change", "version", "revision", "change log", "sync event", "journal"],
+        "criterion": "coverage",
+        "hint": "Devices need something that tells them what is new."
+      }
+    ],
+    "api": [
+      {
+        "id": "upload",
+        "label": "uploading a file",
+        "aliases": ["post /files", "upload", "upload url", "presigned url", "signed url"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to start an upload.",
+        "method": "POST"
+      },
+      {
+        "id": "download",
+        "label": "downloading a file",
+        "aliases": ["get /files", "download", "download url", "get /files/{id}"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to fetch a file.",
+        "method": "GET"
+      },
+      {
+        "id": "changes",
+        "label": "asking what has changed",
+        "aliases": ["get /changes", "changes", "delta", "since", "sync", "cursor"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a device ask for everything since it last looked.",
+        "method": "GET"
+      },
+      {
+        "id": "share",
+        "label": "sharing a file",
+        "aliases": ["share", "permissions", "invite", "post /files/{id}/share"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to give someone else access.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a load balancer or gateway",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "blobs",
+        "label": "object storage for file contents",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "File bytes belong in object storage, not in a database."
+      },
+      {
+        "id": "metadata",
+        "label": "a database for file details",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column"],
+        "required": true,
+        "hint": "Names, owners and chunk lists need a database of their own."
+      },
+      {
+        "id": "service",
+        "label": "a service for file details",
+        "anyOf": ["service", "monolith", "serverless_fn"],
+        "required": true,
+        "hint": "Something must hand out upload addresses and record what arrived."
+      },
+      {
+        "id": "notify",
+        "label": "a way to tell devices about changes",
+        "anyOf": [
+          "notification_service",
+          "pubsub_topic",
+          "queue",
+          "event_bus",
+          "sync service",
+          "notification"
+        ],
+        "required": true,
+        "hint": "Devices should hear about a change without asking constantly."
+      },
+      {
+        "id": "cdn",
+        "label": "a CDN for downloads",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": false,
+        "hint": "Shared files may be fetched from far away."
+      }
+    ],
+    "flows": [
+      {
+        "id": "upload",
+        "label": "uploading a file",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|serverless_fn",
+          "db_sql|db_document|db_key_value|db_wide_column"
+        ],
+        "hint": "Trace an upload from the device to where its details are saved."
+      },
+      {
+        "id": "direct",
+        "label": "moving the bytes",
+        "path": ["client_web|client_mobile", "object_store|cdn"],
+        "hint": "Show the device sending or fetching the bytes directly."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "chunking",
+        "label": "splitting files into chunks",
+        "aliases": ["chunking", "chunk size", "delta sync", "multipart", "changed chunk", "resumable upload"],
+        "weight": 2,
+        "hint": "Say how only the changed pieces travel."
+      },
+      {
+        "id": "direct_upload",
+        "label": "uploading straight to storage",
+        "aliases": ["presigned url", "signed url", "direct upload", "upload directly"],
+        "hint": "Keep large files from passing through your servers."
+      },
+      {
+        "id": "dedup",
+        "label": "storing identical content once",
+        "aliases": ["deduplication", "content hash", "fingerprint", "sha 256", "checksum"],
+        "hint": "The same bytes need not be stored twice."
+      },
+      {
+        "id": "conflicts",
+        "label": "two devices changing one file",
+        "aliases": ["conflict", "concurrent edit", "conflicted copy", "last write wins", "version vector"],
+        "hint": "Say what happens when two devices change a file while apart."
+      },
+      {
+        "id": "consistency",
+        "label": "keeping details and bytes consistent",
+        "aliases": ["consistency", "upload status", "commit upload", "orphaned chunk", "verify upload"],
+        "hint": "Think about an upload that stops half way."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "storage",
+        "label": "space for everyone’s files",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "traffic for uploads and downloads",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

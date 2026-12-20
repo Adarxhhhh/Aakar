@@ -4,6 +4,10 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { matchWords } from '../check/match.ts';
+import { phrase, searchable } from '../check/words.ts';
+import components from '../data/components.json' with { type: 'json' };
+import { frameworkOf, type CheckGroup } from './frameworks.ts';
 import {
   BRIEF_WORDS,
   filterProblems,
@@ -33,6 +37,20 @@ const files: [string, unknown][] = readdirSync(folder).map((name) => [
 ]);
 const problems = readProblems(Object.fromEntries(files));
 const words = (text: string) => text.split(/\s+/).length;
+
+/** Phase 14 writes the lists of the rest, and then `checks` becomes required. */
+const LISTED = 9;
+/** Section 6.2: the fewest of each, and the fewest names for each. */
+const LEAST = { requirements: 4, entities: 4, api: 4, components: 5, flows: 2, deepDives: 4 } as const;
+const NAMES = 3;
+
+const library = components.groups.flatMap((group): { kind: string; name?: string }[] => group.components);
+/** The names on library parts: zones and remarks aside, which are there to say something. */
+const partNames = components.groups
+  .filter(({ id }) => id !== 'zones' && id !== 'annotations')
+  .flatMap((group): { name: string }[] => group.components);
+const kinds = new Set(library.map(({ kind }) => kind));
+const listed = problems.flatMap(({ id, checks }) => (checks ? [{ id, checks }] : []));
 
 describe('problem files', () => {
   it('are the 52 of the specification, under its titles', () => {
@@ -95,6 +113,60 @@ describe('problem files', () => {
     expect(firstSentence('One thing. Another.')).toBe('One thing.');
     expect(firstSentence('No stop here')).toBe('No stop here');
     for (const { brief } of problems) expect(firstSentence(brief.whatItIs).length).toBeGreaterThan(20);
+  });
+
+  it('have their expected parts, in the order of the specification', () => {
+    const have = new Set(problems.flatMap(({ title, checks }) => (checks ? [title] : [])));
+    expect(TITLES.slice(0, LISTED).filter((title) => !have.has(title))).toEqual([]);
+  });
+
+  it.each(listed)('$id expects enough of each part, under enough names', ({ checks }) => {
+    for (const [group, least] of Object.entries(LEAST)) {
+      expect(checks[group as keyof typeof LEAST].length, group).toBeGreaterThanOrEqual(least);
+    }
+    for (const [group, items] of Object.entries(checks)) {
+      const ids = items.map((item) => item.id);
+      expect(new Set(ids).size, `repeated id in ${group}`).toBe(ids.length);
+    }
+    const named = [
+      ...[...checks.requirements, ...checks.entities, ...checks.api, ...checks.deepDives].map(
+        (item) => [item.id, item.aliases] as const,
+      ),
+      ...checks.components.map((item) => [item.id, item.anyOf] as const),
+    ];
+    for (const [id, names] of named) {
+      expect(names.length, id).toBeGreaterThanOrEqual(NAMES);
+      for (const name of names) {
+        expect(name, id).toBe(name.toLowerCase());
+        // A name of punctuation alone could never be matched.
+        expect(phrase(name).trim(), id).not.toBe('');
+      }
+    }
+  });
+
+  it.each(listed)('$id names only kinds and criteria that exist', ({ checks }) => {
+    const { steps } = frameworkOf('standard-v1');
+    for (const group of ['requirements', 'entities', 'api', 'deepDives'] satisfies CheckGroup[]) {
+      const known = steps
+        .filter((step) => step.checks.includes(group))
+        .flatMap((step) => step.criteria.map((criterion) => criterion.id));
+      for (const { id, criterion } of checks[group]) if (criterion) expect(known, id).toContain(criterion);
+    }
+    for (const { id, path } of checks.flows) {
+      for (const kind of path.flatMap((hop) => hop.split('|'))) expect(kinds, id).toContain(kind);
+    }
+    // A name with an underscore is meant as a kind, so a slip in one must not pass as a word.
+    for (const { id, anyOf } of checks.components) {
+      for (const name of anyOf) if (name.includes('_')) expect(kinds, id).toContain(name);
+    }
+  });
+
+  it.each(listed)('$id sees nothing written or dived into in library parts alone', ({ checks }) => {
+    const units = partNames.map(({ name }) => ({ words: searchable(name), text: name, diagram: true }));
+    const seen = [...checks.requirements, ...checks.deepDives].filter(
+      (item) => matchWords(item.aliases, units).value > 0,
+    );
+    expect(seen.map((item) => item.id)).toEqual([]);
   });
 
   it('leave out a broken one and keep the rest', () => {

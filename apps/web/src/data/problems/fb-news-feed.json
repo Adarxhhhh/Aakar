@@ -47,6 +47,257 @@
       "Ranking, and cursors for paging."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "post",
+        "label": "writing a post",
+        "aliases": ["create post", "write post", "publish", "make a post"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can post."
+      },
+      {
+        "id": "follow",
+        "label": "following others",
+        "aliases": ["follow", "unfollow", "friend", "subscribe"],
+        "criterion": "functional_scope",
+        "hint": "Say how people choose whose posts they see."
+      },
+      {
+        "id": "feed",
+        "label": "reading a feed with older posts on demand",
+        "aliases": ["feed", "news feed", "timeline", "scroll"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people scroll through recent posts."
+      },
+      {
+        "id": "latency",
+        "label": "a target for loading the feed",
+        "aliases": ["latency", "500ms", "fast feed", "load time", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give the feed a time budget."
+      },
+      {
+        "id": "freshness",
+        "label": "how stale the feed may be",
+        "aliases": [
+          "eventual consistency",
+          "freshness",
+          "stale",
+          "delay of",
+          "within a minute",
+          "availability"
+        ],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how long a new post may take to appear."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as ads or ranking models",
+        "aliases": ["out of scope", "not in scope", "ads", "advertising", "ranking model", "private message"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "user",
+        "label": "the person",
+        "aliases": ["user", "account", "profile"],
+        "criterion": "coverage",
+        "hint": "Name who posts and reads."
+      },
+      {
+        "id": "post",
+        "label": "the post",
+        "aliases": ["post", "story", "content"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is shared."
+      },
+      {
+        "id": "follow",
+        "label": "who follows whom",
+        "aliases": ["follow", "follower", "followee", "friendship", "connection"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "The follow link drives the whole feed."
+      },
+      {
+        "id": "feed",
+        "label": "the prepared feed",
+        "aliases": ["feed", "timeline", "feed item", "feed entry"],
+        "criterion": "coverage",
+        "hint": "Decide whether a feed is stored or built on demand."
+      },
+      {
+        "id": "reaction",
+        "label": "likes and comments",
+        "aliases": ["like", "comment", "reaction", "engagement"],
+        "criterion": "coverage",
+        "hint": "Consider what people do with a post."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a post",
+        "aliases": ["post /posts", "create post", "publish post"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for writing a post.",
+        "method": "POST"
+      },
+      {
+        "id": "follow",
+        "label": "following and unfollowing",
+        "aliases": ["follow", "put /users", "post /users/{id}/follow", "post /follows"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that starts or ends a follow.",
+        "method": "POST"
+      },
+      {
+        "id": "feed",
+        "label": "reading the feed page by page",
+        "aliases": ["get /feed", "get /timeline", "get /newsfeed", "feed?cursor"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for the feed.",
+        "method": "GET"
+      },
+      {
+        "id": "react",
+        "label": "liking and commenting",
+        "aliases": ["like", "comment", "reaction", "post /posts/{id}"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for reacting to a post.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "posts",
+        "label": "a store for posts",
+        "anyOf": ["db_key_value", "db_document", "db_wide_column", "db_sql"],
+        "required": true,
+        "hint": "Posts need a lasting home, looked up by id."
+      },
+      {
+        "id": "graph",
+        "label": "a store for follows",
+        "anyOf": ["db_graph", "follow service", "follow table", "social graph", "followers"],
+        "required": true,
+        "hint": "You need to ask both whom a person follows and who follows them."
+      },
+      {
+        "id": "feed_cache",
+        "label": "a store of prepared feeds",
+        "anyOf": ["cache", "redis", "feed cache", "feed store"],
+        "required": true,
+        "hint": "A ready list of post ids makes reading cheap."
+      },
+      {
+        "id": "fanout",
+        "label": "a queue for delivering posts",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka"],
+        "required": true,
+        "hint": "Delivery to followers can happen after the post is saved."
+      },
+      {
+        "id": "workers",
+        "label": "workers that build feeds",
+        "anyOf": ["worker", "fanout service", "fan out service", "feed generator"],
+        "required": true,
+        "hint": "Something has to take posts off the queue and add them to feeds."
+      }
+    ],
+    "flows": [
+      {
+        "id": "publish",
+        "label": "delivering a new post",
+        "path": [
+          "service|monolith",
+          "queue|stream_log|pubsub_topic",
+          "worker|service",
+          "cache|db_key_value|db_wide_column"
+        ],
+        "hint": "Trace a new post from being saved to landing in feeds."
+      },
+      {
+        "id": "read",
+        "label": "reading the feed",
+        "path": ["client_web|client_mobile", "service|monolith", "cache"],
+        "hint": "Trace a feed request to the prepared list."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "fanout_choice",
+        "label": "building feeds on write or on read",
+        "aliases": [
+          "fan out on write",
+          "fan out on read",
+          "push model",
+          "pull model",
+          "fanout on write",
+          "fanout on read"
+        ],
+        "weight": 2,
+        "hint": "Compare the two before choosing."
+      },
+      {
+        "id": "celebrities",
+        "label": "accounts with huge followings",
+        "aliases": ["celebrity", "hybrid", "popular account", "million follower", "hot user"],
+        "weight": 2,
+        "hint": "One post to millions of followers breaks a simple plan."
+      },
+      {
+        "id": "pagination",
+        "label": "stable paging through a moving feed",
+        "aliases": ["cursor", "keyset", "pagination", "infinite scroll"],
+        "hint": "New posts should not shift what the reader has seen."
+      },
+      {
+        "id": "ranking",
+        "label": "ordering the feed",
+        "aliases": ["ranking", "relevance", "score", "chronological", "engagement signal"],
+        "hint": "Say whether time alone decides the order."
+      },
+      {
+        "id": "feed_memory",
+        "label": "what the feed cache holds",
+        "aliases": ["post id", "eviction", "ttl", "inactive user", "cache size", "hydrate"],
+        "hint": "Work out how much of each feed is worth keeping."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily readers",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "posts and feed reads each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for posts and feeds",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

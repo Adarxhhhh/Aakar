@@ -47,6 +47,259 @@
       "A search index separate from the booking database."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "search",
+        "label": "searching for events",
+        "aliases": ["search event", "search for event", "find event", "browse event"],
+        "criterion": "functional_scope",
+        "hint": "Say that people can find events."
+      },
+      {
+        "id": "view",
+        "label": "seeing an event and its seats",
+        "aliases": ["view event", "seat map", "event detail", "event page"],
+        "criterion": "functional_scope",
+        "hint": "Say what a person sees before buying."
+      },
+      {
+        "id": "book",
+        "label": "holding and buying seats",
+        "aliases": ["book", "booking", "buy ticket", "purchase", "reserve seat", "hold seat"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that chosen seats are held while the buyer pays."
+      },
+      {
+        "id": "no_double_booking",
+        "label": "never selling a seat twice",
+        "aliases": ["double booking", "sold twice", "oversell", "strong consistency", "no double"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that a seat can have only one buyer."
+      },
+      {
+        "id": "surge",
+        "label": "surviving a rush when sales open",
+        "aliases": ["surge", "spike", "peak traffic", "flash crowd", "popular event", "rush"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a number on the crowd a popular sale draws."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as resale or refunds",
+        "aliases": ["out of scope", "not in scope", "resale", "refund", "dynamic pricing"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "event",
+        "label": "the event",
+        "aliases": ["event", "concert", "show", "match"],
+        "criterion": "coverage",
+        "hint": "Name the thing tickets are for."
+      },
+      {
+        "id": "venue",
+        "label": "the venue and performer",
+        "aliases": ["venue", "performer", "artist", "location"],
+        "criterion": "coverage",
+        "hint": "Say where an event is held and who plays."
+      },
+      {
+        "id": "ticket",
+        "label": "the ticket or seat",
+        "aliases": ["ticket", "seat", "e-ticket"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each seat needs a state of its own."
+      },
+      {
+        "id": "booking",
+        "label": "the booking",
+        "aliases": ["booking", "order", "reservation"],
+        "criterion": "coverage",
+        "hint": "Group the seats bought in one go."
+      },
+      {
+        "id": "buyer",
+        "label": "the buyer",
+        "aliases": ["user", "buyer", "customer"],
+        "criterion": "coverage",
+        "hint": "Say who holds a booking."
+      }
+    ],
+    "api": [
+      {
+        "id": "search",
+        "label": "searching events",
+        "aliases": ["get /events", "get /search", "search", "keyword"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a search by name, place or date.",
+        "method": "GET"
+      },
+      {
+        "id": "event",
+        "label": "fetching one event with its seats",
+        "aliases": ["get /events/{id}", "get /events/{event_id}", "seat map", "get /event"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for the event page.",
+        "method": "GET"
+      },
+      {
+        "id": "reserve",
+        "label": "holding seats",
+        "aliases": ["reserve", "hold", "post /reservations", "post /bookings", "lock seat"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that sets seats aside for a short time.",
+        "method": "POST"
+      },
+      {
+        "id": "confirm",
+        "label": "paying and confirming",
+        "aliases": ["confirm", "payment", "pay", "purchase", "put /bookings"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that turns a hold into a sale.",
+        "method": "POST"
+      },
+      {
+        "id": "history",
+        "label": "seeing past bookings",
+        "aliases": ["get /bookings", "my bookings", "booking history", "get /users"],
+        "criterion": "requirement_coverage",
+        "hint": "Let people see what they have bought.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "booking",
+        "label": "a booking service",
+        "anyOf": ["booking service", "ticket service", "reservation service", "order service"],
+        "required": true,
+        "hint": "Buying needs its own rules, apart from browsing."
+      },
+      {
+        "id": "database",
+        "label": "a transactional database for seats",
+        "anyOf": ["db_sql", "postgres", "mysql"],
+        "required": true,
+        "hint": "Seats and bookings need transactions."
+      },
+      {
+        "id": "hold",
+        "label": "a fast store for seat holds",
+        "anyOf": ["cache", "redis", "lock", "coordination"],
+        "required": true,
+        "hint": "A hold should lapse by itself if payment never comes."
+      },
+      {
+        "id": "search",
+        "label": "a search index",
+        "anyOf": ["db_search", "elasticsearch", "opensearch", "search index"],
+        "required": true,
+        "hint": "Searching by text is a different job from booking."
+      },
+      {
+        "id": "waiting_room",
+        "label": "a queue for buyers in a rush",
+        "anyOf": ["queue", "waiting room", "virtual queue", "rate_limiter"],
+        "required": true,
+        "hint": "Letting buyers in gradually protects the booking path."
+      },
+      {
+        "id": "cdn",
+        "label": "a CDN for event pages",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": false,
+        "hint": "Event pages change rarely."
+      }
+    ],
+    "flows": [
+      {
+        "id": "booking",
+        "label": "booking a seat",
+        "path": ["client_web|client_mobile", "service|monolith", "cache|coordination|db_sql"],
+        "hint": "Trace a buyer choosing a seat through to where it is held."
+      },
+      {
+        "id": "search",
+        "label": "searching events",
+        "path": ["client_web|client_mobile", "service|monolith", "db_search|cache"],
+        "hint": "Trace a search without touching the booking tables."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "holds",
+        "label": "holding seats with an expiry",
+        "aliases": ["distributed lock", "lock with ttl", "seat hold", "expiry", "redis lock", "release seat"],
+        "weight": 2,
+        "hint": "Say what happens to a seat when the buyer walks away."
+      },
+      {
+        "id": "concurrency",
+        "label": "two buyers after one seat",
+        "aliases": [
+          "optimistic concurrency",
+          "row lock",
+          "transaction",
+          "atomic",
+          "compare and set",
+          "unique constraint"
+        ],
+        "weight": 2,
+        "hint": "Name what makes the second buyer fail."
+      },
+      {
+        "id": "admission",
+        "label": "admitting buyers in turn",
+        "aliases": ["waiting room", "virtual queue", "admission control", "backpressure", "queue position"],
+        "hint": "Decide what a million waiting people see."
+      },
+      {
+        "id": "search_index",
+        "label": "keeping search separate and current",
+        "aliases": ["change data capture", "cdc", "inverted index", "index sync", "full text"],
+        "hint": "Say how the index learns of new events."
+      },
+      {
+        "id": "live_map",
+        "label": "keeping the seat map fresh",
+        "aliases": ["server sent events", "websocket", "long polling", "polling", "live seat"],
+        "hint": "Viewers should see seats disappear without reloading."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily visitors",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "requests during a big sale",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for events and bookings",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

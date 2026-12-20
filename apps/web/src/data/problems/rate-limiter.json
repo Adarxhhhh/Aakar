@@ -47,6 +47,233 @@
       "Failing open or closed, and replicating the counters."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "limit",
+        "label": "limiting callers by user, address or key",
+        "aliases": ["limit per user", "per ip", "api key", "client id", "limit request", "per caller"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what a limit is counted against."
+      },
+      {
+        "id": "reject",
+        "label": "refusing requests over the limit with a clear answer",
+        "aliases": ["reject", "deny", "429", "too many request", "retry after"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what a caller is told when over the limit."
+      },
+      {
+        "id": "configure",
+        "label": "changing limits without a restart",
+        "aliases": ["configure", "configurable", "rule change", "update rule", "without restart"],
+        "criterion": "functional_scope",
+        "hint": "Decide who sets limits and how they take effect."
+      },
+      {
+        "id": "overhead",
+        "label": "very little added delay",
+        "aliases": ["overhead", "latency", "under 10ms", "millisecond", "added delay"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how much time the check may add."
+      },
+      {
+        "id": "availability",
+        "label": "staying up, or failing in a chosen way",
+        "aliases": ["availability", "highly available", "fail open", "fail closed", "fault tolerant"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what matters more when the limiter breaks."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as billing or attack protection",
+        "aliases": ["out of scope", "not in scope", "billing", "ddos", "analytics"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "rule",
+        "label": "the limit rule",
+        "aliases": ["rule", "policy", "limit config", "quota"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what says how many requests in how long."
+      },
+      {
+        "id": "caller",
+        "label": "who is being limited",
+        "aliases": ["client", "caller", "user", "api key", "ip address"],
+        "criterion": "coverage",
+        "hint": "Say how a caller is told apart."
+      },
+      {
+        "id": "counter",
+        "label": "the count or bucket per caller",
+        "aliases": ["counter", "bucket", "token", "window", "usage"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "This is the state that changes on every request."
+      },
+      {
+        "id": "request",
+        "label": "the request being judged",
+        "aliases": ["request", "endpoint", "resource"],
+        "criterion": "coverage",
+        "hint": "Limits may differ by what is being called."
+      }
+    ],
+    "api": [
+      {
+        "id": "check",
+        "label": "asking whether a request is allowed",
+        "aliases": ["is allowed", "allow request", "isallowed", "check limit", "should allow", "post /check"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Define the call that returns yes or no.",
+        "method": "POST"
+      },
+      {
+        "id": "headers",
+        "label": "telling the caller where they stand",
+        "aliases": ["x ratelimit remaining", "retry after", "ratelimit reset", "response header", "429"],
+        "criterion": "requirement_coverage",
+        "hint": "Return what is left and when to try again."
+      },
+      {
+        "id": "create_rule",
+        "label": "setting a rule",
+        "aliases": ["post /rules", "put /rules", "create rule", "set limit", "update rule"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to create or change a limit.",
+        "method": "POST"
+      },
+      {
+        "id": "read_rules",
+        "label": "reading rules",
+        "aliases": ["get /rules", "list rule", "get rule", "fetch rule"],
+        "criterion": "requirement_coverage",
+        "hint": "Limiters need to read the current rules.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "gate",
+        "label": "a place where the check happens",
+        "anyOf": ["api_gateway", "rate_limiter", "load_balancer", "reverse_proxy", "middleware"],
+        "required": true,
+        "hint": "Decide where a request is checked before it reaches the services."
+      },
+      {
+        "id": "counters",
+        "label": "a fast shared store for counts",
+        "anyOf": ["cache", "redis", "memcached", "counter store"],
+        "required": true,
+        "hint": "All limiter instances need to see the same counts."
+      },
+      {
+        "id": "rules",
+        "label": "a store for rules",
+        "anyOf": ["config_store", "db_sql", "db_document", "rule store", "rules database"],
+        "required": true,
+        "hint": "Rules should outlive a restart."
+      },
+      {
+        "id": "backend",
+        "label": "the service being protected",
+        "anyOf": ["service", "monolith", "serverless_fn"],
+        "required": true,
+        "hint": "Show what allowed requests go on to."
+      },
+      {
+        "id": "metrics",
+        "label": "monitoring of allowed and refused requests",
+        "anyOf": ["monitoring", "logging", "metrics", "prometheus"],
+        "required": true,
+        "hint": "Without numbers you cannot tell a good limit from a bad one."
+      },
+      {
+        "id": "sync",
+        "label": "a way to push rule changes out",
+        "anyOf": ["coordination", "config sync", "zookeeper", "etcd", "pubsub_topic"],
+        "required": false,
+        "hint": "Changed rules have to reach running instances."
+      }
+    ],
+    "flows": [
+      {
+        "id": "allowed",
+        "label": "an allowed request",
+        "path": [
+          "client_web|client_mobile|client_third_party",
+          "api_gateway|rate_limiter|reverse_proxy|load_balancer",
+          "service|monolith|serverless_fn"
+        ],
+        "hint": "Trace a request through the check to the service."
+      },
+      {
+        "id": "count",
+        "label": "counting a request",
+        "path": ["api_gateway|rate_limiter|reverse_proxy|load_balancer|service", "cache"],
+        "hint": "Show the check reading and updating its counts."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "algorithm",
+        "label": "the counting algorithm",
+        "aliases": ["token bucket", "leaky bucket", "sliding window", "fixed window", "sliding log"],
+        "weight": 2,
+        "hint": "Compare two algorithms and say what each gets wrong."
+      },
+      {
+        "id": "atomicity",
+        "label": "updating counts atomically",
+        "aliases": ["atomic", "lua script", "race condition", "incr", "multi exec"],
+        "weight": 2,
+        "hint": "Two requests can read the same count at once."
+      },
+      {
+        "id": "scaling",
+        "label": "spreading counts over servers",
+        "aliases": ["consistent hashing", "redis cluster", "shard by", "hash slot", "shard key"],
+        "hint": "One store cannot take every check."
+      },
+      {
+        "id": "failure",
+        "label": "what happens when the store fails",
+        "aliases": ["fail open", "fail closed", "local fallback", "replica failover", "circuit breaker"],
+        "hint": "Choose what callers see when counts cannot be read."
+      },
+      {
+        "id": "hot_callers",
+        "label": "very heavy callers",
+        "aliases": ["hot key", "local cache", "block list", "abusive client", "batching", "local counter"],
+        "hint": "One caller can swamp a single shard."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "checks each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "users",
+        "label": "distinct callers",
+        "quantity": "users"
+      },
+      {
+        "id": "storage",
+        "label": "memory for counters",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

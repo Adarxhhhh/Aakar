@@ -47,6 +47,245 @@
       "Preparing suggestion stacks ahead of time."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "profile",
+        "label": "setting up a profile and preferences",
+        "aliases": ["profile", "preference", "age range", "photo upload", "distance range"],
+        "criterion": "functional_scope",
+        "hint": "Say what people tell the app about themselves and whom they want to see."
+      },
+      {
+        "id": "swipe",
+        "label": "swiping on suggested people",
+        "aliases": ["swipe", "like or pass", "yes or no", "recommendation", "stack"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people judge suggestions one by one."
+      },
+      {
+        "id": "match",
+        "label": "telling both people about a match",
+        "aliases": ["match", "mutual like", "mutual interest"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say when a match happens and who hears about it."
+      },
+      {
+        "id": "consistent_match",
+        "label": "never missing a match",
+        "aliases": ["missed match", "strong consistency", "consistent", "atomic"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that two crossing likes must still match."
+      },
+      {
+        "id": "latency",
+        "label": "quick suggestions",
+        "aliases": ["latency", "300ms", "low latency", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give loading suggestions a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as chat or payments",
+        "aliases": ["out of scope", "not in scope", "chat", "super like", "premium"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "profile",
+        "label": "the profile",
+        "aliases": ["profile", "user", "person"],
+        "criterion": "coverage",
+        "hint": "Name the person being shown."
+      },
+      {
+        "id": "swipe",
+        "label": "the swipe",
+        "aliases": ["swipe", "decision", "like"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each yes or no is worth recording."
+      },
+      {
+        "id": "match",
+        "label": "the match",
+        "aliases": ["match", "pair", "mutual like"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A match joins two people."
+      },
+      {
+        "id": "preference",
+        "label": "what someone is looking for",
+        "aliases": ["preference", "filter", "setting", "age range"],
+        "criterion": "coverage",
+        "hint": "Keep the limits that suggestions are filtered by."
+      },
+      {
+        "id": "photo",
+        "label": "the photos",
+        "aliases": ["photo", "picture", "image", "media"],
+        "criterion": "coverage",
+        "hint": "Photos are stored apart from the rest of a profile."
+      }
+    ],
+    "api": [
+      {
+        "id": "profile",
+        "label": "saving a profile",
+        "aliases": ["put /profile", "post /profile", "update profile", "create profile"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that saves a profile and its preferences.",
+        "method": "PUT"
+      },
+      {
+        "id": "suggestions",
+        "label": "fetching people to swipe on",
+        "aliases": [
+          "get /recommendations",
+          "get /suggestions",
+          "get /feed",
+          "get /stack",
+          "get /profiles",
+          "candidates"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns the next few people.",
+        "method": "GET"
+      },
+      {
+        "id": "swipe",
+        "label": "recording a swipe",
+        "aliases": ["post /swipes", "swipe", "post /swipe", "like or pass"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that records a yes or no and says if it matched.",
+        "method": "POST"
+      },
+      {
+        "id": "matches",
+        "label": "listing matches",
+        "aliases": ["get /matches", "matches", "match list"],
+        "criterion": "requirement_coverage",
+        "hint": "Let people see whom they matched with.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "profiles",
+        "label": "a database for profiles",
+        "anyOf": ["db_sql", "db_document", "profile database", "profile store"],
+        "required": true,
+        "hint": "Profiles need a lasting home."
+      },
+      {
+        "id": "swipes",
+        "label": "a store built for many swipe writes",
+        "anyOf": ["db_wide_column", "db_key_value", "cache", "cassandra", "swipe store"],
+        "required": true,
+        "hint": "Swipes are written far more often than read."
+      },
+      {
+        "id": "geo",
+        "label": "a geographic index for suggestions",
+        "anyOf": ["db_search", "elasticsearch", "geospatial index", "geohash index"],
+        "required": true,
+        "hint": "Suggestions start with who is nearby."
+      },
+      {
+        "id": "photos",
+        "label": "storage and delivery for photos",
+        "anyOf": ["object_store", "cdn", "s3"],
+        "required": true,
+        "hint": "Images are large and read often."
+      },
+      {
+        "id": "notify",
+        "label": "a way to announce matches",
+        "anyOf": ["notification_service", "push notification", "websocket", "pubsub_topic"],
+        "required": true,
+        "hint": "The first of the two is not waiting on a request."
+      }
+    ],
+    "flows": [
+      {
+        "id": "swipe",
+        "label": "a swipe that may match",
+        "path": ["client_mobile|client_web", "service|monolith", "cache|db_key_value|db_wide_column"],
+        "hint": "Trace a swipe to where the other person’s choice is checked."
+      },
+      {
+        "id": "suggest",
+        "label": "loading suggestions",
+        "path": ["client_mobile|client_web", "service|monolith", "db_search|cache"],
+        "hint": "Trace a request for the next stack of people."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "atomic_match",
+        "label": "checking for a match atomically",
+        "aliases": ["atomic", "lua script", "transaction", "race condition", "same partition"],
+        "weight": 2,
+        "hint": "Think about both people swiping at the same instant."
+      },
+      {
+        "id": "geo_index",
+        "label": "finding people nearby",
+        "aliases": ["geohash", "quadtree", "radius query", "spatial index", "s2 cell"],
+        "weight": 2,
+        "hint": "Say how place and preference are filtered together."
+      },
+      {
+        "id": "seen_filter",
+        "label": "not showing the same person twice",
+        "aliases": ["bloom filter", "already seen", "repeat profile", "exclude swiped"],
+        "hint": "Excluding everyone already seen gets expensive."
+      },
+      {
+        "id": "precompute",
+        "label": "preparing stacks ahead of time",
+        "aliases": ["precompute", "pre compute", "prefetch", "batch job", "stale recommendation"],
+        "hint": "Suggestions can be ready before they are asked for."
+      },
+      {
+        "id": "partitioning",
+        "label": "spreading swipe data",
+        "aliases": ["shard key", "partition key", "partition by user", "hot partition"],
+        "hint": "Choose a key that keeps a pair’s swipes together."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "swipes each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for swipes and photos",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }
