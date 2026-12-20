@@ -153,6 +153,10 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       hand-written designs in five strengths show the order. The built-in check is still a check of coverage
       and wiring. It cannot tell whether a reason is right, which is for phase 15's copied prompt or a local
       model, and it is untested how well a small local model would do (D89's designs are the way to test it).
+- Chat hand-off (between phases 14 and 15): the feedback tab ends with a button that saves a prompt, a short
+  note and pictures of the board to a folder or a `.zip` (D90). The prompt is written in `review/packet.ts`.
+  Phase 15's evaluator instructions and reply schema should replace its wording, and its reply box should read
+  an answer to the same prompt, so the two do not drift.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with

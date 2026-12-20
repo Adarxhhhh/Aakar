@@ -9,6 +9,7 @@ import { readiness, statusOf } from '../../review/score';
 import app from '../App.module.css';
 import interview from '../interview/interview.module.css';
 import styles from './feedback.module.css';
+import { canPickFolder } from './packet';
 import type { Reviews } from './useReviews';
 
 interface Shared {
@@ -25,6 +26,28 @@ function labelOf({ input }: ReviewRecord, id: string): string {
   const edge = edges.find((one) => one.id === id);
   if (edge) return edge.label ?? '';
   return zones.find((one) => one.id === id)?.name ?? annotations.find((one) => one.id === id)?.text ?? '';
+}
+
+/** The last thing in the tab: a folder to take to a chat window of the person's own. */
+function ChatPacket({ reviews }: Readonly<{ reviews: Reviews }>) {
+  const { t } = useTranslation();
+  return (
+    <section className={styles.overview} aria-label={t('packet.title')}>
+      <h3>{t('packet.title')}</h3>
+      <p>{t('packet.explain')}</p>
+      <div className={styles.row}>
+        {canPickFolder() && (
+          <button type="button" className={app.button} onClick={() => void reviews.saveForChat('folder')}>
+            {t('packet.folder')}
+          </button>
+        )}
+        <button type="button" className={app.button} onClick={() => void reviews.saveForChat('zip')}>
+          {t('packet.zip')}
+        </button>
+      </div>
+      <p className={interview.note}>{t('packet.privacy')}</p>
+    </section>
+  );
 }
 
 function Chips({ reviews, record, targets }: Readonly<Shared & { targets?: readonly string[] }>) {
@@ -394,6 +417,7 @@ export function FeedbackPanel({
           problemId={problemId}
         />
       )}
+      <ChatPacket reviews={reviews} />
     </>
   );
 }

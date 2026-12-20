@@ -9,6 +9,7 @@ import type { ReviewRecord } from '../../review/record';
 import { selfEvents, type Ratings } from '../../review/self';
 import { buildReview, type Review } from '../../serialize/reviewInput';
 import { logError } from '../../shared/logger';
+import { saveAsZip, saveToFolder } from './packet';
 import type { Session, SessionState } from '../../storage/session';
 
 /** `empty`: nothing to check yet. `unsaved`: shown, but the board cannot be written to. */
@@ -134,6 +135,24 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
       // Shown at once; the tick must not wait for the database.
       setKept((now) => ({ ...now, list: now.list.map((one) => (one.id === changed.id ? changed : one)) }));
       if (!(await session.saveReview(boardId, changed))) setPassing({ boardId, record: changed });
+    },
+    /** Writes a prompt and pictures of the board for a chat window of the person's own. */
+    saveForChat: async (how: 'folder' | 'zip') => {
+      try {
+        const board = session.reviewBoard();
+        const now = Date.now();
+        const name = await (how === 'folder' ? saveToFolder(board, now) : saveAsZip(board, now));
+        if (name)
+          session.notify({
+            key: how === 'folder' ? 'packet.savedFolder' : 'packet.savedZip',
+            values: { name },
+          });
+        else if (!board.elements.some((element) => !element.isDeleted))
+          session.notify({ key: 'packet.empty' });
+      } catch (error) {
+        logError('packet not saved', error);
+        session.notify({ key: 'packet.failed' });
+      }
     },
     /** Shows the elements the ids of a review stand for. */
     locate: (record: ReviewRecord, targets: readonly string[]) =>

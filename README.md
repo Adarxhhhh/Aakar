@@ -41,6 +41,14 @@ pnpm check:problems            # the 52 problem files (also part of the unit tes
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
 
+## Demo: take a board to a chat
+
+1. Draw a board, or import `fixtures/designs/bitly.strong.aakar`, and press **Submit for feedback**.
+2. At the bottom of the tab, press **Download as a .zip** (or **Save to a folder** in Chrome and Edge).
+3. Open a chat you already use, attach the pictures in `images/` and paste `prompt.md`.
+
+Aakar sends nothing and does not read the reply.
+
 ## Demo: M7c
 
 1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173 and press **Boards**.

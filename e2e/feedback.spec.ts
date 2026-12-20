@@ -1,6 +1,13 @@
 /** Milestone M7a in real browsers: the built-in check, its feedback and self review. */
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { createRequire } from 'node:module';
+
+// The app's own copy of the zip reader, so that the test adds no package of its own.
+const { unzipSync } = createRequire(new URL('../apps/web/package.json', import.meta.url))('fflate') as {
+  unzipSync(data: Uint8Array): Record<string, Uint8Array>;
+};
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -101,6 +108,48 @@ test('checks a board, shows where, and keeps the feedback', async ({ page }) => 
   await expect(overview(page)).toContainText('out of 100');
   await card.locator('summary').first().click();
   await expect(card.getByRole('checkbox', { name: 'Mark addressed' }).first()).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('saves a prompt and pictures of the board to take to a chat', async ({ page }) => {
+  test.slow();
+  const errors = watch(page);
+  const contacted: string[] = [];
+  page.on('request', (request) => contacted.push(new URL(request.url()).origin));
+  await start(page);
+  await add(page, 'web client');
+  await add(page, 'service');
+  await add(page, 'sql');
+  await count(page, 3);
+  await page.keyboard.press('ControlOrMeta+Shift+Enter');
+  await expect(panel(page)).toContainText('Feedback ready');
+
+  const section = panel(page).getByRole('region', { name: 'Get a second opinion from a chat' });
+  await expect(section).toContainText('does not read the reply');
+  await accessible(page);
+  const waiting = page.waitForEvent('download');
+  await section.getByRole('button', { name: 'Download as a .zip' }).click();
+  const file = await waiting;
+  expect(file.suggestedFilename()).toMatch(/^aakar-.*-\d{4}-\d\d-\d\d\.zip$/);
+  const files = unzipSync(new Uint8Array(readFileSync(await file.path())));
+  const names = Object.keys(files).map((name) => name.split('/').slice(1).join('/'));
+  expect(names).toEqual(expect.arrayContaining(['prompt.md', 'README.txt']));
+  const pictures = names.filter((name) => /^images\/1-.*\.png$/.test(name));
+  expect(pictures).toHaveLength(1);
+  const [, png] = Object.entries(files).find(([name]) => name.endsWith(pictures[0]!))!;
+  // A real picture: the PNG signature, and more than a few bytes.
+  expect([...png!.slice(0, 4)]).toEqual([137, 80, 78, 71]);
+  expect(png!.length).toBeGreaterThan(1000);
+  const [, prompt] = Object.entries(files).find(([name]) => name.endsWith('/prompt.md'))!;
+  const text = new TextDecoder().decode(prompt);
+  expect(text).toContain('Judge the design, not the drawing');
+  expect(text).toContain('"kind":"client_web"');
+  expect(text).not.toContain('iVBOR');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved as aakar-' })).toBeVisible();
+  // Nothing went anywhere but the app's own address.
+  expect(new Set(contacted.filter((origin) => origin.startsWith('http')))).toEqual(
+    new Set([new URL(page.url()).origin]),
+  );
   expect(errors).toEqual([]);
 });
 

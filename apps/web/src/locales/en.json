@@ -672,6 +672,17 @@
     "join": "Connect",
     "cancel": "Cancel"
   },
+  "packet": {
+    "title": "Get a second opinion from a chat",
+    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. Aakar does not send anything, and it does not read the reply.",
+    "folder": "Save to a folder",
+    "zip": "Download as a .zip",
+    "privacy": "The prompt holds your problem, notes and drawing, so pick a chat you are happy to share them with.",
+    "savedFolder": "Saved in a new folder, “{{name}}”.",
+    "savedZip": "Saved as {{name}}.",
+    "empty": "There is nothing on the board yet, so there is nothing to save.",
+    "failed": "It could not be saved. Your board is unchanged."
+  },
   "feedback": {
     "submit": "Submit for feedback",
     "submitShort": "Submit",
