@@ -14,7 +14,7 @@ import {
   firstSentence,
   matchProblem,
   normalise,
-  problemSchema,
+  problemFileSchema,
   readProblems,
 } from './problems.ts';
 
@@ -35,7 +35,16 @@ const files: [string, unknown][] = readdirSync(folder).map((name) => [
   name,
   JSON.parse(readFileSync(new URL(name, folder), 'utf8')),
 ]);
-const problems = readProblems(Object.fromEntries(files));
+const whole = files.map(([, data]) => problemFileSchema.parse(data));
+/** As the app holds them: without the expected parts, which it loads apart. */
+const briefs = Object.fromEntries(
+  whole.map((problem) => {
+    const brief = { ...problem };
+    delete brief.checks;
+    return [`${problem.id}.json`, brief];
+  }),
+);
+const problems = readProblems(briefs);
 const words = (text: string) => text.split(/\s+/).length;
 
 /** Phase 14 writes the lists of the rest, and then `checks` becomes required. */
@@ -50,7 +59,7 @@ const partNames = components.groups
   .filter(({ id }) => id !== 'zones' && id !== 'annotations')
   .flatMap((group): { name: string }[] => group.components);
 const kinds = new Set(library.map(({ kind }) => kind));
-const listed = problems.flatMap(({ id, checks }) => (checks ? [{ id, checks }] : []));
+const listed = whole.flatMap(({ id, checks }) => (checks ? [{ id, checks }] : []));
 
 describe('problem files', () => {
   it('are the 52 of the specification, under its titles', () => {
@@ -60,7 +69,7 @@ describe('problem files', () => {
   });
 
   it.each(files)('%s has a whole brief, none of its fields too long', (name, data) => {
-    const problem = problemSchema.parse(data);
+    const problem = problemFileSchema.parse(data);
     expect(name).toBe(`${problem.id}.json`);
     const { whatItIs, keyActions, scaleNotes, askTheInterviewer } = problem.brief;
     for (const field of [whatItIs, ...[keyActions, scaleNotes, askTheInterviewer].map((l) => l.join(' '))]) {
@@ -116,7 +125,7 @@ describe('problem files', () => {
   });
 
   it('have their expected parts, in the order of the specification', () => {
-    const have = new Set(problems.flatMap(({ title, checks }) => (checks ? [title] : [])));
+    const have = new Set(whole.flatMap(({ title, checks }) => (checks ? [title] : [])));
     expect(TITLES.slice(0, LISTED).filter((title) => !have.has(title))).toEqual([]);
   });
 
@@ -171,7 +180,7 @@ describe('problem files', () => {
 
   it('leave out a broken one and keep the rest', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(readProblems({ bad: { id: 'x' }, ...Object.fromEntries(files) })).toHaveLength(52);
+    expect(readProblems({ bad: { id: 'x' }, ...briefs })).toHaveLength(52);
     logged.mockRestore();
   });
 });

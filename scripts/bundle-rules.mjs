@@ -27,6 +27,29 @@ const FORBIDDEN = [
   },
 ];
 
+/** `from "./x.js"` and `import "./x.js"`, and not `import("./x.js")`, which is fetched only when called. */
+const STATIC_IMPORT = /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+\.js)["']/g;
+/** The scripts a page names, to run at once or to fetch ahead. */
+const PAGE_SCRIPT =
+  /<(?:script\b[^>]*?\bsrc|link\b(?=[^>]*\brel="modulepreload")[^>]*?\bhref)="([^"]+\.js)"/g;
+
+/**
+ * The JavaScript the first page loads (section 14.2): what `index.html` names, and whatever those import
+ * at the top, all the way down. `read` gives a file of the build by its path from the root.
+ */
+export function initialScripts(html, read) {
+  const found = new Set();
+  const waiting = [...html.matchAll(PAGE_SCRIPT)].map(([, path]) => new URL(path, 'file:///').pathname);
+  for (const path of waiting) {
+    if (found.has(path)) continue;
+    found.add(path);
+    for (const [, next] of read(path.slice(1)).matchAll(STATIC_IMPORT)) {
+      waiting.push(new URL(next, `file://${path}`).pathname);
+    }
+  }
+  return [...found].map((path) => path.slice(1));
+}
+
 export function scanText(text) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
   for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {

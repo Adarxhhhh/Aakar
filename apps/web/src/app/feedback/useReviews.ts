@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { check } from '../../check/run';
 import type { Editor } from '../../editor/editor';
 import { browserEnvironment } from '../../engine';
-import { PROBLEMS } from '../../interview/library';
+import { loadChecks } from '../../interview/library';
 import { recordOf } from '../../review/build';
 import type { ReviewRecord } from '../../review/record';
 import { selfEvents, type Ratings } from '../../review/self';
@@ -24,8 +24,6 @@ interface Kept {
   boardId: string | null;
   list: readonly ReviewRecord[];
 }
-
-const problemChecks = (id: string | undefined) => PROBLEMS.find((one) => one.id === id)?.checks;
 
 export function useReviews(editor: Editor, session: Session, state: SessionState) {
   const [kept, setKept] = useState<Kept>({ boardId: null, list: [] });
@@ -78,7 +76,8 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
     const now = Date.now();
     const review = buildReview(board, { now });
     if (review.input.lints.some((lint) => lint.severity === 'error')) return null;
-    const events = await check({ input: review.input, checks: problemChecks(board.meta.problem.id) }, signal);
+    const checks = await loadChecks(board.meta.problem.id);
+    const events = await check({ input: review.input, checks }, signal);
     const id = browserEnvironment.id();
     return { review, seen: await recordOf(review, events, { id, now, engine: 'builtin' }) };
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scanText } from './bundle-rules.mjs';
+import { initialScripts, scanText } from './bundle-rules.mjs';
 import { findViolations, isAllowed } from './license-policy.mjs';
 
 const pkg = (name: string) => [{ name }];
@@ -19,6 +19,29 @@ describe('licence policy', () => {
   it('fails if that tool starts shipping', () => {
     const listing = { 'MPL-2.0': pkg('axe-core') };
     expect(findViolations(listing, listing)).toEqual(['axe-core: MPL-2.0 (ships to users)']);
+  });
+});
+
+describe('the first page’s JavaScript', () => {
+  const html = [
+    '<script type="module" crossorigin src="./assets/index.js"></script>',
+    '<link rel="modulepreload" crossorigin href="./assets/shared.js">',
+    '<link rel="stylesheet" href="./assets/index.css">',
+  ].join('\n');
+  const files: Record<string, string> = {
+    'assets/index.js': 'import{a}from"./shared.js";import"./side.js";const b=()=>import("./later.js");',
+    'assets/shared.js': 'export{c}from"./deep.js";',
+    'assets/side.js': '',
+    'assets/deep.js': '',
+  };
+
+  it('is what the page names and imports at the top, and not what is fetched later', () => {
+    expect(initialScripts(html, (path: string) => files[path]!).sort()).toEqual([
+      'assets/deep.js',
+      'assets/index.js',
+      'assets/shared.js',
+      'assets/side.js',
+    ]);
   });
 });
 

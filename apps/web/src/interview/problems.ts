@@ -3,7 +3,7 @@
  * in `data/problems/`.
  */
 import { z } from 'zod';
-import { problemChecksSchema } from '../check/checks.ts';
+import { problemChecksSchema, type ProblemChecks } from '../check/checks.ts';
 import { logError } from '../shared/logger.ts';
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
@@ -57,12 +57,24 @@ export const problemSchema = z.strictObject({
     .strictObject({ scaleHints: some(1, 10), keyChallenges: some(1, 10), commonDeepDives: some(1, 10) })
     .optional(),
   author: z.string().max(80).optional(),
-  /** Not every problem has its list yet; the built-in check then runs its general checks alone. */
-  checks: problemChecksSchema.optional(),
   license: z.enum(['CC0-1.0', 'MIT']),
 });
 
 export type Problem = z.infer<typeof problemSchema>;
+
+/** A file as it is on disk. The app holds the expected parts apart, and loads them when it needs them. */
+export const problemFileSchema = problemSchema.extend({
+  /** Not every problem has its list yet; the built-in check then runs its general checks alone. */
+  checks: problemChecksSchema.optional(),
+});
+
+export function readChecks(data: unknown): ProblemChecks | undefined {
+  if (data === null) return undefined;
+  const result = problemChecksSchema.safeParse(data);
+  if (result.success) return result.data;
+  logError('problem list is broken', result.error);
+  return undefined;
+}
 
 export function readProblems(files: Readonly<Record<string, unknown>>): Problem[] {
   return Object.values(files)
