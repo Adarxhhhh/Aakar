@@ -153,6 +153,12 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       hand-written designs in five strengths show the order. The built-in check is still a check of coverage
       and wiring. It cannot tell whether a reason is right, which is for phase 15's copied prompt or a local
       model, and it is untested how well a small local model would do (D89's designs are the way to test it).
+- Capacity and failure analysis (between phases 14 and 15): the check now sets the calculator's peak load
+  against typical per-copy figures, takes each part away in turn and adds up the slowest path against the
+  time asked for (D91). On the ten designs, with two copies of each part nothing is named and the score is
+  82 to 99; with no copies shown, each is named and scores 79 to 82. It judges only what has a figure and
+  only what the board states, so a board with no estimates is judged on shape alone. A local model could
+  later read these findings and the board for what code cannot judge.
 - Chat hand-off (between phases 14 and 15): the feedback tab ends with a button that saves a prompt, a short
   note and pictures of the board to a folder or a `.zip` (D90). The prompt is written in `review/packet.ts`.
   Phase 15's evaluator instructions and reply schema should replace its wording, and its reply box should read

@@ -45,7 +45,7 @@ pnpm bench                     # frame rates with 2,000 and 10,000 elements
 
 1. Draw a board, or import `fixtures/designs/bitly.strong.aakar`, and press **Submit for feedback**.
 2. At the bottom of the tab, press **Download as a .zip** (or **Save to a folder** in Chrome and Edge).
-3. Open a chat you already use, attach the pictures in `images/` and paste `prompt.md`.
+3. Open a chat you already use, attach the `.png` pictures (start with `1-`) and paste `prompt.md`. A large board comes as one small overview and close-ups of its parts.
 
 Aakar sends nothing and does not read the reply.
 

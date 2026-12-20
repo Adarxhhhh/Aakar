@@ -10,6 +10,7 @@ import { readiness, scoresOf, statusOf, stepScore } from '../review/score.ts';
 import type { ReviewInput } from '../serialize/types.ts';
 import type { ProblemChecks } from './checks.ts';
 import { across } from './across.ts';
+import { analysed, problemCap } from './analysis.ts';
 import { corpusOf, type Corpus, type Unit } from './corpus.ts';
 import { fill } from './fill.ts';
 import { DIVES, ENOUGH, explained, mistakeCap, mistakes, pathCap, type Explained } from './judgement.ts';
@@ -255,9 +256,12 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
   const wrong = designed ? mistakes(input) : [];
   const byPaths = designed ? pathCap(flows) : 4;
   const byWiring = mistakeCap(wrong);
-  const cap = Math.min(byPaths, byWiring);
+  const problems = designed ? analysed(input).problems : [];
+  const byAnalysis = problemCap(problems);
+  const cap = Math.min(byPaths, byWiring, byAnalysis);
   let held = false;
   let wired = false;
+  let analysing = false;
 
   const scored = criteria.map(({ id }) => {
     const wanted = step.criteria.find((criterion) => criterion.id === id)?.signals ?? [];
@@ -268,6 +272,7 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
     const earned = criterionScore(weighed, input.level);
     held ||= earned > byPaths;
     wired ||= earned > byWiring;
+    analysing ||= earned > byAnalysis;
     return { id, score: Math.min(earned, cap), evidence: evidence(judgedOn) };
   });
 
@@ -280,7 +285,15 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
           ...messages.mistakes[id],
           ...(found.length ? { targets: found } : {}),
         })),
+        ...(drawing ? problems : []).map(({ id, targets: found, values }) => ({
+          id: '',
+          severity: 'major' as const,
+          title: fill(messages.problems[id].title, values),
+          detail: fill(messages.problems[id].detail, values),
+          ...(found.length ? { targets: found } : {}),
+        })),
         ...(held ? [{ id: '', severity: 'major' as const, ...messages.held }] : []),
+        ...(analysing && !drawing ? [{ id: '', severity: 'major' as const, ...messages.analysed }] : []),
         ...(wired && !drawing ? [{ id: '', severity: 'major' as const, ...messages.wired }] : []),
       ]
     : [];

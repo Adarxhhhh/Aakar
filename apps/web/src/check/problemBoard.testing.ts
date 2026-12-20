@@ -129,6 +129,8 @@ export function draw(
   s: ReturnType<typeof sketch>,
   parts: readonly Part[],
   arrows: readonly { from: number; to: number; said?: string; later?: boolean }[],
+  /** How many copies each part other than a client is drawn with; null says nothing of copies. */
+  copies: number | null = 2,
 ) {
   const column = columns(parts.length, arrows);
   const filled: number[] = [];
@@ -138,7 +140,10 @@ export function draw(
     // a box on their way.
     const middle = filled[column[i]!]! / 2;
     const [x, y] = [column[i]! * 380, (rows[i]! - middle) * 220 + (column[i]! % 2) * 60];
-    const sd = kind && { kind, ...(kind.startsWith('client_') ? {} : { replicas: 2 }) };
+    const sd = kind && {
+      kind,
+      ...(kind.startsWith('client_') || copies === null ? {} : { replicas: copies }),
+    };
     const id = s.add({ type: 'rectangle', x, y, width: 220, height: 110, customData: sd ? { sd } : {} });
     s.label(id, name);
     return id;

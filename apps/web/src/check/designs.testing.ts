@@ -165,10 +165,11 @@ export function designBoard(
   strength: Strength,
   meta: { id: string; title: string; summary: string },
   level: 'junior' | 'mid' | 'senior' | 'staff' = 'senior',
+  copies: number | null = 2,
 ): BoardData {
   const s = sketch();
   const { parts, arrows } = drawing(design, strength);
-  draw(s, parts, arrows);
+  draw(s, parts, arrows, copies);
   return s.board(
     { title: `${meta.title}: ${strength} design`, problem: meta, level },
     notesOf(design, strength),

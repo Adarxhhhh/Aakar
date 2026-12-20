@@ -69,13 +69,22 @@
       "label": "numbers to work with",
       "hint": "Put figures on it, such as a latency target or requests per second."
     },
-    "estimates": { "label": "capacity estimates", "hint": "Work out load and storage with the calculator." },
+    "estimates": {
+      "label": "capacity estimates",
+      "hint": "Work out load and storage with the calculator."
+    },
     "scope": {
       "label": "scope, assumptions or questions",
       "hint": "Say what is left out, what you assume and what you would ask."
     },
-    "relations": { "label": "how things relate", "hint": "Say which thing owns or has which, and how many." },
-    "identifiers": { "label": "identifiers", "hint": "Name the id or key that tells each thing apart." },
+    "relations": {
+      "label": "how things relate",
+      "hint": "Say which thing owns or has which, and how many."
+    },
+    "identifiers": {
+      "label": "identifiers",
+      "hint": "Name the id or key that tells each thing apart."
+    },
     "endpoints": {
       "label": "endpoints for the main actions",
       "hint": "Give each main action an endpoint, such as GET /items/{id}."
@@ -171,5 +180,23 @@
     "borderline": "Much of the outline is there. A few additions would make a clear difference.",
     "meets": "This covers most of what was looked for. The priorities below would round it out.",
     "strong": "Nearly everything looked for was seen."
+  },
+  "problems": {
+    "overloaded": {
+      "title": "{{name}} could not keep up at peak",
+      "detail": "About {{load}} requests a second reach it. One copy takes about {{one}} and the board shows {{have}}, so it needs about {{need}}. Show how many copies there are, or say how it grows."
+    },
+    "single_point": {
+      "title": "If {{name}} fails, {{lost}} can no longer be reached",
+      "detail": "Draw a second copy or a standby of {{name}}, or say how requests get past it when it is down."
+    },
+    "slow_path": {
+      "title": "The slowest path adds up to about {{ms}} ms, over your {{limit}} ms target",
+      "detail": "Along {{steps}}. Take out a step, keep the answer in a cache, or call parts side by side."
+    }
+  },
+  "analysed": {
+    "title": "Capacity, failure or delay problems hold this step back",
+    "detail": "Put right what is named under high-level design, and this step can score more."
   }
 }

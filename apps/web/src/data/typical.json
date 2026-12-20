@@ -1,0 +1,108 @@
+{
+  "note": "Rough figures for one copy of each part in an ordinary setup, in requests a second and milliseconds for one call. They are rules of thumb, not measurements: a board is judged only where it falls well short of them. A part with no entry here is not judged. One with load set to false is judged on delay only, because what it can take depends on what it holds or how big its model is. For stores, qps is reads, and writes is writes to one shard.",
+  "kinds": {
+    "load_balancer": {
+      "qps": 50000,
+      "ms": 1
+    },
+    "api_gateway": {
+      "qps": 10000,
+      "ms": 3
+    },
+    "reverse_proxy": {
+      "qps": 20000,
+      "ms": 1
+    },
+    "waf": {
+      "qps": 20000,
+      "ms": 1
+    },
+    "rate_limiter": {
+      "qps": 50000,
+      "ms": 1
+    },
+    "service": {
+      "qps": 5000,
+      "ms": 10
+    },
+    "monolith": {
+      "qps": 3000,
+      "ms": 15
+    },
+    "ml_service": {
+      "qps": 100,
+      "ms": 100,
+      "load": false
+    },
+    "auth_service": {
+      "qps": 10000,
+      "ms": 5
+    },
+    "cache": {
+      "qps": 50000,
+      "ms": 1
+    },
+    "db_sql": {
+      "qps": 5000,
+      "writes": 1000,
+      "ms": 8
+    },
+    "db_document": {
+      "qps": 10000,
+      "writes": 3000,
+      "ms": 5
+    },
+    "db_wide_column": {
+      "qps": 20000,
+      "writes": 10000,
+      "ms": 5
+    },
+    "db_key_value": {
+      "qps": 50000,
+      "writes": 20000,
+      "ms": 2
+    },
+    "db_graph": {
+      "qps": 2000,
+      "writes": 500,
+      "ms": 15
+    },
+    "db_timeseries": {
+      "qps": 20000,
+      "writes": 20000,
+      "ms": 5
+    },
+    "db_search": {
+      "qps": 3000,
+      "writes": 500,
+      "ms": 20
+    },
+    "db_vector": {
+      "qps": 500,
+      "writes": 100,
+      "ms": 30
+    },
+    "object_store": {
+      "qps": 5000,
+      "writes": 1000,
+      "ms": 40,
+      "load": false
+    },
+    "queue": {
+      "qps": 20000,
+      "ms": 5
+    },
+    "pubsub_topic": {
+      "qps": 50000,
+      "ms": 5
+    },
+    "stream_log": {
+      "qps": 100000,
+      "ms": 5
+    },
+    "event_bus": {
+      "qps": 20000,
+      "ms": 5
+    }
+  }
+}

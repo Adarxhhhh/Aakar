@@ -8,7 +8,7 @@ import { reviewImages } from '../../render/snapshot';
 import { buildSceneGraph } from '../../serialize/graph';
 import { COMPACT_TOKENS } from '../../serialize/compact';
 import { buildReview } from '../../serialize/reviewInput';
-import { planImages } from '../../serialize/snapshot';
+import { CLOSE_UP, planImages } from '../../serialize/snapshot';
 import { download } from '../download';
 
 /** The parts of the File System Access API that this needs. */
@@ -27,7 +27,7 @@ export async function makePacket(board: BoardData, now: number): Promise<PacketF
   const images = await reviewImages(
     board.elements,
     board.files,
-    planImages(board.elements, built, framework),
+    planImages(board.elements, built, framework, undefined, CLOSE_UP),
   );
   const { input } = buildReview(board, { now, compactTo: COMPACT_TOKENS });
   return packetFiles(

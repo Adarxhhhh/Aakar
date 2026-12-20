@@ -20,10 +20,10 @@ export interface PacketPicture {
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-/** `images/1-whole-board.png`, in the order the pictures were drawn. */
+/** `1-whole-board.png`, in the order the pictures were drawn. */
 export function pictureNames(images: readonly Pick<ReviewImage, 'label' | 'stepIds'>[]): PacketPicture[] {
   return images.map(({ label, stepIds }, i) => ({
-    file: `images/${i + 1}-${slug(label)}.png`,
+    file: `${i + 1}-${slug(label)}.png`,
     label,
     stepIds,
   }));
@@ -58,10 +58,16 @@ Write in plain language, in this order.
 export function buildPrompt(input: ReviewInput, pictures: readonly PacketPicture[]): string {
   const { problem, level } = input;
   const board = { ...input, images: [] };
+  const cut = pictures.some(({ label }) => /, part \d+ of \d+/.test(label));
   const shown = pictures.length
     ? [
         `The board is also in ${pictures.length === 1 ? 'a picture' : `${pictures.length} pictures`}, attached with this prompt. Small black labels on ${pictures.length === 1 ? 'it' : 'them'} give the ids used in the JSON. If a picture and the JSON disagree, trust the JSON and say so.`,
-        ...pictures.map(({ file, label }) => `- ${file.replace(/^images\//, '')}: ${label}`),
+        ...(cut
+          ? [
+              'The board is large, so each overview shows all of it small, with no labels, and is followed by close-ups of its parts, numbered in rows from the top left. Close-ups overlap a little at their edges, so a part near an edge may appear in two of them.',
+            ]
+          : []),
+        ...pictures.map(({ file, label }) => `- ${file}: ${label}`),
       ].join('\n')
     : 'There are no pictures. The JSON holds the whole board.';
   return [
@@ -79,7 +85,7 @@ export function buildPrompt(input: ReviewInput, pictures: readonly PacketPicture
 const README = `Aakar: a board to take to a chat window
 
 1. Open a chat with a model you already use. A free plan is enough.
-2. Attach the pictures in the images folder, if the chat can take them.
+2. Attach the pictures (the .png files), if the chat can take them. Start with 1, which shows the whole board.
 3. Paste all of prompt.md into the message and send it.
 
 Nothing here was sent anywhere. You choose where it goes. The prompt holds your problem, your notes and

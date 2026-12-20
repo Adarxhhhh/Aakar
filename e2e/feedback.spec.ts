@@ -134,7 +134,7 @@ test('saves a prompt and pictures of the board to take to a chat', async ({ page
   const files = unzipSync(new Uint8Array(readFileSync(await file.path())));
   const names = Object.keys(files).map((name) => name.split('/').slice(1).join('/'));
   expect(names).toEqual(expect.arrayContaining(['prompt.md', 'README.txt']));
-  const pictures = names.filter((name) => /^images\/1-.*\.png$/.test(name));
+  const pictures = names.filter((name) => /^1-.*\.png$/.test(name));
   expect(pictures).toHaveLength(1);
   const [, png] = Object.entries(files).find(([name]) => name.endsWith(pictures[0]!))!;
   // A real picture: the PNG signature, and more than a few bytes.
@@ -150,6 +150,43 @@ test('saves a prompt and pictures of the board to take to a chat', async ({ page
   expect(new Set(contacted.filter((origin) => origin.startsWith('http')))).toEqual(
     new Set([new URL(page.url()).origin]),
   );
+  expect(errors).toEqual([]);
+});
+
+test('cuts a large board into close-ups that can be read', async ({ page }) => {
+  test.slow();
+  const errors = watch(page);
+  await start(page);
+  await page.getByRole('button', { name: 'Boards', exact: true }).click();
+  await page.getByLabel('Choose a file to import').setInputFiles({
+    name: 'uber.aakar',
+    mimeType: 'application/octet-stream',
+    buffer: readFileSync(new URL('../fixtures/designs/uber.strong.aakar', import.meta.url)),
+  });
+  await expect(page.getByTestId('board-summary')).not.toContainText('Shapes on the board: 0.');
+  await page.keyboard.press('ControlOrMeta+Shift+Enter');
+  await expect(panel(page)).toContainText('Feedback ready');
+
+  const waiting = page.waitForEvent('download');
+  await panel(page).getByRole('button', { name: 'Download as a .zip' }).click();
+  const files = unzipSync(new Uint8Array(readFileSync(await (await waiting).path())));
+  const pictures = Object.entries(files)
+    .filter(([name]) => name.endsWith('.png'))
+    .map(([name, bytes]) => ({
+      name: name.split('/').at(-1)!,
+      // A PNG says how large it is just after its signature.
+      width: new DataView(bytes.buffer, bytes.byteOffset).getUint32(16),
+      height: new DataView(bytes.buffer, bytes.byteOffset).getUint32(20),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  expect(pictures[0]!.name).toBe('1-whole-board.png');
+  const parts = pictures.filter((one) => /-whole-board-part-/.test(one.name));
+  expect(parts.length).toBeGreaterThan(1);
+  for (const one of pictures) expect(Math.max(one.width, one.height)).toBeLessThanOrEqual(1568);
+  // Cut so that a box is not shrunk to nothing: each close-up is drawn nearly at full size.
+  for (const one of parts) expect(Math.max(one.width, one.height)).toBeGreaterThan(900);
+  const [, prompt] = Object.entries(files).find(([name]) => name.endsWith('/prompt.md'))!;
+  expect(new TextDecoder().decode(prompt)).toContain('close-ups of its parts');
   expect(errors).toEqual([]);
 });
 

@@ -20,9 +20,9 @@ describe('the folder for a chat window', () => {
 
   it('names the pictures in order, safe as file names', () => {
     expect(pictureNames([image('Whole board'), image('Caching: the "hot" key / dive')])).toEqual([
-      { file: 'images/1-whole-board.png', label: 'Whole board', stepIds: ['high_level_design'] },
+      { file: '1-whole-board.png', label: 'Whole board', stepIds: ['high_level_design'] },
       {
-        file: 'images/2-caching-the-hot-key-dive.png',
+        file: '2-caching-the-hot-key-dive.png',
         label: 'Caching: the "hot" key / dive',
         stepIds: ['high_level_design'],
       },
@@ -42,6 +42,12 @@ describe('the folder for a chat window', () => {
     expect(board.rubric).toEqual(input.rubric);
   });
 
+  it('tells the chat how a large board is cut up', () => {
+    const cut = pictureNames([image('Whole board'), image('Whole board, part 1 of 4 (row 1, column 1)')]);
+    expect(buildPrompt(input, cut)).toContain('close-ups of its parts');
+    expect(buildPrompt(input, pictureNames([image('Whole board')]))).not.toContain('close-ups');
+  });
+
   it('never carries a picture inside the text', () => {
     const text = buildPrompt({ ...input, images: [image('Whole board')] }, []);
     expect(text).not.toContain('AAAA');
@@ -53,8 +59,8 @@ describe('the folder for a chat window', () => {
     expect(files.map((file) => file.path)).toEqual([
       'prompt.md',
       'README.txt',
-      'images/1-whole-board.png',
-      'images/2-a-dive.png',
+      '1-whole-board.png',
+      '2-a-dive.png',
     ]);
     expect(files[2]!.bytes).toBe(png);
     expect(new TextDecoder().decode(files[1]!.bytes)).toContain('Nothing here was sent anywhere');
