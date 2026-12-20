@@ -1,0 +1,52 @@
+{
+  "id": "spotify",
+  "title": "Spotify",
+  "aliases": ["music streaming", "music app", "audio streaming", "music player"],
+  "summary": "Play any song at once, and collect favourites into playlists.",
+  "difficulty": "medium",
+  "tags": ["media", "streaming", "read heavy"],
+  "brief": {
+    "whatItIs": "A music service where people search a large catalogue, play songs and podcasts, and make playlists that they can share or save for offline listening.",
+    "keyActions": [
+      "Search for songs, artists and albums",
+      "Play a track and skip around",
+      "Make and share playlists",
+      "Download music for offline listening",
+      "Get suggested music"
+    ],
+    "scaleNotes": [
+      "About 100 million tracks",
+      "About 250 million daily listeners",
+      "A track is a few megabytes"
+    ],
+    "askTheInterviewer": [
+      "Are podcasts in scope?",
+      "How quickly must playback start?",
+      "Are suggestions part of this design?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask why starting a song feels instant.",
+    "Think about how differently popular and rare songs are played.",
+    "Consider what listening history could be used for."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "100 million tracks at a few qualities is around 1 PB.",
+      "A few million people pressing play each minute is tens of thousands of requests a second."
+    ],
+    "keyChallenges": [
+      "Instant playback.",
+      "Serving popular tracks cheaply.",
+      "Turning listening events into suggestions."
+    ],
+    "commonDeepDives": [
+      "Object storage behind a content delivery network.",
+      "Search and catalogue services with caching.",
+      "An event pipeline for listening history."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

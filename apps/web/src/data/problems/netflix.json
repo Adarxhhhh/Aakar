@@ -1,0 +1,52 @@
+{
+  "id": "netflix",
+  "title": "Netflix",
+  "aliases": ["movie streaming", "video on demand", "streaming service", "tv streaming"],
+  "summary": "Stream films and series that play smoothly on any device.",
+  "difficulty": "hard",
+  "tags": ["media", "streaming", "read heavy"],
+  "brief": {
+    "whatItIs": "A subscription service for watching films and series. People browse a catalogue, get suggestions, and play a title on a phone, computer or television.",
+    "keyActions": [
+      "Browse and search the catalogue",
+      "Play a film or episode",
+      "Carry on where they left off",
+      "Get suggestions",
+      "Download titles to watch offline"
+    ],
+    "scaleNotes": [
+      "About 200 million subscribers",
+      "Tens of millions watching at the same evening hour",
+      "A few tens of thousands of titles"
+    ],
+    "askTheInterviewer": [
+      "Is preparing new titles part of the design?",
+      "Are live events in scope?",
+      "How personal must the home page be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Notice that the catalogue is small but each title is very large.",
+    "Ask where the video bytes should be served from.",
+    "Think about what one title needs for many screens and speeds."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "20 million streams at 5 Mbit/s is about 100 Tbit/s.",
+      "The catalogue fits in one database; the video files are petabytes."
+    ],
+    "keyChallenges": [
+      "Enormous outgoing traffic.",
+      "Starting quickly and not stalling.",
+      "A personal home page at scale."
+    ],
+    "commonDeepDives": [
+      "Encoding each title into several qualities ahead of release.",
+      "Caches placed inside or near viewers' networks, filled in quiet hours.",
+      "Adaptive bitrate, and an offline pipeline for suggestions."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "google-calendar",
+  "title": "Google Calendar",
+  "aliases": ["calendar", "shared calendar", "scheduling app", "meeting scheduler"],
+  "summary": "Keep events, invite others and be reminded at the right time.",
+  "difficulty": "medium",
+  "tags": ["consistency", "social", "booking"],
+  "brief": {
+    "whatItIs": "An online calendar for personal and work events. People create one-off or repeating events, invite others, see when colleagues are free and receive reminders.",
+    "keyActions": [
+      "Create, change and delete events",
+      "Make an event repeat",
+      "Invite people and answer invitations",
+      "See when several people are free",
+      "Receive reminders"
+    ],
+    "scaleNotes": [
+      "About 500 million users",
+      "A few events a user a day",
+      "Calendars are viewed far more often than changed"
+    ],
+    "askTheInterviewer": [
+      "Is booking rooms part of the design?",
+      "What happens when one event of a series is changed?",
+      "Across how many time zones do invitations go?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how to store a weekly meeting that never ends.",
+    "Think about an event when the clocks change for summer.",
+    "Consider how reminders are found in time."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 20,000 event writes a second if each user adds three a day.",
+      "A week's view touches only tens of events."
+    ],
+    "keyChallenges": [
+      "Repeating events with exceptions.",
+      "Time zones.",
+      "Quick free and busy lookups across many people."
+    ],
+    "commonDeepDives": [
+      "Storing a rule and expanding it when read.",
+      "A time-ordered queue of reminders.",
+      "Sharing, permissions and keeping devices in step."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "google-maps",
+  "title": "Google Maps",
+  "aliases": ["maps", "navigation app", "route planner", "online maps"],
+  "summary": "Browse a map, find places and get directions with live traffic.",
+  "difficulty": "hard",
+  "tags": ["location", "read heavy", "streaming"],
+  "brief": {
+    "whatItIs": "A map of the world that people pan and zoom, search for places on, and use for directions and arrival times that take current traffic into account.",
+    "keyActions": [
+      "Pan and zoom the map",
+      "Search for a place or address",
+      "Get a route between two points",
+      "See how long it will take now",
+      "Follow turn-by-turn directions"
+    ],
+    "scaleNotes": [
+      "About 1 billion monthly users",
+      "Road data covers hundreds of millions of road segments",
+      "Millions of phones report their position while driving"
+    ],
+    "askTheInterviewer": [
+      "Which ways of travelling are needed?",
+      "How fresh must traffic be?",
+      "Must maps work without a connection?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask why the whole map is never sent to a phone.",
+    "Think about finding a route across a continent quickly.",
+    "Consider where traffic information could come from."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Map tiles for all zoom levels run to many terabytes but change slowly.",
+      "A million drivers reporting every 5 seconds is 200,000 updates a second."
+    ],
+    "keyChallenges": [
+      "Serving map images or vectors worldwide.",
+      "Fast routing on a huge road network.",
+      "Live traffic and good arrival estimates."
+    ],
+    "commonDeepDives": [
+      "Precomputed tiles behind a content delivery network.",
+      "Splitting the road graph and precomputing shortcuts.",
+      "A stream of position reports into traffic speeds."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

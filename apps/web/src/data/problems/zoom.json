@@ -1,0 +1,52 @@
+{
+  "id": "zoom",
+  "title": "Zoom",
+  "aliases": ["video conferencing", "video calls", "video meetings", "google meet"],
+  "summary": "Meet over live video and audio with many people at once.",
+  "difficulty": "hard",
+  "tags": ["real time", "media", "streaming"],
+  "brief": {
+    "whatItIs": "A video meeting service. People join with a link, see and hear one another live, share their screens and can record the meeting.",
+    "keyActions": [
+      "Start a meeting and share its link",
+      "Join with camera and microphone",
+      "Mute, or turn the camera off",
+      "Share their screen",
+      "Record the meeting"
+    ],
+    "scaleNotes": [
+      "About 300 million meeting participants a day",
+      "A meeting usually has under 10 people but may have 1,000",
+      "Delay should stay under a quarter of a second"
+    ],
+    "askTheInterviewer": [
+      "What is the largest meeting to support?",
+      "Must recordings be ready at once?",
+      "Is a chat alongside needed?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask whether everyone can simply send video to everyone else.",
+    "Think about one participant on a weak connection.",
+    "Separate arranging a call from carrying its sound and pictures."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "One video stream is about 1 to 3 Mbit/s.",
+      "A few million people in calls at once means many terabits a second of media."
+    ],
+    "keyChallenges": [
+      "Low delay.",
+      "Scaling with the number of people in a meeting.",
+      "Coping with poor and changing networks."
+    ],
+    "commonDeepDives": [
+      "Selective forwarding servers against mesh and mixing.",
+      "Signalling, and traversing home networks.",
+      "Several video qualities at once, chosen for each viewer."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

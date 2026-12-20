@@ -1,0 +1,52 @@
+{
+  "id": "gmail",
+  "title": "Gmail",
+  "aliases": ["email service", "webmail", "email system", "outlook"],
+  "summary": "Send, receive and search email with a large mailbox for each person.",
+  "difficulty": "medium",
+  "tags": ["messaging", "storage", "search"],
+  "brief": {
+    "whatItIs": "An email service on the web. It sends and receives mail to any address, sorts it, filters out junk and lets people search everything they have kept.",
+    "keyActions": [
+      "Send an email with attachments",
+      "Receive mail from any provider",
+      "Sort mail with folders or labels",
+      "Search their mail",
+      "Have junk mail set aside"
+    ],
+    "scaleNotes": [
+      "About 1 billion users",
+      "Each receives about 40 emails a day",
+      "Several gigabytes of storage a user"
+    ],
+    "askTheInterviewer": [
+      "Must the service exchange mail with other providers?",
+      "How large may an attachment be?",
+      "How fresh must search be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what happens when the other side's mail server is down.",
+    "Think about one attachment sent to a thousand people.",
+    "Notice that people only ever search their own mail."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 40 billion emails a day, roughly 460,000 a second.",
+      "Several billion gigabytes of storage in all."
+    ],
+    "keyChallenges": [
+      "Reliable delivery with other servers.",
+      "Storage and search per user at vast scale.",
+      "Keeping out junk and harmful mail."
+    ],
+    "commonDeepDives": [
+      "Queues with retries for outgoing mail.",
+      "Partitioning mailboxes and search indexes by user.",
+      "Storing attachments once, and filtering pipelines."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

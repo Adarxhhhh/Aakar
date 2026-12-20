@@ -1,0 +1,52 @@
+{
+  "id": "stock-exchange",
+  "title": "Stock Exchange",
+  "aliases": ["trading exchange", "matching engine", "order matching system"],
+  "summary": "Match buy and sell orders fairly and very fast.",
+  "difficulty": "hard",
+  "tags": ["real time", "consistency", "payments"],
+  "brief": {
+    "whatItIs": "The system at the heart of a market. It takes orders from brokers, matches buyers with sellers by price and arrival time, and publishes the prices.",
+    "keyActions": [
+      "Place a buy or sell order",
+      "Cancel an order",
+      "Be told when it is filled",
+      "Watch live prices and the order book",
+      "See a record of trades"
+    ],
+    "scaleNotes": [
+      "About 100,000 orders a second at peak",
+      "A few thousand traded shares",
+      "Matching should take well under a millisecond"
+    ],
+    "askTheInterviewer": [
+      "Which order types are needed?",
+      "How must the system recover after a failure?",
+      "Is risk checking before matching in scope?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what decides which of two equal orders goes first.",
+    "Think about why one thread per share might be a good thing.",
+    "Consider how a standby could reach exactly the same state."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About a billion orders in a busy day.",
+      "The open order book for one share fits easily in memory."
+    ],
+    "keyChallenges": [
+      "Very low and predictable delay.",
+      "Strict order of processing.",
+      "No lost trades after a crash."
+    ],
+    "commonDeepDives": [
+      "An in-memory order book with price and time priority.",
+      "A sequenced log that replicas replay.",
+      "Fanning out market data separately from matching."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

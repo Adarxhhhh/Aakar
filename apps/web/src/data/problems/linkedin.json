@@ -1,0 +1,48 @@
+{
+  "id": "linkedin",
+  "title": "LinkedIn",
+  "aliases": ["professional network", "career network", "social graph"],
+  "summary": "Connect with people you work with and discover who knows whom.",
+  "difficulty": "medium",
+  "tags": ["social", "search", "feed"],
+  "brief": {
+    "whatItIs": "A professional social network. People keep a profile of their work, connect with others, read a feed, search for people and see how they are linked.",
+    "keyActions": [
+      "Keep a profile",
+      "Send and accept connection requests",
+      "See how they are linked to someone",
+      "Get suggestions of people they may know",
+      "Search for people and posts"
+    ],
+    "scaleNotes": [
+      "About 1 billion members",
+      "A few hundred connections for a typical member",
+      "Profiles are viewed far more often than changed"
+    ],
+    "askTheInterviewer": [
+      "How many steps apart must we be able to show?",
+      "Are job listings in scope?",
+      "How fresh must suggestions be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Count how many people are three steps from someone.",
+    "Ask which answers can be prepared ahead of time.",
+    "Think about where a graph is best split across machines."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A few hundred billion connections in all.",
+      "With 500 each, second-degree contacts can reach hundreds of thousands."
+    ],
+    "keyChallenges": ["Traversing a very large graph quickly.", "Good suggestions.", "Search with filters."],
+    "commonDeepDives": [
+      "Storing adjacency lists and caching them.",
+      "Computing suggestions offline from mutual connections.",
+      "Searching from both ends to find the path between two people."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

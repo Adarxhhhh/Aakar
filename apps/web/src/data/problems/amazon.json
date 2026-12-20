@@ -1,0 +1,52 @@
+{
+  "id": "amazon",
+  "title": "Amazon",
+  "aliases": ["online store", "online shopping", "e-commerce site", "ecommerce"],
+  "summary": "Browse a huge catalogue, fill a basket and order with stock held correctly.",
+  "difficulty": "hard",
+  "tags": ["consistency", "search", "payments"],
+  "brief": {
+    "whatItIs": "An online shop with a very large range of goods. Shoppers search, compare, add to a basket, pay and follow their parcel.",
+    "keyActions": [
+      "Search and browse products",
+      "View a product and its reviews",
+      "Add items to a basket",
+      "Check out and pay",
+      "Track and return an order"
+    ],
+    "scaleNotes": [
+      "About 500 million products",
+      "About 10 million orders a day",
+      "Browsing outnumbers ordering by about 100 to 1"
+    ],
+    "askTheInterviewer": [
+      "Do other sellers list here?",
+      "When is stock set aside: at basket or at checkout?",
+      "Which parts must keep working during a failure?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Separate what may be slightly old from what must be exact.",
+    "Ask what states an order goes through.",
+    "Think about one step of checkout failing after others succeeded."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 115 orders a second on average, many times that in sale seasons.",
+      "Product pages are read tens of thousands of times a second."
+    ],
+    "keyChallenges": [
+      "Stock that is never oversold.",
+      "Fast search over a huge catalogue.",
+      "A checkout that survives partial failure."
+    ],
+    "commonDeepDives": [
+      "Stock reservation with expiry.",
+      "Orders as a state machine with compensating steps.",
+      "Caching and search indexes kept up to date from changes."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

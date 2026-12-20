@@ -1,0 +1,52 @@
+{
+  "id": "pastebin",
+  "title": "Pastebin",
+  "aliases": ["paste service", "text sharing", "code snippet sharing", "snippet sharing"],
+  "summary": "Paste some text, get a link, and share it.",
+  "difficulty": "easy",
+  "tags": ["storage", "read heavy", "caching"],
+  "brief": {
+    "whatItIs": "A simple site for sharing text such as code or logs. Someone pastes it, receives a short link, and anyone with the link can read it.",
+    "keyActions": [
+      "Create a paste and get a link",
+      "Read a paste from its link",
+      "Choose when it expires",
+      "Make it unlisted or private",
+      "Delete their own paste"
+    ],
+    "scaleNotes": [
+      "About 1 million new pastes a day",
+      "Reads outnumber writes by about 10 to 1",
+      "A paste is at most 10 MB, usually only a few kilobytes"
+    ],
+    "askTheInterviewer": [
+      "Can a paste be edited after it is made?",
+      "Are accounts required?",
+      "How should abusive content be handled?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask whether text and its details belong in the same store.",
+    "Think about how links are made short and unique.",
+    "Consider what happens to a paste after it expires."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 12 new pastes and 120 reads a second on average.",
+      "At 10 KB each that is 10 GB a day."
+    ],
+    "keyChallenges": [
+      "Storing both tiny and large text well.",
+      "Unique, hard-to-guess links.",
+      "Expiry and abuse."
+    ],
+    "commonDeepDives": [
+      "Object storage for contents and a database for details.",
+      "Cached reads through a content delivery network.",
+      "Cleaning up expired pastes, and rate limits."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

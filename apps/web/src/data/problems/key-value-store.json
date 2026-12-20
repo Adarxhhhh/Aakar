@@ -1,0 +1,52 @@
+{
+  "id": "key-value-store",
+  "title": "Key-Value Store",
+  "aliases": ["distributed key value store", "kv store", "dynamo", "nosql store"],
+  "summary": "Store values by key across many machines that may fail.",
+  "difficulty": "medium",
+  "tags": ["storage", "consistency", "infrastructure"],
+  "brief": {
+    "whatItIs": "A database that does one simple thing at great scale: it saves a value under a key and gives it back, spread over many machines and surviving failures.",
+    "keyActions": [
+      "Write a value under a key",
+      "Read it by the key",
+      "Delete it",
+      "Choose how strict reads and writes are",
+      "Add machines while it keeps running"
+    ],
+    "scaleNotes": [
+      "About 100 TB of data",
+      "About 100,000 reads and writes a second",
+      "Values are small, up to about 1 MB"
+    ],
+    "askTheInterviewer": [
+      "Must a read always see the latest write?",
+      "Should writes be accepted during a network split?",
+      "Are range queries needed?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how to decide which machines hold a key.",
+    "Think about two copies that disagree.",
+    "Consider how the others notice that a machine has died."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "100 TB with three copies is 300 TB, over a hundred machines at a few terabytes each.",
+      "Writes spread evenly are under a thousand a second per machine."
+    ],
+    "keyChallenges": [
+      "Partitioning and rebalancing.",
+      "Consistency against availability.",
+      "Detecting and repairing failures."
+    ],
+    "commonDeepDives": [
+      "Consistent hashing with replicas.",
+      "Quorum reads and writes, and resolving conflicts.",
+      "A log-structured storage engine, gossip and repair."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "digital-wallet",
+  "title": "Digital Wallet",
+  "aliases": ["e wallet", "mobile wallet", "money transfer", "peer to peer payments"],
+  "summary": "Hold money and send it to other people without losing a penny.",
+  "difficulty": "medium",
+  "tags": ["payments", "consistency"],
+  "brief": {
+    "whatItIs": "An app that holds a balance for each user. People add money, pay one another at once, and see every movement in their history.",
+    "keyActions": [
+      "Add money from a bank",
+      "Send money to another user",
+      "Check their balance",
+      "See past transactions",
+      "Withdraw to a bank"
+    ],
+    "scaleNotes": [
+      "About 50 million users",
+      "About 1,000 transfers a second at peak",
+      "Records must be kept for years"
+    ],
+    "askTheInterviewer": [
+      "Is more than one currency needed?",
+      "What limits apply to transfers?",
+      "How quickly must a transfer appear?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how a balance could ever be explained to an auditor.",
+    "Think about two transfers leaving one account at the same moment.",
+    "Consider what a retry after a timeout does."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Tens of millions of transfers a day.",
+      "Each transfer is at least two ledger entries, well under a kilobyte."
+    ],
+    "keyChallenges": [
+      "Balances that are never wrong.",
+      "Transfers across database partitions.",
+      "Safe retries and fraud checks."
+    ],
+    "commonDeepDives": [
+      "A double-entry ledger that is only added to.",
+      "Transactions, or steps with compensation, across partitions.",
+      "Idempotency keys and daily reconciliation."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

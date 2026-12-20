@@ -1,0 +1,52 @@
+{
+  "id": "typeahead",
+  "title": "Typeahead",
+  "aliases": ["autocomplete", "search suggestions", "search autocomplete", "type ahead"],
+  "summary": "Suggest completions while someone is still typing a search.",
+  "difficulty": "medium",
+  "tags": ["search", "caching", "read heavy"],
+  "brief": {
+    "whatItIs": "The drop-down under a search box that offers likely endings for what has been typed so far, updating with every letter.",
+    "keyActions": [
+      "See suggestions after each letter",
+      "See the most popular first",
+      "Pick a suggestion to search for it",
+      "Find newly popular searches",
+      "Not be shown offensive suggestions"
+    ],
+    "scaleNotes": [
+      "About 5 billion searches a day",
+      "About 10 suggestions requested per search",
+      "A reply should take under 100 milliseconds"
+    ],
+    "askTheInterviewer": [
+      "How many suggestions are shown?",
+      "Are they personal or the same for everyone?",
+      "How soon must a new trend appear?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Work out how often a request arrives if every letter sends one.",
+    "Ask whether suggestions need to be calculated at the moment of typing.",
+    "Think about how the most common beginnings could be answered."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 580,000 requests a second on average.",
+      "A few hundred million distinct queries fit in tens of gigabytes."
+    ],
+    "keyChallenges": [
+      "Very fast lookup at high traffic.",
+      "Keeping rankings fresh.",
+      "Filtering what should not be shown."
+    ],
+    "commonDeepDives": [
+      "A prefix tree with the best results stored at each node.",
+      "Building it from query logs in the background.",
+      "Caching at the edge and in the browser, and splitting by prefix."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

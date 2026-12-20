@@ -1,0 +1,52 @@
+{
+  "id": "leaderboard",
+  "title": "Leaderboard",
+  "aliases": ["game leaderboard", "ranking system", "high score table", "score ranking"],
+  "summary": "Rank millions of players by score and show anyone's position.",
+  "difficulty": "easy",
+  "tags": ["real time", "caching", "write heavy"],
+  "brief": {
+    "whatItIs": "A ranking service for a game. Scores arrive as matches finish, and players can see the best in the world and where they themselves stand.",
+    "keyActions": [
+      "Record a new score",
+      "See the top 10 players",
+      "See their own rank",
+      "See players just above and below them",
+      "View daily, weekly and all-time tables"
+    ],
+    "scaleNotes": [
+      "About 25 million monthly players",
+      "About 5 million play each day",
+      "Ranks should update within seconds"
+    ],
+    "askTheInterviewer": [
+      "How are equal scores ordered?",
+      "Is a score the best result or a running total?",
+      "How are cheats kept out?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how expensive it is to work out one player's rank in a table.",
+    "Think about a structure that stays sorted as scores change.",
+    "Consider what to do when one server cannot hold everyone."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "5 million players at 10 matches a day is about 600 updates a second on average.",
+      "25 million entries fit in a few gigabytes of memory."
+    ],
+    "keyChallenges": [
+      "Fast rank for any player.",
+      "Splitting the table across machines.",
+      "Separate time windows."
+    ],
+    "commonDeepDives": [
+      "Sorted sets in memory.",
+      "Sharding by score range against by player.",
+      "Durable storage behind the cache, and a new table for each period."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

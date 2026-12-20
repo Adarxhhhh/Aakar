@@ -1,0 +1,52 @@
+{
+  "id": "airbnb",
+  "title": "Airbnb",
+  "aliases": ["home rental", "vacation rental", "holiday lettings", "hotel booking"],
+  "summary": "Find a place to stay and book it for certain dates.",
+  "difficulty": "hard",
+  "tags": ["booking", "search", "payments"],
+  "brief": {
+    "whatItIs": "A marketplace where hosts offer rooms and homes, and guests search by place and date, book a stay, pay and leave a review.",
+    "keyActions": [
+      "List a place with photos and a calendar",
+      "Search by location, dates and guests",
+      "Book a stay",
+      "Pay, or be refunded after cancelling",
+      "Review a stay"
+    ],
+    "scaleNotes": [
+      "About 7 million listings",
+      "About 100 million monthly users",
+      "Searches outnumber bookings by about 1,000 to 1"
+    ],
+    "askTheInterviewer": [
+      "Does a host approve each booking?",
+      "How are payments to hosts timed?",
+      "May search results lag behind the calendar a little?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how two guests are stopped from booking the same nights.",
+    "Think about searching by place and by dates together.",
+    "Consider a payment that fails after the dates are held."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A few bookings a second on average against thousands of searches.",
+      "Seven million listings with a year of dates is a few billion calendar entries."
+    ],
+    "keyChallenges": [
+      "No double booking.",
+      "Fast search over place, dates and filters.",
+      "Keeping payment and reservation in step."
+    ],
+    "commonDeepDives": [
+      "Constraints or locks on a listing's dates.",
+      "A search index updated from calendar changes.",
+      "Holding dates during payment, with expiry."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

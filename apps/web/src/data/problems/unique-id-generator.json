@@ -1,0 +1,48 @@
+{
+  "id": "unique-id-generator",
+  "title": "Unique ID Generator",
+  "aliases": ["id generator", "distributed id generator", "unique id service", "snowflake"],
+  "summary": "Hand out ids that never repeat, across many machines.",
+  "difficulty": "easy",
+  "tags": ["infrastructure", "consistency"],
+  "brief": {
+    "whatItIs": "A small service that gives other programs identifiers that are never issued twice, even with many machines creating them at the same time.",
+    "keyActions": [
+      "Ask for a new id",
+      "Ask for many at once",
+      "Sort records roughly by when they were made",
+      "Keep working when a machine fails",
+      "Add machines without clashes"
+    ],
+    "scaleNotes": [
+      "Hundreds of thousands of ids a second",
+      "Each id fits in 64 bits",
+      "An id should be ready within a millisecond"
+    ],
+    "askTheInterviewer": [
+      "Must ids increase with time?",
+      "Is it a problem if they can be guessed?",
+      "Are gaps acceptable?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what happens if a single counter is the only source.",
+    "Think about how two machines can work without talking to each other.",
+    "Consider a clock that jumps backwards."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "41 bits of milliseconds last about 69 years.",
+      "12 bits of sequence allow about 4 million ids a second on one machine."
+    ],
+    "keyChallenges": ["No duplicates without central coordination.", "Rough time ordering.", "Clock faults."],
+    "commonDeepDives": [
+      "Splitting the bits into time, machine and sequence.",
+      "Handing out ranges from a database against random ids.",
+      "Assigning machine numbers safely."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "reddit",
+  "title": "Reddit",
+  "aliases": ["forum", "discussion board", "community forum", "hacker news"],
+  "summary": "Post in communities, discuss in nested comments and vote.",
+  "difficulty": "medium",
+  "tags": ["feed", "social", "read heavy"],
+  "brief": {
+    "whatItIs": "A collection of communities where people share links and writing, discuss them in threads of replies, and vote so that the best rise to the top.",
+    "keyActions": [
+      "Create or join a community",
+      "Post a link or some text",
+      "Comment and reply to comments",
+      "Vote up or down",
+      "Sort by hot, new or top"
+    ],
+    "scaleNotes": [
+      "About 50 million daily users",
+      "Votes far outnumber posts and comments",
+      "Popular threads have tens of thousands of comments"
+    ],
+    "askTheInterviewer": [
+      "How quickly must the ranking respond to votes?",
+      "Is moderation in scope?",
+      "Can a person change their vote?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how a ranking can favour new posts as well as popular ones.",
+    "Think about storing replies to replies.",
+    "Consider many votes arriving for one post at once."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Perhaps a billion votes a day, about 12,000 a second.",
+      "Front pages are read far more than anything is written."
+    ],
+    "keyChallenges": [
+      "Ranking that changes with time and votes.",
+      "Loading deep comment trees.",
+      "Counting votes once each at high rates."
+    ],
+    "commonDeepDives": [
+      "Precomputed ranked lists for each community.",
+      "Modelling comment trees for paging.",
+      "Buffering vote counts, and feeds built from joined communities."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

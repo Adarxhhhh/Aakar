@@ -1,0 +1,49 @@
+{
+  "id": "message-queue",
+  "title": "Message Queue",
+  "aliases": ["distributed message queue", "message broker", "event streaming platform", "pub sub"],
+  "summary": "Carry messages between services durably, in order, at high volume.",
+  "difficulty": "medium",
+  "tags": ["messaging", "infrastructure", "write heavy"],
+  "brief": {
+    "whatItIs": "A service that lets one program leave messages for others to process later. Messages are stored safely until the programs reading them have dealt with them.",
+    "keyActions": [
+      "Publish a message to a topic",
+      "Read messages from a topic",
+      "Share the work among a group of readers",
+      "Confirm a message is done",
+      "Read old messages again"
+    ],
+    "scaleNotes": [
+      "About 1 million messages a second",
+      "A message is about 1 KB",
+      "Keep messages for 7 days"
+    ],
+    "askTheInterviewer": [
+      "Must order be kept, and across what?",
+      "Is delivering twice acceptable?",
+      "Do messages disappear once read, or stay?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what \"delivered\" can promise if a reader crashes.",
+    "Think about how to keep order while many readers share the work.",
+    "Consider what happens when a broker machine is lost."
+  ],
+  "referenceNotes": {
+    "scaleHints": ["About 1 GB a second coming in.", "Seven days is roughly 600 TB before copies."],
+    "keyChallenges": [
+      "Durability at high throughput.",
+      "Ordering with parallel readers.",
+      "Delivery guarantees."
+    ],
+    "commonDeepDives": [
+      "An append-only log split into partitions.",
+      "Replication with a leader for each partition.",
+      "Reader positions, group rebalancing and safe retries."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

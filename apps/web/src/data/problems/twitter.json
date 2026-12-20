@@ -1,0 +1,52 @@
+{
+  "id": "twitter",
+  "title": "Twitter",
+  "aliases": ["microblog", "microblogging", "tweet service", "x timeline"],
+  "summary": "Post short messages and read those of the people you follow.",
+  "difficulty": "medium",
+  "tags": ["feed", "social", "read heavy"],
+  "brief": {
+    "whatItIs": "A social network for short public messages. People follow accounts, read a home timeline of what those accounts post, and see what is being talked about.",
+    "keyActions": [
+      "Post a short message",
+      "Follow and unfollow accounts",
+      "Read a home timeline",
+      "Repost, reply and like",
+      "Search messages and see popular topics"
+    ],
+    "scaleNotes": [
+      "About 200 million daily users",
+      "About 500 million messages a day",
+      "Some accounts have over 100 million followers"
+    ],
+    "askTheInterviewer": [
+      "Must the timeline be strictly in time order?",
+      "How soon must a new message reach followers?",
+      "Are search and popular topics in scope?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Compare the cost of building a timeline when posting with building it when reading.",
+    "Ask what one very popular account does to your design.",
+    "Think about how a topic is judged to be rising."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 6,000 messages a second on average, more during big events.",
+      "Timeline reads are many times the rate of posting."
+    ],
+    "keyChallenges": [
+      "Fast timelines for everyone.",
+      "Accounts with huge followings.",
+      "Counting topics over a moving period."
+    ],
+    "commonDeepDives": [
+      "A mix of fan-out on write and on read.",
+      "Timeline caches holding message ids.",
+      "Stream processing for popular topics, and a search index."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "slack",
+  "title": "Slack",
+  "aliases": ["team chat", "workplace messaging", "work chat", "microsoft teams"],
+  "summary": "Talk with colleagues in channels, with history you can search.",
+  "difficulty": "medium",
+  "tags": ["messaging", "real time", "search"],
+  "brief": {
+    "whatItIs": "A chat tool for workplaces. Each organisation has its own space with channels, direct messages and threads, and everything said can be found later.",
+    "keyActions": [
+      "Join channels and post messages",
+      "Reply in a thread",
+      "See who is online",
+      "See what is unread and be notified",
+      "Search past messages"
+    ],
+    "scaleNotes": [
+      "About 20 million daily users",
+      "Channels with up to tens of thousands of members",
+      "Messages should arrive within a second"
+    ],
+    "askTheInterviewer": [
+      "How long is history kept?",
+      "Are file uploads and calls in scope?",
+      "Must people in one organisation ever talk to another?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how a message reaches every member of a large channel.",
+    "Think about how to remember what each person has read.",
+    "Notice that organisations are mostly independent of one another."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 1 billion messages a day, roughly 12,000 a second.",
+      "Each message is read many times, mostly soon after it is sent."
+    ],
+    "keyChallenges": [
+      "Real-time delivery to large channels.",
+      "Unread counts that stay right.",
+      "Search across years of history."
+    ],
+    "commonDeepDives": [
+      "A gateway of persistent connections with publish and subscribe.",
+      "Partitioning by organisation.",
+      "A read position for each person and channel, and a search index."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}
