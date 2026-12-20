@@ -37,6 +37,12 @@ interface Stored {
   customData?: { sd?: Record<string, unknown> };
   text?: string;
   strokeStyle?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  startBinding?: object | null;
+  endBinding?: object | null;
 }
 
 /** The board as a file, which is what has to carry the meaning. */
@@ -131,6 +137,46 @@ test('places by search and by dragging, and keeps what the inspector is told', a
     notes: '<img src=x onerror=alert(1)>',
   });
   expect([...seen.hosts]).toEqual([ORIGIN]);
+  expect(seen.errors).toEqual([]);
+});
+
+test('builds twenty joined components with the keyboard alone', async ({ page }) => {
+  // Section 15.4, item 2. A person still has to time it.
+  const seen = watch(page);
+  await open(page);
+  const parts = ['dns', 'cdn', 'load', 'gateway', 'rate', 'service', 'cache', 'sql', 'object', 'warehouse'];
+  parts.push('stream', 'queue', 'worker', 'notif', 'auth', 'search', 'monitor', 'logging', 'mobile');
+
+  await page.keyboard.press('/');
+  await page.keyboard.type('web');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+
+  const menu = page.getByRole('combobox', { name: 'Search components' });
+  for (const [i, words] of parts.entries()) {
+    // Along a row of five, then down, then back the other way.
+    const next = i + 1;
+    const way = next % 5 === 0 ? 'Down' : Math.floor(next / 5) % 2 ? 'Left' : 'Right';
+    await page.keyboard.press(`ControlOrMeta+Arrow${way}`);
+    await expect(menu).toBeFocused();
+    await page.keyboard.type(words);
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeHidden();
+  }
+  await count(page, 39);
+
+  const { elements } = await exported(page);
+  expect(meanings(elements).filter((sd) => sd.kind)).toHaveLength(20);
+  const arrows = elements.filter((element) => element.type === 'arrow');
+  expect(arrows.filter((arrow) => arrow.startBinding && arrow.endBinding)).toHaveLength(19);
+  const shapes = elements.filter((element) => element.type === 'rectangle');
+  const stacked = shapes.filter((a) =>
+    shapes.some(
+      (b) =>
+        a !== b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height,
+    ),
+  );
+  expect(stacked).toEqual([]);
   expect(seen.errors).toEqual([]);
 });
 

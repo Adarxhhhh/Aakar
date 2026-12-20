@@ -48,6 +48,7 @@ import {
   type TextStyle,
 } from '../engine/index.ts';
 import { buildComponent, looseText, type Looks } from '../palette/build.ts';
+import { SIZES } from '../palette/catalogue.ts';
 import { buildTemplate, type Template } from '../palette/templates.ts';
 import { logError } from '../shared/logger.ts';
 import { fitBox, panBy, toScene, toScreen, visibleBox, zoomAt, type Viewport } from '../render/viewport.ts';
@@ -72,6 +73,7 @@ import {
   unpadded,
   type Handle,
 } from './handles.ts';
+import { freeSpot } from './placing.ts';
 import { nameBox, textBox, type TextBox } from './textBox.ts';
 import { defaultStyles, isDrawTool, TOOLS, type DrawTool, type Tool } from './tools.ts';
 
@@ -192,9 +194,15 @@ const MAX_POINTS = 10_000;
 const DOT_OFFSET = 18;
 const DOT_NEAR = 30;
 const LASER_LASTS = 1000;
-/** Scene units between one component placed by a click and the next, and how many before starting over. */
-const CASCADE = 24;
-const CASCADES = 10;
+/**
+ * Screen pixels the toolbar and the side panels may cover at the top and at each side, and the room
+ * kept at the bottom.
+ */
+const COVERED_TOP = 80;
+const COVERED_SIDE = 270;
+const COVERED_BOTTOM = 24;
+/** Scene units from a shape to the component a key adds beside it. */
+const BESIDE = 80;
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (value: number) => Math.min(LIMIT, Math.max(-LIMIT, value));
@@ -332,8 +340,11 @@ export class Editor {
   erasing: ReadonlySet<string> = new Set();
   /** The laser pointer's recent path; `starts` marks the first point of a stroke. */
   private laser: { at: Point; time: number; starts: boolean }[] = [];
-  /** An arrow dropped on empty canvas, waiting for a component to be chosen. Its step is still open. */
-  private connecting: { arrow: string; at: Point } | null = null;
+  /**
+   * An arrow dropped on empty canvas, waiting for a component to be chosen. Its step is still open.
+   * One `asked` for by key goes again if nothing is chosen.
+   */
+  private connecting: { arrow: string; at: Point; asked?: boolean } | null = null;
   /** The pointer is close enough to the selected shape to offer its connector dots. */
   private nearSelected = false;
   private pointer: Point | null = null;
@@ -341,8 +352,6 @@ export class Editor {
   private copiedStyle: StylePatch | null = null;
   private pickImage: (() => void) | null = null;
   private findComponent: (() => void) | null = null;
-  /** How many components have been clicked onto the board without the view moving. */
-  private cascade = { view: '', step: 0 };
   /** The points an elbow draft was drawn with, before routing. */
   private drawn: readonly Point[] | null = null;
 
@@ -843,30 +852,75 @@ export class Editor {
     return buildComponent(kind, placing);
   }
 
-  /**
-   * Where something new goes: the given screen point, or else the middle of the view, each one a
-   * little further on than the last.
-   */
+  /** Where something new goes: the given screen point, or else the middle of the view. */
   private landing(at?: Point): Point {
-    if (at) return this.scenePoint({ x: at[0], y: at[1] });
-    const view = JSON.stringify(this.viewport);
-    this.cascade = { view, step: view === this.cascade.view ? (this.cascade.step + 1) % CASCADES : 0 };
-    const [x, y] = this.scenePoint({ x: this.width / 2, y: this.height / 2 });
-    const along = this.cascade.step * CASCADE;
-    return [x + along, y + along];
+    return this.scenePoint(at ? { x: at[0], y: at[1] } : { x: this.width / 2, y: this.height / 2 });
   }
 
-  /** Puts new elements on the board as one step, snapped as a whole, and selects them. */
-  private placeElements(elements: readonly Element[]): void {
+  /** The part of the view that the toolbar and panels do not usually cover, in scene units. */
+  private clearView(): Box {
+    const side = Math.min(COVERED_SIDE, this.width * 0.22);
+    const top = Math.min(COVERED_TOP, this.height * 0.12);
+    const [x, y] = this.scenePoint({ x: side, y: top });
+    const { zoom } = this.viewport;
+    return {
+      x,
+      y,
+      width: (this.width - 2 * side) / zoom,
+      height: (this.height - top - COVERED_BOTTOM) / zoom,
+    };
+  }
+
+  /** What a new thing must not land on. A zone takes in what it covers, so it avoids zones too. */
+  private taken(zone: boolean): Box[] {
+    return this.engine
+      .elements()
+      .filter((element) => {
+        if (element.type === 'arrow' || element.type === 'line') return false;
+        if (element.type === 'frame') return zone;
+        return !(element.type === 'text' && element.containerId);
+      })
+      .map(boundsOf);
+  }
+
+  /** Scrolls no further than it takes to have a box in the clear part of the view. */
+  private reveal(box: Box): void {
+    const view = this.clearView();
+    const shift = (start: number, size: number, from: number, room: number) => {
+      if (size > room) return from + (room - size) / 2 - start;
+      return Math.max(from - start, 0) + Math.min(from + room - start - size, 0);
+    };
+    const dx = shift(box.x, box.width, view.x, view.width);
+    const dy = shift(box.y, box.height, view.y, view.height);
+    if (!dx && !dy) return;
+    const { scrollX, scrollY } = this.viewport;
+    this.setViewport({ ...this.viewport, scrollX: scrollX + dx, scrollY: scrollY + dy });
+  }
+
+  /** How far to move a box so that it touches nothing, showing where it went. */
+  private clearOf(box: Box, zone: boolean): Point {
+    const spot = freeSpot(box, this.taken(zone), this.clearView());
+    this.reveal(spot);
+    return [spot.x - box.x, spot.y - box.y];
+  }
+
+  /**
+   * Puts new elements on the board as one step, snapped as a whole, and selects them. Without a place
+   * of their own, they are moved to free space first.
+   */
+  private placeElements(elements: readonly Element[], anywhere = true): void {
     if (this.readOnly || !elements.length) return;
     this.finish();
     // Labels and arrows follow their shapes, so the shapes alone are measured.
     const solid = elements.filter((e) => e.type !== 'arrow' && !(e.type === 'text' && e.containerId));
-    const box = commonBounds(solid);
+    const wanted = commonBounds(solid);
+    const zone = solid.some((element) => element.type === 'frame');
+    const [aside, down] = anywhere ? this.clearOf(wanted, zone) : [0, 0];
+    const box = { ...wanted, x: wanted.x + aside, y: wanted.y + down };
     let [dx, dy] = [0, 0];
     if (this.grid) [dx, dy] = [snapToGrid(box.x) - box.x, snapToGrid(box.y) - box.y];
     else if (this.snap) ({ dx, dy } = snapBox(box, this.statics(new Set()), 8 / this.viewport.zoom));
-    const placed = elements.map((e) => ({ ...e, x: clamp(e.x + dx), y: clamp(e.y + dy) }));
+    const placed = elements.map((e) => ({ ...e, x: clamp(e.x + aside + dx), y: clamp(e.y + down + dy) }));
     this.setTool('select');
     this.attempt(() => {
       this.engine.dispatch({ type: 'addElements', elements: placed });
@@ -875,11 +929,11 @@ export class Editor {
     this.emit(true);
   }
 
-  /** Adds a component from the library, at a screen point or in the middle of the view. */
+  /** Adds a component from the library, at a screen point or near the middle of the view. */
   placeComponent(kind: string, { at, tech }: { at?: Point; tech?: string } = {}): void {
     if (this.readOnly) return;
     this.finish();
-    this.placeElements(this.build(kind, this.landing(at), tech));
+    this.placeElements(this.build(kind, this.landing(at), tech), !at);
   }
 
   insertTemplate(template: Template): void {
@@ -898,13 +952,16 @@ export class Editor {
     this.placeElements([looseText(words, this.landing(), placing, { customData: { sd } })]);
   }
 
-  /** A saved template: its elements in the middle of the view, as one group and one step. */
+  /** A saved template: its elements near the middle of the view, as one group and one step. */
   insertCluster(elements: readonly Element[], files: ReadonlyMap<string, string> = new Map()): void {
     if (this.readOnly || !elements.length) return;
     this.finish();
     const box = commonBounds(elements);
     const [x, y] = this.landing();
-    const offset: Point = [x - (box.x + box.width / 2), y - (box.y + box.height / 2)];
+    const middle = { ...box, x: x - box.width / 2, y: y - box.height / 2 };
+    const zone = elements.some((element) => element.type === 'frame');
+    const [aside, down] = this.clearOf(middle, zone);
+    const offset: Point = [middle.x + aside - box.x, middle.y + down - box.y];
     const renamed = elements.map((element) =>
       element.type === 'image'
         ? { ...element, fileId: files.get(element.fileId) ?? element.fileId }
@@ -967,6 +1024,41 @@ export class Editor {
 
   // Quick connect.
 
+  /**
+   * Asks for a component joined to the selected shape, on the side an arrow key points to. False if
+   * there is not one shape to join from, so that the key keeps its usual meaning.
+   */
+  private connectTowards(way: Point): boolean {
+    const [source, second] = this.selectedElements();
+    if (!source || second || source.locked || !isBindable(source)) return false;
+    this.finish();
+    const from = boundsOf(source);
+    const [width, height] = SIZES.box;
+    const centre: Point = [from.x + from.width / 2, from.y + from.height / 2];
+    const x = centre[0] + way[0] * (from.width / 2 + BESIDE + width / 2);
+    const y = centre[1] + way[1] * (from.height / 2 + BESIDE + height / 2);
+    const wanted = { x: x - width / 2, y: y - height / 2, width, height };
+    const spot = freeSpot(wanted, this.taken(false), this.clearView(), way);
+    this.reveal(spot);
+    const at = this.gridPoint([spot.x + width / 2, spot.y + height / 2]);
+    const join = { elementId: source.id, focus: 0, gap: BIND_GAP };
+    const arrow = this.newElement('arrow', { ...fromPoints([centre, at]), startBinding: join });
+    this.askWhatFollows(arrow, at, true);
+    this.emit(true);
+    return true;
+  }
+
+  /** Adds an arrow that ends on empty canvas, and keeps its step open while its end is chosen. */
+  private askWhatFollows(arrow: Element, at: Point, asked: boolean): void {
+    this.engine.begin('connect');
+    this.attempt(() => {
+      this.engine.dispatch({ type: 'addElements', elements: [arrow] });
+      this.engine.select([arrow.id]);
+    });
+    if (this.engine.get(arrow.id)) this.connecting = { arrow: arrow.id, at, asked };
+    else this.engine.commit();
+  }
+
   /** Adds the chosen component where the arrow was dropped, joined to it, as part of the same step. */
   chooseComponent(kind: string): void {
     const connecting = this.connecting;
@@ -987,14 +1079,19 @@ export class Editor {
       // Selected, so that the next arrow can be drawn straight out of it.
       this.engine.select([shape.id]);
     });
-    this.finishConnect();
+    this.closeConnect(true);
   }
 
-  /** Keeps the arrow as it was dropped. */
+  /** Keeps an arrow as it was dropped, and takes back one asked for by key. */
   finishConnect(): void {
+    this.closeConnect(!this.connecting?.asked);
+  }
+
+  private closeConnect(keep: boolean): void {
     if (!this.connecting) return;
     this.connecting = null;
-    this.engine.commit();
+    if (keep) this.engine.commit();
+    else this.engine.rollback();
     this.emit(true);
   }
 
@@ -1472,14 +1569,14 @@ export class Editor {
       startBinding: join(shape),
       endBinding: target ? join(target) : null,
     });
+    // Over empty canvas, what the arrow leads to is asked for.
+    if (!target && !input.mod) return this.askWhatFollows(arrow, point, false);
     this.engine.begin('connect');
     this.attempt(() => {
       this.engine.dispatch({ type: 'addElements', elements: [arrow] });
       this.engine.select([arrow.id]);
     });
-    // Over empty canvas, what the arrow leads to is asked for. The step stays open until then.
-    if (!target && !input.mod && this.engine.get(arrow.id)) this.connecting = { arrow: arrow.id, at: point };
-    else this.engine.commit();
+    this.engine.commit();
   }
 
   /** Abandons the gesture in progress, leaving the board as it was before it. */
@@ -1534,6 +1631,10 @@ export class Editor {
     if (this.readOnly) return this.viewKey(input, key);
     if (mod && alt) return this.styleKey(code);
     if (key === 'enter' && this.enterKey(!mod && !shift && !alt)) return true;
+    if (mod && !shift && key.startsWith('arrow')) {
+      const way = NUDGES[key];
+      return way ? this.connectTowards(way) : false;
+    }
     if (mod) return this.commandKey(input, key);
     if (alt) return this.snapKey(code, shift);
     return this.plainKey(input, key);
