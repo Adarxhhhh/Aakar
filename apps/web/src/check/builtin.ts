@@ -12,7 +12,16 @@ import type { ProblemChecks } from './checks.ts';
 import { across } from './across.ts';
 import { corpusOf, type Corpus, type Unit } from './corpus.ts';
 import { fill } from './fill.ts';
-import { inScope, matchComponent, matchEstimate, matchFlow, matchWords, type Seen } from './match.ts';
+import { DIVES, ENOUGH, explained, mistakeCap, mistakes, pathCap, type Explained } from './judgement.ts';
+import {
+  inScope,
+  matchComponent,
+  matchEstimate,
+  matchFlow,
+  matchWords,
+  sayingAny,
+  type Seen,
+} from './match.ts';
 import { FORM, SIGNAL_CHECKS } from './signals.ts';
 
 interface Check extends Seen {
@@ -23,6 +32,8 @@ interface Check extends Seen {
   weight: number;
   criterion?: string;
   required?: boolean;
+  /** For a deep dive that was named: how far it was explained. */
+  explained?: Explained;
 }
 
 /**
@@ -32,8 +43,6 @@ interface Check extends Seen {
 const OWN_SHARE = { named: 0.75, general: 0.5 };
 /** A request's path is what joins the parts into a design, so it counts for two of them. */
 const FLOW_WEIGHT = 2;
-/** Level raises the bar only for deep dives. */
-const DIVES = { junior: 1, mid: 2, senior: 3, staff: 3 } as const;
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** What the problem expects of one group, matched. */
@@ -73,9 +82,17 @@ function expected(
       item(matchEstimate(one.quantity, input, units), { ...one, hint: messages.estimateHint }),
     );
   }
-  return checks[group].map((one) =>
-    item(matchWords(one.aliases, units), one, { weight: one.weight ?? 1, criterion: one.criterion }),
-  );
+  return checks[group].map((one) => {
+    const extra = { weight: one.weight ?? 1, criterion: one.criterion };
+    const seen = matchWords(one.aliases, units);
+    if (group !== 'deepDives' || !seen.value) return item(seen, one, extra);
+    // Naming a deep dive is not working through it: the best explanation of it counts.
+    const [best] = sayingAny(one.aliases, units)
+      .map((unit) => explained(unit.passage ?? unit, input.level))
+      .sort((a, b) => b.counts - a.counts);
+    const value = best!.counts === 1 ? 1 : 0.5;
+    return item({ ...seen, value }, one, { ...extra, explained: best });
+  });
 }
 
 /** The weighted share of the checks that were met, or nothing where there are none. */
@@ -88,13 +105,14 @@ function shareMet(checks: readonly Check[], dives: number): number | undefined {
     got += check.weight * check.value;
     of += check.weight;
   }
-  // Deep dives are a choice: a few of them earn full marks, not all of them.
+  // Deep dives are a choice: the best few of them earn full marks, not all of them.
   if (deep.length) {
     const needed = Math.min(dives, deep.length);
-    got += Math.min(
-      needed,
-      deep.reduce((sum, check) => sum + check.value, 0),
-    );
+    got += deep
+      .map((check) => check.explained?.counts ?? check.value)
+      .sort((a, b) => b - a)
+      .slice(0, needed)
+      .reduce((sum, counts) => sum + counts, 0);
     of += needed;
   }
   return of ? got / of : undefined;
@@ -134,8 +152,11 @@ function weigh(
 }
 
 /** A criterion out of 4. */
-function criterionScore({ own, rest, ownShare }: Weighed, dives: number): number {
-  const a = shareMet(own, dives);
+function criterionScore({ own, rest, ownShare }: Weighed, level: ReviewInput['level']): number {
+  const dives = DIVES[level];
+  const listed = shareMet(own, dives);
+  // How much of the list earns full marks depends on the level.
+  const a = listed === undefined ? undefined : Math.min(1, listed / ENOUGH[level]);
   const b = shareMet(rest, dives);
   const met = a === undefined || b === undefined ? (a ?? b ?? 0) : ownShare * a + (1 - ownShare) * b;
   return Math.round(4 * met);
@@ -165,8 +186,16 @@ function severityOf(check: Check): Finding['severity'] {
   return check.weight >= 2 || check.required ? 'major' : 'minor';
 }
 
+/** What a deep dive that was only partly explained still needs saying. */
+function unexplained(check: Check): string | undefined {
+  const missing = check.explained?.missing;
+  if (!missing?.length) return undefined;
+  return fill(messages.explain.how, { what: missing.map((one) => messages.explain[one]).join(', ') });
+}
+
 function suggestionOf(check: Check, index: number): Suggestion {
-  const partial = check.notesOnly ? messages.whyNotesOnly : messages.whyPartial;
+  let partial = check.notesOnly ? messages.whyNotesOnly : messages.whyPartial;
+  if (unexplained(check)) partial = messages.whyUnexplained;
   const changes = ['labelled_edges', 'clean_paths', 'connected', 'redundancy'].includes(check.id);
   let kind: Suggestion['kind'] = changes ? 'change' : 'add';
   if (check.value) kind = 'clarify';
@@ -178,7 +207,7 @@ function suggestionOf(check: Check, index: number): Suggestion {
     kind,
     title: capital(check.label),
     why: check.value ? partial : messages.why,
-    how: check.hint,
+    how: unexplained(check) ?? check.hint,
     ...targets(check),
   };
 }
@@ -220,14 +249,41 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
     step.checks.includes('estimates') && !input.lints.some((lint) => lint.id === 'estimates_missing');
   const content = own.length > 0 || (drawing && input.graph.nodes.length > 0) || estimating;
 
+  // A design that requests cannot get through, or that is wired wrongly, is held back.
+  const designed = drawing || step.checks.includes('deepDives');
+  const flows = checks ? checks.flows.map((flow) => matchFlow(flow.path, input.graph).value) : [];
+  const wrong = designed ? mistakes(input) : [];
+  const byPaths = designed ? pathCap(flows) : 4;
+  const byWiring = mistakeCap(wrong);
+  const cap = Math.min(byPaths, byWiring);
+  let held = false;
+  let wired = false;
+
   const scored = criteria.map(({ id }) => {
     const wanted = step.criteria.find((criterion) => criterion.id === id)?.signals ?? [];
     const general = wanted.map((signal) => signals.get(signal)!);
     const weighed = weigh(id, items, known, general);
     if (!content) return { id, score: 0, evidence: messages.evidence.nothing };
     const judgedOn = [...weighed.own, ...weighed.rest];
-    return { id, score: criterionScore(weighed, dives), evidence: evidence(judgedOn) };
+    const earned = criterionScore(weighed, input.level);
+    held ||= earned > byPaths;
+    wired ||= earned > byWiring;
+    return { id, score: Math.min(earned, cap), evidence: evidence(judgedOn) };
   });
+
+  const blockers = content
+    ? [
+        // The wiring is named where it is drawn, and elsewhere only said to hold the step back.
+        ...(drawing ? wrong : []).map(({ id, targets: found }) => ({
+          id: '',
+          severity: 'major' as const,
+          ...messages.mistakes[id],
+          ...(found.length ? { targets: found } : {}),
+        })),
+        ...(held ? [{ id: '', severity: 'major' as const, ...messages.held }] : []),
+        ...(wired && !drawing ? [{ id: '', severity: 'major' as const, ...messages.wired }] : []),
+      ]
+    : [];
 
   // Beside a list, the checks of tidiness are tips: offered last, and counted for nothing.
   const isTip = (check: Check) => items.length > 0 && isForm(check);
@@ -257,7 +313,7 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
     id: '',
     severity: severityOf(check),
     title: fill(check.value ? messages.partialGap : messages.gap, { label: check.label }),
-    detail: check.hint,
+    detail: unexplained(check) ?? check.hint,
     ...targets(check),
   });
 
@@ -275,14 +331,23 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
             .map((check) => ({ text: fill(messages.point, { label: check.label }), ...targets(check) }))
         : [],
       gaps: content
-        ? lacking.slice(0, LIMITS.gaps).map(gap)
+        ? [...blockers, ...lacking.map(gap)].slice(0, LIMITS.gaps)
         : [{ id: '', severity: 'major', title: messages.empty.title, detail: messages.empty.detail }],
-      suggestions: (content ? [...lacking, ...tips] : [...items, ...signals.values()])
-        .slice(0, LIMITS.suggestions)
-        .map((check, index) => {
-          const suggestion = suggestionOf(check, index);
+      suggestions: [
+        ...blockers.map(({ title, detail, ...rest }) => ({
+          id: '',
+          priority: 1 as const,
+          kind: 'change' as const,
+          title,
+          why: messages.whyHeld,
+          how: detail,
+          ...('targets' in rest ? { targets: rest.targets } : {}),
+        })),
+        ...(content ? [...lacking, ...tips] : [...items, ...signals.values()]).map((check, index) => {
+          const suggestion = suggestionOf(check, index + blockers.length);
           return isTip(check) ? { ...suggestion, priority: 3 as const } : suggestion;
         }),
+      ].slice(0, LIMITS.suggestions),
       followUps: step.followUps.slice(0, LIMITS.followUps),
     },
   };

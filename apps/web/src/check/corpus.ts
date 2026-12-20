@@ -15,6 +15,8 @@ export interface Unit {
   diagram: boolean;
   /** Names a part of the design or a link between parts, and is not something written about it. */
   part?: boolean;
+  /** The whole of what it belongs to: a row of the notes, or a deep-dive frame. */
+  passage?: { words: string; text: string };
 }
 
 export interface Corpus {
@@ -35,6 +37,20 @@ function strings(value: unknown): string[] {
     return [`${row.method} ${row.path}`, ...rest.flatMap(([, item]) => strings(item))];
   }
   return Object.entries(row).flatMap(([key, item]) => (SKIPPED.has(key) ? [] : strings(item)));
+}
+
+/** A section's wording, each piece with the row it came from, such as a topic and its trade-offs. */
+function passages(value: unknown): { text: string; passage: string }[] {
+  if (value === null || typeof value !== 'object') {
+    return strings(value).map((text) => ({ text, passage: text }));
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((row) => {
+      const said = strings(row);
+      return said.map((text) => ({ text, passage: said.join('. ') }));
+    });
+  }
+  return Object.entries(value).flatMap(([key, item]) => (SKIPPED.has(key) ? [] : passages(item)));
 }
 
 const unit = (text: string, extra: Partial<Unit>): Unit => ({
@@ -70,9 +86,22 @@ export function corpusOf({ graph, notes }: ReviewInput, framework: Framework): C
     ...graph.zones.flatMap((zone) => said([zone.name], { ref: zone.id, diagram: true })),
     ...graph.annotations.flatMap((note) => said([note.text], { ref: note.id, stepId: note.stepId })),
   ];
+  // What stands in one deep-dive frame is read together.
+  const framed = new Map<string, Unit['passage']>();
+  for (const zone of graph.zones) {
+    if (zone.kind !== 'deep_dive') continue;
+    const inside = new Set([zone.id, ...zone.members]);
+    const text = board
+      .filter((one) => inside.has(one.ref!))
+      .map((one) => one.text)
+      .join('. ');
+    for (const id of inside) framed.set(id, { text, words: searchable(text) });
+  }
   const sections = notes as Record<string, unknown>;
   const written = framework.steps.flatMap(({ id }) =>
-    [...strings(sections[id]), ...strings(notes.custom?.[id])].map((text) => unit(text, { stepId: id })),
+    [...passages(sections[id]), ...passages(notes.custom?.[id])].map(({ text, passage }) =>
+      unit(text, { stepId: id, passage: { text: passage, words: searchable(passage) } }),
+    ),
   );
-  return { board, notes: written };
+  return { board: board.map((one) => ({ ...one, passage: framed.get(one.ref!) })), notes: written };
 }

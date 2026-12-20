@@ -148,6 +148,11 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       and a thin board for each problem in `fixtures/problems/` (D84). Good boards
       score 99 or 100 and thin ones 2 to 25. Section 15.4 item 15 is met, tested offline in Chromium. 849 unit and property tests and the browser tests in three engines pass. Still
       to be done by a person: section 15.3 asks for at least ten of the boards to be looked over.
+- [x] Stricter check (between phases 14 and 15): paths that cannot be followed, mistakes in wiring and
+      deep dives that are only named now hold a score back, and level asks for more (D85 to D89). Ten
+      hand-written designs in five strengths show the order. The built-in check is still a check of coverage
+      and wiring. It cannot tell whether a reason is right, which is for phase 15's copied prompt or a local
+      model, and it is untested how well a small local model would do (D89's designs are the way to test it).
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with

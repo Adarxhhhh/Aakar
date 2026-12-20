@@ -1,0 +1,49 @@
+{
+  "nodes": [
+    ["rider", "client_mobile", "Rider app"],
+    ["driver", "client_mobile", "Driver app"],
+    ["gw", "api_gateway", "API gateway"],
+    ["loc", "service", "Location service"],
+    ["geo", "cache", "Redis geo index of drivers"],
+    ["ride", "service", "Ride service"],
+    ["match", "service", "Matching service"],
+    ["lock", "coordination", "Driver offer locks"],
+    ["db", "db_sql", "Rides database"],
+    ["q", "queue", "Ride requests queue"],
+    ["push", "notification_service", "Push notifications"]
+  ],
+  "edges": [
+    ["driver", "gw", "position every 5 s"],
+    ["gw", "loc", "update position"],
+    ["loc", "geo", "write latest point"],
+    ["rider", "gw", "fare and ride requests"],
+    ["gw", "ride", "create ride"],
+    ["ride", "db", "save ride and state"],
+    ["ride", "q", "needs a driver", "async"],
+    ["q", "match", "take request", "async"],
+    ["match", "geo", "nearby drivers"],
+    ["match", "lock", "lock one driver for 10 s"],
+    ["match", "db", "assign driver"],
+    ["match", "push", "offer the trip", "async"],
+    ["push", "driver", "offer"]
+  ],
+  "requirements": {
+    "functional": ["Rider gets a fare estimate for a destination", "Rider requests a ride", "A nearby driver is offered the trip", "Driver accepts or declines", "Rider follows the driver on a map"],
+    "nonFunctional": [["Match found", "within 1 minute"], ["No driver gets two offers at once", "always"], ["Location updates lag", "under 2 seconds"], ["Availability", "99.99%"]],
+    "outOfScope": ["Payments, ratings and ride sharing"],
+    "assumptions": ["10 million drivers sending a position every 5 seconds is 2 million writes per second", "About 20 million rides a day", "Latest positions need only about 1 GB of storage in memory"],
+    "questions": ["Do we show the price before the ride is requested?"]
+  },
+  "entities": [["Rider", "requests many rides", "id"], ["Driver", "has a car and a status, takes one ride at a time", "id"], ["Ride", "belongs to a rider and a driver, has a state", "id"], ["Location", "latest point per driver", "driver id"], ["Fare", "estimate for a route", "id"]],
+  "api": [["POST", "/fares", "{ pickup, destination }", "{ fareId, price, eta }"], ["POST", "/rides", "{ fareId }", "202 { rideId }"], ["PATCH", "/rides/{id}", "{ action: accept or decline }", "{ state }"], ["POST", "/drivers/location", "{ lat, lng }", "204"], ["GET", "/rides/{id}/driver", "", "live position over a websocket"]],
+  "flow": ["Driver: the app sends its position, the location service writes it to the geo index", "Rider: the ride service saves the request and queues it", "Matching: take a request, find drivers nearby, lock the closest, push the offer, wait 10 seconds then try the next", "If the matching server dies the message is not acknowledged and another takes it"],
+  "decisions": [["Keep positions only in memory", "because they are replaced every few seconds; we give up history"], ["Queue ride requests", "so that a surge waits in line instead of being dropped, at the cost of a little delay"]],
+  "dives": [
+    ["Finding drivers nearby", "Geohash cells in Redis, search the rider's cell and its neighbours, 2 million updates per second sharded by city", "A geo index in memory rather than a database index, because the write rate is too high for disk; we give up durability"],
+    ["Never double booking a driver", "A lock with a 10 second time to live on the driver id, released on decline", "A distributed lock instead of a database transaction, since the offer can simply expire; the risk is a lock service failure"],
+    ["Cutting location load", "The app sends less often when standing still, which halves the writes", "Adaptive updates save capacity but the map is a little staler"],
+    ["Surges and failures", "The queue absorbs a concert ending, matching workers scale on queue length, shards are replicated", "Per city partitions so one city's failure stays there, but hot cities need splitting further"]
+  ],
+  "failures": "Replicas take over a failed shard; drivers resend their position within seconds",
+  "monitoring": "Alert on match time and offers timing out"
+}

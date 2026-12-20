@@ -1,0 +1,38 @@
+{
+  "nodes": [
+    ["app", "client_third_party", "Application services"],
+    ["coord", "load_balancer", "Any node coordinates the request"],
+    ["n1", "db_key_value", "Storage node A"],
+    ["n2", "db_key_value", "Storage node B replica"],
+    ["n3", "db_key_value", "Storage node C replica"],
+    ["log", "file_system", "Commit log and SSTables"],
+    ["gossip", "coordination", "Gossip and failure detection"]
+  ],
+  "edges": [
+    ["app", "coord", "get and put"],
+    ["coord", "n1", "hash the key to its owner"],
+    ["n1", "n2", "replicate"],
+    ["n1", "n3", "replicate"],
+    ["n1", "log", "append, then flush"],
+    ["gossip", "n1", "heartbeats"]
+  ],
+  "requirements": {
+    "functional": ["Put a value under a key", "Get it by the key", "Delete it", "Choose the consistency of each read and write", "Add machines while it keeps running"],
+    "nonFunctional": [["Availability when machines fail", "99.99%"], ["Latency", "under 10 ms at p99"], ["No acknowledged write is lost", "durable"]],
+    "outOfScope": ["Transactions, range scans and secondary indexes"],
+    "assumptions": ["100 TB of data with 3 copies is 300 TB of storage, about 100 nodes", "100000 reads and writes per second"],
+    "questions": ["Is it acceptable to read a slightly old value?"]
+  },
+  "entities": [["Item", "key, value and version", "key"], ["Node", "owns many partitions", "node id"], ["Partition", "a range of the hash ring, has 3 replicas", "partition id"], ["Vector clock", "one per item version", "id"]],
+  "api": [["PUT", "/keys/{key}?w=quorum", "value, with last seen version", "200 { version }"], ["GET", "/keys/{key}?r=one", "", "value and version"], ["DELETE", "/keys/{key}", "", "204, leaves a tombstone"], ["POST", "/admin/nodes", "{ address }", "joins the ring"]],
+  "flow": ["Write: the coordinator sends to 3 replicas and answers after W of them have logged it", "Read: ask R replicas, return the newest version and repair the stale ones", "A node that is down gets its writes later by hinted handoff"],
+  "decisions": [["No single leader", "because writes must succeed during failures, at the cost of conflicts to resolve"], ["Log structured storage", "so that writes are sequential, but reads may check several files"]],
+  "dives": [
+    ["Partitioning", "Consistent hashing with virtual nodes, adding a machine moves about 1% of keys", "Consistent hashing rather than hash modulo N, because modulo moves nearly everything; it costs a ring to maintain"],
+    ["Consistency", "N is 3, W and R are chosen per request, W plus R above N reads the latest write", "Tunable quorum instead of fixed strong consistency, since callers trade latency for freshness"],
+    ["Conflicts", "Vector clocks find concurrent versions, last write wins by default", "Last write wins is simple but can drop an update"],
+    ["Failures and repair", "Gossip marks dead nodes, Merkle trees compare replicas in the background", "Anti-entropy costs bandwidth but heals what hints miss"]
+  ],
+  "failures": "Hinted handoff then Merkle tree repair; a node is replaced by streaming its ranges",
+  "monitoring": "Alert on latency, disk use and hints waiting"
+}

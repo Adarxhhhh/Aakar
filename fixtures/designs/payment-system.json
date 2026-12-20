@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    ["shop", "client_third_party", "Merchant server"],
+    ["buyer", "client_web", "Buyer's browser"],
+    ["gw", "api_gateway", "API gateway with merchant keys"],
+    ["pay", "service", "Payment service"],
+    ["vault", "service", "Card vault"],
+    ["db", "db_sql", "Payments database"],
+    ["ledger", "db_sql", "Ledger of double entries"],
+    ["net", "client_third_party", "Card network"],
+    ["events", "stream_log", "Payment events from an outbox"],
+    ["hook", "worker", "Webhook sender"],
+    ["recon", "scheduler", "Reconciliation job"]
+  ],
+  "edges": [
+    ["shop", "gw", "create payment"],
+    ["gw", "pay", "with idempotency key"],
+    ["pay", "db", "save state"],
+    ["buyer", "vault", "card details, straight to the vault"],
+    ["pay", "vault", "charge a token"],
+    ["vault", "net", "authorise"],
+    ["pay", "ledger", "debit and credit"],
+    ["db", "events", "change capture", "async"],
+    ["events", "hook", "status changed", "async"],
+    ["hook", "shop", "signed webhook"],
+    ["recon", "db", "compare with network files"],
+    ["recon", "net", "fetch settlement report"]
+  ],
+  "requirements": {
+    "functional": ["Start a payment for an order", "Collect card details safely", "Check whether a payment succeeded", "Refund a payment", "Notify the merchant of status changes"],
+    "nonFunctional": [["Never charge twice", "exactly once effect"], ["No payment record is lost", "durable, kept 7 years"], ["Availability", "99.99%"], ["Card data is protected", "PCI DSS"]],
+    "outOfScope": ["Payouts to merchants, fraud scoring and several currencies"],
+    "assumptions": ["10000 payments per second at peak", "About 100 million a day is 100 GB of storage a day"],
+    "questions": ["Do we capture at once or authorise first?"]
+  },
+  "entities": [["Merchant", "has many payments", "merchant id"], ["Payment", "belongs to a merchant, has a status", "payment id"], ["Refund", "belongs to a payment", "refund id"], ["LedgerEntry", "debit or credit, two per movement", "entry id"], ["Card token", "stands for a stored card", "token"]],
+  "api": [["POST", "/payments", "{ orderId, amount, currency } with Idempotency-Key", "201 { id, status }"], ["POST", "/payments/{id}/confirm", "{ cardToken }", "{ status }"], ["GET", "/payments/{id}", "", "{ status }"], ["POST", "/payments/{id}/refunds", "{ amount }", "201"], ["POST", "merchant webhook", "{ paymentId, status } signed", "200"]],
+  "flow": ["Pay: the merchant creates a payment, the browser gives the card to the vault, the service charges the token and writes the ledger", "Unknown outcome: on a timeout mark it pending and ask the network again, never charge again blindly", "Events come from the database so a status change and its message cannot disagree", "Webhooks are retried with backoff for days"],
+  "decisions": [["SQL database for payments", "because money needs transactions and constraints; it costs sharding by merchant later"], ["Card details go only to the vault", "so that the rest of the system is out of PCI scope, at the cost of a second integration"]],
+  "dives": [
+    ["Exactly once", "Store the idempotency key with a unique constraint in the same transaction, return the first answer to a repeat", "A database constraint rather than a cache check, because the cache can lose keys; it costs a write"],
+    ["Timeouts with the card network", "A payment moves through created, processing, succeeded or failed; unknown ones are queried and reconciled", "Waiting and checking instead of retrying the charge, since a retry might charge twice; the answer is slower"],
+    ["The ledger", "Append only, every movement is a debit and a credit that sum to zero", "Never update balances in place, because history must be auditable; reading a balance costs a sum"],
+    ["Security and failures", "Encrypt card numbers with keys in an HSM, sign webhooks, replicate synchronously to a second zone", "Synchronous replication costs latency but no payment can be lost"]
+  ],
+  "failures": "A replica takes over; reconciliation finds anything missed",
+  "monitoring": "Alert on success rate, pending payments and reconciliation mismatches"
+}

@@ -1,0 +1,53 @@
+{
+  "nodes": [
+    ["web", "client_web", "Web mail"],
+    ["out", "client_third_party", "Other mail providers"],
+    ["gw", "api_gateway", "API gateway"],
+    ["smtp", "service", "SMTP ingress"],
+    ["mail", "service", "Mail service"],
+    ["outq", "queue", "Outgoing mail queue"],
+    ["send", "worker", "SMTP sender"],
+    ["inq", "queue", "Incoming mail queue"],
+    ["proc", "worker", "Incoming processor"],
+    ["spam", "ml_service", "Spam and virus filter"],
+    ["meta", "db_wide_column", "Mailbox metadata by user"],
+    ["blobs", "object_store", "Bodies and attachments"],
+    ["idx", "db_search", "Search index per user"]
+  ],
+  "edges": [
+    ["web", "gw", "HTTPS"],
+    ["gw", "mail", "send, list, search"],
+    ["mail", "meta", "read mailbox"],
+    ["mail", "blobs", "read bodies"],
+    ["mail", "idx", "query"],
+    ["mail", "outq", "accepted to send", "async"],
+    ["outq", "send", "take", "async"],
+    ["send", "out", "SMTP"],
+    ["out", "smtp", "SMTP"],
+    ["smtp", "inq", "accept after writing", "async"],
+    ["inq", "proc", "take", "async"],
+    ["proc", "spam", "score it"],
+    ["proc", "blobs", "store body"],
+    ["proc", "meta", "add to inbox"],
+    ["proc", "idx", "index words", "async"]
+  ],
+  "requirements": {
+    "functional": ["Send an email with attachments", "Receive mail from any other provider", "Organise mail with folders and labels", "Search my own mail", "Put junk mail in a spam folder"],
+    "nonFunctional": [["Never lose a received email", "durable"], ["Inbox loads", "under 500 ms"], ["Availability", "99.99%"], ["Search results", "within 2 seconds"]],
+    "outOfScope": ["Calendar, chat and end to end encryption"],
+    "assumptions": ["1 billion users receiving 40 emails a day is about 460000 per second", "Several GB per user is exabytes of storage"],
+    "questions": ["Must we support old mail clients over IMAP?"]
+  },
+  "entities": [["User", "has one mailbox", "user id"], ["Email", "belongs to a mailbox, has many attachments", "message id"], ["Thread", "has many emails", "thread id"], ["Label", "many to many with emails", "label id"], ["Attachment", "stored once by content hash", "hash"]],
+  "api": [["POST", "/messages", "{ to, subject, body, attachmentIds }", "202 { id }"], ["GET", "/messages?label=inbox&cursor=", "", "page of headers"], ["GET", "/messages/{id}", "", "full message"], ["PATCH", "/messages/{id}", "{ addLabels, removeLabels }", "200"], ["GET", "/search?q=", "", "matching messages"]],
+  "flow": ["Send: save the draft, queue it, the sender delivers over SMTP and retries with backoff, then bounces it", "Receive: the SMTP ingress writes to a queue before saying yes, a processor filters spam, stores and indexes", "Search: the query goes to the user's own index shard"],
+  "decisions": [["Queue between receiving and processing", "because spikes and slow filters must not refuse mail, at the cost of a short delay"], ["Bodies in object storage, headers in a wide-column store", "so that listing the inbox stays fast; it costs two reads to open a mail"]],
+  "dives": [
+    ["Storage layout", "Partition metadata by user id, keep identical attachments once by hash, about 40 KB per mail", "Deduplication saves a lot of storage but needs reference counting before deleting"],
+    ["Search", "An inverted index per user updated from the queue, shards placed with the user", "Indexing later rather than in the write path, because delivery must be quick; new mail is searchable after a few seconds"],
+    ["Spam", "Sender reputation, SPF and DKIM checks then a model score", "Score before storing in the inbox so junk is never shown, but it adds latency to delivery"],
+    ["Not losing mail", "Acknowledge SMTP only after the queue has 3 replicas; idempotent processing by message id", "Synchronous replication rather than asynchronous, since losing mail is worse than slower accepts"]
+  ],
+  "failures": "A failed processor's message is redelivered; a dead letter queue holds mail that keeps failing",
+  "monitoring": "Alert on queue lag and bounce rate"
+}

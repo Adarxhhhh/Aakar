@@ -47,6 +47,8 @@ pnpm bench                     # frame rates with 2,000 and 10,000 elements
 2. Under **Your boards**, import `fixtures/problems/bitly.good.aakar` and press **Submit for feedback**.
 3. Import `bitly.thin.aakar` and submit it too: it scores far lower, and says what is missing.
 4. Every problem has such a pair in `fixtures/problems/`.
+5. `fixtures/designs/` holds ten designs written by hand, such as `bitly.strong.aakar`. They are the ones to
+   judge the check against.
 
 ## Demo: M7b
 

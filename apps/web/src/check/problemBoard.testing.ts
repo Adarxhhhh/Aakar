@@ -18,7 +18,7 @@ const library = new Map(
     .map(({ kind, name }) => [kind, name ?? kind]),
 );
 type Method = NonNullable<Notes['api']>['endpoints'][number]['method'];
-const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 const bare = (label: string) => capital(label.replace(/^(?:a|an|the) /, ''));
 /** Kinds that take work to be done later, so an arrow into one is asynchronous. */
 const LATER = new Set(['queue', 'pubsub_topic', 'stream_log', 'event_bus', 'dead_letter_queue']);
@@ -27,7 +27,7 @@ const DOORS = ['load_balancer', 'api_gateway', 'reverse_proxy'];
 const SERVICES = new Set(['service', 'monolith', 'serverless_fn', 'worker']);
 const ANSWERS = new Set([...SERVICES, ...DOORS]);
 
-interface Part {
+export interface Part {
   /** Left out where the list knows the part only by words. */
   kind?: string;
   name: string;
@@ -124,16 +124,12 @@ function columns(count: number, arrows: readonly { from: number; to: number }[])
   return column;
 }
 
-const meta = (problem: Problem, board: string): Partial<BoardMeta> => ({
-  title: `${problem.title}: ${board} board`,
-  problem: { id: problem.id, title: problem.title, summary: problem.summary },
-});
-
-export function goodBoardOf(problem: ListedProblem): BoardData {
-  const { checks, brief } = problem;
-  const { parts, arrows } = design(checks);
-  const s = sketch();
-
+/** Lays the parts out in columns along the arrows, and draws them and the arrows on the sketch. */
+export function draw(
+  s: ReturnType<typeof sketch>,
+  parts: readonly Part[],
+  arrows: readonly { from: number; to: number; said?: string; later?: boolean }[],
+) {
   const column = columns(parts.length, arrows);
   const filled: number[] = [];
   const rows = column.map((at) => (filled[at] = (filled[at] ?? -1) + 1));
@@ -147,10 +143,25 @@ export function goodBoardOf(problem: ListedProblem): BoardData {
     s.label(id, name);
     return id;
   });
-  for (const { from, to, said } of arrows) {
-    const later = LATER.has(parts[to]!.kind ?? '');
-    s.arrow(boxes[from]!, boxes[to]!, { said, ...(later ? { mode: 'async', dashed: true } : {}) });
+  for (const { from, to, said, later = LATER.has(parts[to]!.kind ?? '') } of arrows) {
+    s.arrow(boxes[from]!, boxes[to]!, {
+      ...(said ? { said } : {}),
+      ...(later ? { mode: 'async', dashed: true } : {}),
+    });
   }
+}
+
+const meta = (problem: Problem, board: string): Partial<BoardMeta> => ({
+  title: `${problem.title}: ${board} board`,
+  problem: { id: problem.id, title: problem.title, summary: problem.summary },
+});
+
+export function goodBoardOf(problem: ListedProblem): BoardData {
+  const { checks, brief } = problem;
+  const { parts, arrows } = design(checks);
+  const s = sketch();
+
+  draw(s, parts, arrows);
 
   const asked = (criterion: string) => checks.requirements.filter((one) => one.criterion === criterion);
   const said = (one: { label: string; aliases: string[] }) => `${capital(one.label)}: ${one.aliases[0]}`;
@@ -215,7 +226,8 @@ export function goodBoardOf(problem: ListedProblem): BoardData {
       topics: checks.deepDives.map((one) => ({
         title: capital(one.label),
         notes: `${capital(one.aliases[0]!)} and ${one.aliases[1]}, sized for 10000 requests a second`,
-        tradeoffs: 'This rather than the simpler way, at the cost of more moving parts.',
+        tradeoffs:
+          'This rather than the simpler way, because it holds at this scale, at the cost of more moving parts.',
       })),
       wrapUp: {
         failureModes: 'Retry with a timeout, then fail over to a replica',

@@ -1,0 +1,52 @@
+{
+  "nodes": [
+    ["web", "client_web", "Browser"],
+    ["cdn", "cdn", "CDN"],
+    ["gw", "api_gateway", "API gateway"],
+    ["wait", "queue", "Virtual waiting room"],
+    ["events", "service", "Event service"],
+    ["cache", "cache", "Cached event pages"],
+    ["search", "db_search", "Search index"],
+    ["book", "service", "Booking service"],
+    ["holds", "cache", "Seat holds with a timeout"],
+    ["db", "db_sql", "Events, seats and bookings"],
+    ["pay", "client_third_party", "Payment provider"],
+    ["mailq", "queue", "Ticket delivery queue"],
+    ["mail", "worker", "Ticket sender"]
+  ],
+  "edges": [
+    ["web", "cdn", "event pages"],
+    ["cdn", "gw", "misses"],
+    ["gw", "events", "view and search"],
+    ["events", "cache", "read page"],
+    ["cache", "db", "miss"],
+    ["events", "search", "query"],
+    ["gw", "wait", "join a busy sale", "async"],
+    ["wait", "book", "let in gradually", "async"],
+    ["gw", "book", "hold and pay"],
+    ["book", "holds", "hold seat for 10 minutes"],
+    ["book", "db", "confirm booking"],
+    ["book", "pay", "charge"],
+    ["book", "mailq", "send tickets", "async"],
+    ["mailq", "mail", "take", "async"]
+  ],
+  "requirements": {
+    "functional": ["Search events by name, place or date", "View an event and its seat map", "Hold chosen seats while paying", "Pay and receive tickets", "See past bookings"],
+    "nonFunctional": [["No seat sold twice", "strong consistency for booking"], ["Search and view latency", "under 500 ms"], ["Survive 10 million people for one sale", "availability 99.9%"]],
+    "outOfScope": ["Resale, dynamic pricing and organiser tools"],
+    "assumptions": ["10 million daily users, reads 100 times bookings, about 10000 page views per second", "A large venue has 100000 seats", "Storage is small, under 1 TB"],
+    "questions": ["How long may someone hold seats?"]
+  },
+  "entities": [["Event", "at one venue, has many tickets", "event id"], ["Venue", "has many seats", "venue id"], ["Ticket", "one per seat per event, has a status", "ticket id"], ["Booking", "belongs to a user, has many tickets", "booking id"], ["User", "has many bookings", "user id"]],
+  "api": [["GET", "/events?q=&city=&date=&cursor=", "", "page of events"], ["GET", "/events/{id}", "", "details and seat map"], ["POST", "/holds", "{ eventId, seatIds }", "{ holdId, expiresAt }"], ["POST", "/bookings", "{ holdId, paymentToken } with idempotency key", "201 { bookingId, tickets }"], ["GET", "/me/bookings", "", "past bookings"]],
+  "flow": ["View: CDN, then cache, then database", "Book: hold the seats with a time limit, charge the card, then mark tickets sold in one transaction", "If payment fails or the hold expires the seats are free again", "Tickets are emailed from a queue, retried on failure"],
+  "decisions": [["SQL for tickets", "because a booking must change several seats in one transaction; we give up easy horizontal writes"], ["Holds in Redis with expiry", "so that abandoned seats free themselves, rather than a cleanup job; if Redis is lost the database check still stops a double sale"]],
+  "dives": [
+    ["No double booking", "SET NX on each seat with a 10 minute expiry, then a conditional update WHERE status is available", "A lock plus a database check instead of only one, because either alone can fail; it costs an extra write"],
+    ["The big on-sale", "A waiting room lets in a few thousand people a minute, over a queue with their place shown", "Queueing rather than letting everyone in, because the booking path cannot take 10 million; people wait"],
+    ["Reading at scale", "Event pages cached for minutes, seat availability refreshed every few seconds over server sent events", "Slightly stale seat maps in exchange for far fewer database reads, but the hold is always checked live"],
+    ["Search", "A search index fed from the database changes", "A separate index instead of LIKE queries since they would not scale; it lags by seconds"]
+  ],
+  "failures": "Database replica takes over; payment calls are idempotent so a retry cannot charge twice",
+  "monitoring": "Alert on hold failures and queue length"
+}

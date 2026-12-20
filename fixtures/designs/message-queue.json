@@ -1,0 +1,40 @@
+{
+  "nodes": [
+    ["prod", "client_third_party", "Producer services"],
+    ["lead", "stream_log", "Broker: partition leaders"],
+    ["fol", "stream_log", "Broker: follower replicas"],
+    ["disk", "file_system", "Segment files on disk"],
+    ["meta", "coordination", "Controller and metadata (Raft)"],
+    ["cons", "worker", "Consumer group"],
+    ["off", "db_key_value", "Committed offsets"],
+    ["dlq", "dead_letter_queue", "Dead-letter topic"]
+  ],
+  "edges": [
+    ["prod", "lead", "publish a batch"],
+    ["lead", "disk", "append"],
+    ["lead", "fol", "replicate"],
+    ["lead", "cons", "fetch from offset", "async"],
+    ["cons", "off", "commit offset"],
+    ["cons", "dlq", "give up after retries", "async"],
+    ["meta", "lead", "assign leaders"]
+  ],
+  "requirements": {
+    "functional": ["Publish messages to a topic", "Consumers read a topic", "A consumer group shares the work", "Consumers acknowledge what they have processed", "Old messages can be replayed"],
+    "nonFunctional": [["No acknowledged message is lost", "durable"], ["Order within a partition", "always"], ["Throughput", "1 million messages per second"], ["Publish latency", "under 10 ms"]],
+    "outOfScope": ["Priorities, delayed messages and transforming messages"],
+    "assumptions": ["1 million messages of 1 KB is 1 GB per second", "7 days retention with 3 copies is about 1.8 PB of storage"],
+    "questions": ["Is at least once delivery enough?"]
+  },
+  "entities": [["Topic", "has many partitions", "topic name"], ["Partition", "ordered log, has one leader", "partition id"], ["Message", "key, value and offset", "offset"], ["Consumer group", "has many consumers, one per partition", "group id"], ["Broker", "holds many partitions", "broker id"]],
+  "api": [["POST", "/topics", "{ name, partitions, retention }", "201"], ["POST", "/topics/{t}/messages", "{ key, value } batch with producer sequence", "{ partition, offset }"], ["GET", "/topics/{t}/partitions/{p}?offset=&max=", "", "batch of messages"], ["POST", "/groups/{g}/offsets", "{ partition, offset }", "204"]],
+  "flow": ["Publish: the key picks a partition, the leader appends and waits for in-sync followers before replying", "Consume: each consumer long-polls its partitions from the committed offset", "If a consumer dies its partitions move to the others, which resume from the last commit", "A message that keeps failing goes to the dead-letter topic"],
+  "decisions": [["Append-only log per partition", "because sequential disk writes are fast and allow replay; deleting single messages is given up"], ["Consumers pull rather than being pushed to", "so that a slow one is not flooded, at the cost of polling"]],
+  "dives": [
+    ["Partitions", "Order is kept per key, add partitions to scale, about 10 MB per second each so 100 or more", "Order per partition instead of per topic, because one log cannot take 1 GB a second"],
+    ["Replication", "Leader and 2 followers, acks all with at least 2 in sync, the controller elects a new leader from them", "Waiting for followers costs latency but an acknowledged message survives a broker"],
+    ["Delivery", "Commit after processing gives at least once; idempotent producers stop duplicates from retries", "At least once rather than exactly once, since it is cheaper; consumers must tolerate repeats"],
+    ["Rebalancing and lag", "A group coordinator reassigns partitions on join or leave; watch lag per partition", "Cooperative rebalancing avoids stopping everyone, but takes two rounds"]
+  ],
+  "failures": "A follower takes over a failed broker's partitions",
+  "monitoring": "Alert on consumer lag and under-replicated partitions"
+}

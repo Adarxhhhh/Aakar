@@ -1,0 +1,53 @@
+{
+  "nodes": [
+    ["web", "client_web", "Viewer and uploader"],
+    ["cdn", "cdn", "CDN"],
+    ["gw", "api_gateway", "API gateway"],
+    ["video", "service", "Video service"],
+    ["meta", "db_sql", "Video metadata"],
+    ["cache", "cache", "Popular video details"],
+    ["raw", "object_store", "Original uploads"],
+    ["q", "queue", "Transcoding jobs"],
+    ["trans", "worker", "Transcoders"],
+    ["seg", "object_store", "Segments and manifests"],
+    ["search", "db_search", "Search index"],
+    ["views", "stream_log", "View events"],
+    ["agg", "worker", "View counter"]
+  ],
+  "edges": [
+    ["web", "gw", "HTTPS"],
+    ["gw", "video", "upload, details, search"],
+    ["video", "meta", "save and read details"],
+    ["video", "cache", "hot details"],
+    ["video", "search", "query"],
+    ["web", "raw", "upload in parts by signed URL"],
+    ["raw", "q", "upload finished", "async"],
+    ["q", "trans", "take a chunk", "async"],
+    ["trans", "seg", "write renditions"],
+    ["trans", "meta", "mark ready"],
+    ["web", "cdn", "fetch segments"],
+    ["cdn", "seg", "miss"],
+    ["video", "views", "count a view", "async"],
+    ["views", "agg", "consume", "async"],
+    ["agg", "meta", "add up"]
+  ],
+  "requirements": {
+    "functional": ["Upload a video", "Watch a video", "Seek to any point in it", "Show title, description and view count", "Search for videos"],
+    "nonFunctional": [["Playback starts", "under 2 seconds"], ["Uploads are never lost", "durable"], ["Availability over consistency for views", "99.99%"]],
+    "outOfScope": ["Recommendations, comments and live streaming"],
+    "assumptions": ["1 million uploads a day of 500 MB is 500 TB of new storage a day", "100 million daily viewers is about 100 Tbps of bandwidth at peak"],
+    "questions": ["What is the largest upload we accept?"]
+  },
+  "entities": [["Video", "uploaded by one user, has many renditions", "video id"], ["User", "owns many videos", "user id"], ["Rendition", "one per resolution, has many segments", "id"], ["Manifest", "lists the segments", "video id"]],
+  "api": [["POST", "/videos", "{ title, description, size }", "{ videoId, part upload URLs }"], ["GET", "/videos/{id}", "", "{ details, views, manifestUrl }"], ["GET", "/search?q=&cursor=", "", "page of videos"], ["PUT", "signed part URL", "bytes", "200"]],
+  "flow": ["Upload: ask for URLs, send parts straight to storage, a job transcodes each chunk and marks the video ready", "Watch: fetch details, then the manifest and segments from the CDN, switching quality with the connection", "A failed transcode is retried from the queue"],
+  "decisions": [["Serve video only from a CDN", "because origin bandwidth could not take it; it costs money per byte"], ["Transcode asynchronously", "so that the upload returns at once, but the video is not watchable for some minutes"]],
+  "dives": [
+    ["Uploading", "Resumable multipart upload straight to object storage, 5 MB parts", "Signed URLs instead of going through our servers, since that saves bandwidth; progress is harder to track"],
+    ["Transcoding", "Split into 4 second chunks, encode each resolution in parallel on a worker fleet", "Parallel chunks rather than whole files, because a long video finishes far sooner; stitching needs care"],
+    ["Adaptive playback", "HLS manifest, the player picks a quality per segment, seeking loads the segment at that time", "Short segments adapt and seek faster but cost more requests"],
+    ["Counting views and cost", "Views go to a stream and are added in batches; rarely watched videos move to cold storage", "Approximate counts instead of exact ones, because a row per view would swamp the database"]
+  ],
+  "failures": "Retry failed chunks; replicate storage across regions",
+  "monitoring": "Alert on transcode backlog and rebuffering"
+}

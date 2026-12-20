@@ -21,6 +21,40 @@
   "why": "It was not seen in what you wrote or drew.",
   "whyPartial": "Only part of it was seen.",
   "whyNotesOnly": "It is written down, but not seen on the diagram.",
+  "whyUnexplained": "It is named, but not fully explained.",
+  "whyHeld": "It holds back the score of the design.",
+  "explain": {
+    "how": "For this level, also say {{what}}.",
+    "why": "why you chose it",
+    "cost": "what it costs or what you chose it over",
+    "number": "a figure it has to meet"
+  },
+  "held": {
+    "title": "Requests cannot be followed through the design",
+    "detail": "Join the parts with arrows in the direction each request travels, from the caller to the data."
+  },
+  "wired": {
+    "title": "Mistakes in how the design is wired hold this step back",
+    "detail": "Put right what is named under high-level design, and this step can score more."
+  },
+  "mistakes": {
+    "client_to_store": {
+      "title": "A client talks to a database or cache directly",
+      "detail": "Put a service between them, to check who is asking and what they may change."
+    },
+    "nothing_from_client": {
+      "title": "No request starts from a client",
+      "detail": "Draw arrows the way requests travel, starting at the client."
+    },
+    "store_without_writer": {
+      "title": "Nothing puts data into one of the stores",
+      "detail": "Draw the arrow from the part that writes to it."
+    },
+    "half_queue": {
+      "title": "A queue has no sender or no reader",
+      "detail": "Show which part puts work on it and which part takes it off."
+    }
+  },
   "empty": {
     "title": "Nothing here yet",
     "detail": "Add a note or draw something for this step, then submit again."

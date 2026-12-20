@@ -1,0 +1,44 @@
+{
+  "nodes": [
+    ["a", "client_mobile", "Sender phone"],
+    ["b", "client_mobile", "Recipient phone"],
+    ["lb", "load_balancer", "Load balancer"],
+    ["chat", "service", "Chat servers holding websockets"],
+    ["reg", "db_key_value", "Session registry: user to server"],
+    ["bus", "pubsub_topic", "Pub/sub between chat servers"],
+    ["msgs", "db_wide_column", "Messages and inbox"],
+    ["media", "object_store", "Media storage"],
+    ["push", "notification_service", "Push notifications"]
+  ],
+  "edges": [
+    ["a", "lb", "websocket"],
+    ["lb", "chat", "keep connection"],
+    ["chat", "msgs", "store message first"],
+    ["chat", "reg", "who holds the recipient"],
+    ["chat", "bus", "forward to their server", "async"],
+    ["bus", "chat", "deliver", "async"],
+    ["chat", "b", "message and receipts"],
+    ["a", "media", "upload photo by signed URL"],
+    ["chat", "push", "recipient offline", "async"],
+    ["push", "b", "wake up"]
+  ],
+  "requirements": {
+    "functional": ["Send and receive text messages one to one", "Group chat with a few hundred members", "Send photos and videos", "Show delivered and read receipts", "Offline users get their messages when they reconnect"],
+    "nonFunctional": [["Delivery latency", "under 500 ms"], ["No accepted message is lost", "durable"], ["Messages keep their order in a chat", "always"], ["Availability", "99.99%"]],
+    "outOfScope": ["Voice and video calls, stories and search"],
+    "assumptions": ["1 billion daily users sending 40 messages is about 460000 messages per second", "Storage of 30 days of undelivered messages is about 100 TB"],
+    "questions": ["How long do we keep a message that is never collected?"]
+  },
+  "entities": [["User", "belongs to many chats", "user id"], ["Chat", "has many members and messages", "chat id"], ["Message", "belongs to one chat, has a sequence number", "message id"], ["Device", "a user owns several", "device id"], ["Attachment", "a media file for a message", "id"]],
+  "api": [["POST", "/chats", "{ members }", "{ chatId }"], ["WS", "sendMessage", "{ chatId, clientMessageId, text }", "ack with server id"], ["WS", "newMessage", "{ chatId, message }", "client returns ack"], ["WS", "receipt", "{ messageId, delivered or read }", ""], ["POST", "/attachments", "{ type, size }", "{ signed upload URL }"]],
+  "flow": ["Send: the chat server stores the message and an inbox entry for each recipient, then acks the sender", "Deliver: look up the recipient's server, publish to it, push down the socket, delete the inbox entry on ack", "Offline: keep the inbox entry and send a push notification; on reconnect the client drains its inbox", "Retry with the client message id so a resend is not stored twice"],
+  "decisions": [["Websockets rather than polling", "because the server must push; the cost is holding millions of open connections"], ["Wide-column store for messages", "since writes are heavy and read by chat in time order; we give up joins"]],
+  "dives": [
+    ["Routing between servers", "Each chat server subscribes to topics for its connected users, about 1 million connections per server", "Pub/sub instead of direct calls, because servers need not know each other; it costs one more hop"],
+    ["Delivery guarantees", "Write to the inbox before acking, deliver at least once and drop duplicates by message id", "At least once rather than exactly once, since it is simpler, but the client has to deduplicate"],
+    ["Ordering", "A sequence number per chat assigned by the server, clients sort by it", "Per chat order instead of a global order, because global order would be a bottleneck"],
+    ["Failures", "If a chat server dies clients reconnect with backoff to another and drain their inbox; heartbeats detect dead sockets", "Short heartbeats find failures sooner but drain battery"]
+  ],
+  "failures": "Replicated message store; a lost pub/sub message is recovered from the inbox",
+  "monitoring": "Alert on delivery latency and reconnect storms"
+}

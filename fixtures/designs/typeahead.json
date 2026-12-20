@@ -1,0 +1,43 @@
+{
+  "nodes": [
+    ["web", "client_web", "Search box"],
+    ["cdn", "cdn", "CDN and browser cache"],
+    ["lb", "load_balancer", "Load balancer"],
+    ["sugg", "service", "Suggestion servers"],
+    ["trie", "cache", "Trie in memory, top 10 at each node"],
+    ["search", "service", "Search service"],
+    ["logs", "stream_log", "Search logs"],
+    ["agg", "worker", "Counting and filtering job"],
+    ["blobs", "object_store", "Built trie snapshots"]
+  ],
+  "edges": [
+    ["web", "cdn", "GET suggestions"],
+    ["cdn", "lb", "misses"],
+    ["lb", "sugg", "prefix"],
+    ["sugg", "trie", "walk the prefix"],
+    ["web", "search", "run the chosen search"],
+    ["search", "logs", "log query", "async"],
+    ["logs", "agg", "count", "async"],
+    ["agg", "blobs", "publish new trie"],
+    ["blobs", "trie", "load and swap"]
+  ],
+  "requirements": {
+    "functional": ["Show suggestions after each letter typed", "Order them by how popular they are", "Picking a suggestion runs that search", "Newly popular searches appear", "Offensive suggestions are never shown"],
+    "nonFunctional": [["Suggestion latency", "under 100 ms at p99"], ["Availability over freshness", "99.99%"]],
+    "outOfScope": ["Spelling correction, personalisation and other languages"],
+    "assumptions": ["5 billion searches a day and 10 requests each is 600000 requests per second", "100 million distinct queries is about 10 GB of storage"],
+    "questions": ["How fresh must trending searches be?"]
+  },
+  "entities": [["Query", "text and how often it was searched", "query text"], ["Prefix node", "has many children and its top 10", "prefix"], ["Search log", "one per search", "id"], ["Blocked term", "never suggested", "id"]],
+  "api": [["GET", "/suggestions?q=", "", "{ up to 10 strings }, cacheable"], ["GET", "/search?q=", "", "results, and the query is logged"], ["POST", "/blocklist", "{ term }", "204"]],
+  "flow": ["Serve: the browser waits 50 ms between keys, asks the CDN, then a server walks the trie", "Build: searches are logged, counted by a job, filtered, built into a new trie and swapped in", "If a server is slow the box simply shows nothing"],
+  "decisions": [["Keep the whole trie in memory", "because disk cannot answer in time; it costs RAM on every replica"], ["Rebuild offline", "so that serving never takes writes, but new terms lag"]],
+  "dives": [
+    ["The trie", "Store the top 10 completions at every node so a lookup is the length of the prefix", "Precomputing rather than searching the subtree, because latency matters; it costs memory and rebuild time"],
+    ["Splitting it up", "Shard by first two letters, weighted by traffic, each shard with 3 replicas", "Range shards instead of hashing, since one prefix then hits one machine; hot prefixes need more replicas"],
+    ["Freshness", "Hourly batch plus a small stream job that boosts trending queries, with counts decaying over time", "A second fast path costs complexity but catches news"],
+    ["Caching", "Browser and CDN cache short prefixes for an hour, about 60% of requests never reach us", "A longer time to live saves load but is slower to remove a bad suggestion"]
+  ],
+  "failures": "Any replica can answer; if a new build is bad, swap back to the last snapshot",
+  "monitoring": "Alert on latency and cache hit rate"
+}

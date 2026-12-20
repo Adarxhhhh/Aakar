@@ -239,12 +239,7 @@
       {
         "id": "order",
         "label": "placing an order",
-        "path": [
-          "client_mobile|client_web",
-          "service|api_gateway",
-          "db_sql|db_key_value",
-          "service|client_third_party"
-        ],
+        "path": ["client_mobile|client_web", "service|api_gateway", "db_sql|db_key_value"],
         "hint": "Trace an order: written down, then sent out."
       },
       {

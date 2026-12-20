@@ -1,0 +1,43 @@
+{
+  "nodes": [
+    ["web", "client_web", "Browser"],
+    ["lb", "load_balancer", "Load balancer"],
+    ["links", "service", "Link service"],
+    ["cache", "cache", "Redis: code to long URL"],
+    ["db", "db_key_value", "Link store, replicated"],
+    ["ids", "coordination", "Range allocator for codes"],
+    ["clicks", "stream_log", "Click events"],
+    ["count", "worker", "Click counter"],
+    ["stats", "db_wide_column", "Click counts by day"]
+  ],
+  "edges": [
+    ["web", "lb", "HTTPS"],
+    ["lb", "links", "POST /urls, GET /{code}"],
+    ["links", "cache", "look up code"],
+    ["cache", "db", "miss reads through"],
+    ["links", "db", "save mapping"],
+    ["links", "ids", "lease a block of numbers"],
+    ["links", "clicks", "click recorded", "async"],
+    ["clicks", "count", "consume", "async"],
+    ["count", "stats", "add to the day's total"]
+  ],
+  "requirements": {
+    "functional": ["Shorten a long URL into a short one", "Redirect a short link to the original page", "Let the user pick a custom alias if it is free", "Links can have an expiry date after which they stop working", "Show how many times a link was opened"],
+    "nonFunctional": [["Redirect latency", "under 100 ms at p99"], ["Availability of redirects", "99.99%"], ["A code is unique and never points to two pages", "always"]],
+    "outOfScope": ["User accounts and editing a link after it is made"],
+    "assumptions": ["100 million new links a month is about 40 writes per second", "Reads are 100 times writes, about 4000 redirects per second", "5 years of links is 6 billion rows, about 3 TB of storage"],
+    "questions": ["Should the same long URL always give the same code?"]
+  },
+  "entities": [["Link", "short code, long URL, expiry; a user creates many links", "code"], ["User", "owns links", "id"], ["Click", "one per redirect, belongs to a link", "id"]],
+  "api": [["POST", "/urls", "{ longUrl, customAlias?, expiresAt? }", "201 { shortUrl }"], ["GET", "/{code}", "", "302 to the long URL, 410 once expired"], ["GET", "/urls/{code}/stats", "", "{ clicks by day }"]],
+  "flow": ["Create: browser posts the long URL, the service takes the next number, encodes it in base62 and saves the mapping", "Redirect: the service looks in the cache, falls back to the store, checks expiry and answers 302", "Click events are queued so the redirect never waits; if the store is down, cached links still redirect"],
+  "decisions": [["Put a cache in front of the store", "because reads outnumber writes 100 to 1, at the cost of briefly serving a link that has just expired"], ["Key-value store rather than SQL", "since every lookup is by one key and it spreads over machines; we give up joins"]],
+  "dives": [
+    ["Making codes", "Each server leases a range of numbers and encodes them in base62, 7 characters gives 3.5 trillion", "Counter ranges instead of hashing, because there are no collisions to check; the downside is that codes can be guessed"],
+    ["Serving redirects fast", "Cache the hottest links with an LRU policy, a 90% hit rate leaves about 400 reads per second on the store", "A time to live on each entry so that expired links drop out, rather than deleting them one by one"],
+    ["Counting clicks", "Redirect with 302 and put a click event on a stream, a worker adds them up per day", "302 rather than 301 because every visit must reach us; it costs more traffic"],
+    ["Surviving failures", "Replicate the store across three zones and fail over automatically; retry the allocator", "Eventual consistency on reads, because a new link a second late is fine"]
+  ],
+  "failures": "If a zone fails the load balancer moves traffic and a replica takes over",
+  "monitoring": "Alert on redirect latency, error rate and cache hit rate"
+}

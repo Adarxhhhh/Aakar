@@ -279,8 +279,7 @@
           "client_web|client_mobile|client_third_party",
           "api_gateway|load_balancer|service",
           "service",
-          "db_sql|db_key_value",
-          "service|client_third_party"
+          "db_sql|db_key_value"
         ],
         "hint": "Trace a payment: written down first, then sent out."
       },
