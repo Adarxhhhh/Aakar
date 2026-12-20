@@ -33,6 +33,14 @@ jobs:
       - run: pnpm check:bundle
       - run: pnpm exec playwright install --with-deps
       - run: pnpm e2e
+      # What Playwright keeps of each failed try, to tell a slow runner from a fault in the app.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: traces-${{ matrix.os }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   vulnerabilities:
     runs-on: ubuntu-latest

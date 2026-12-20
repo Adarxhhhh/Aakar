@@ -43,11 +43,8 @@ export function matchComponent(anyOf: readonly string[], graph: SceneGraph, unit
   return written.length ? { value: 0.5, targets: refs(written), notesOnly: true } : MISSING;
 }
 
-/**
- * The most of a flow's kinds that appear in order along a path, and the nodes that showed them. One
- * pass over the graph for each kind in the flow.
- */
-export function matchFlow(path: readonly string[], graph: SceneGraph): Seen {
+/** For each node, by its place in the list, the places of those an arrow leads to. */
+function neighbours(graph: SceneGraph): number[][] {
   const index = new Map(graph.nodes.map((node, i) => [node.id, i]));
   const next: number[][] = graph.nodes.map(() => []);
   for (const { from, to, bidirectional } of graph.edges) {
@@ -56,25 +53,42 @@ export function matchFlow(path: readonly string[], graph: SceneGraph): Seen {
     next[a]!.push(b);
     if (bidirectional) next[b]!.push(a);
   }
+  return next;
+}
+
+/** The longest chain that can walk to each node, from at least one arrow back. */
+function reachingChains(
+  best: readonly string[][],
+  next: readonly number[][],
+): readonly (string[] | undefined)[] {
+  const reaching: (string[] | undefined)[] = [];
+  const starts = best.map((_, i) => i).filter((i) => best[i]!.length);
+  starts.sort((a, b) => best[b]!.length - best[a]!.length || a - b);
+  for (const start of starts) {
+    const chain = best[start]!;
+    const waiting = [...next[start]!];
+    for (const at of waiting) {
+      if (reaching[at]) continue;
+      reaching[at] = chain;
+      for (const after of next[at]!) waiting.push(after);
+    }
+  }
+  return reaching;
+}
+
+/**
+ * The most of a flow's kinds that appear in order along a path, and the nodes that showed them. One
+ * pass over the graph for each kind in the flow.
+ */
+export function matchFlow(path: readonly string[], graph: SceneGraph): Seen {
+  const next = neighbours(graph);
   const names = graph.nodes.map((node) => searchable(`${node.label} ${node.tech ?? ''}`));
   /** The longest chain of matches ending at each node. */
   const best: string[][] = graph.nodes.map(() => []);
   for (const hop of path) {
     const either = hop.split('|');
     const phrases = either.map(phrase);
-    // The longest chain that can walk to each node, from at least one arrow back.
-    const reaching: (string[] | undefined)[] = [];
-    const starts = best.map((_, i) => i).filter((i) => best[i]!.length);
-    starts.sort((a, b) => best[b]!.length - best[a]!.length || a - b);
-    for (const start of starts) {
-      const chain = best[start]!;
-      const waiting = [...next[start]!];
-      for (const at of waiting) {
-        if (reaching[at]) continue;
-        reaching[at] = chain;
-        for (const after of next[at]!) waiting.push(after);
-      }
-    }
+    const reaching = reachingChains(best, next);
     const found: [number, string[]][] = graph.nodes.flatMap((node, i) =>
       either.includes(node.kind) || says(names[i]!, phrases) ? [[i, [...(reaching[i] ?? []), node.id]]] : [],
     );

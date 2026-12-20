@@ -52,7 +52,7 @@ export function buildReview(board: BoardData, options: ReviewOptions = {}): Revi
     elements.flatMap((element) => {
       const words = element.type === 'text' ? element.originalText : element.type === 'frame' && element.name;
       const stepId = element.customData?.stepId;
-      return !element.isDeleted && words && words.trim() && stepId ? [stepId] : [];
+      return !element.isDeleted && typeof words === 'string' && words.trim() && stepId ? [stepId] : [];
     }),
   );
   const estimated =

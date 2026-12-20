@@ -39,9 +39,8 @@ for (const [name, elements] of [
       const { benchReview } = await window.aakarBenchReview();
       return benchReview(window.aakarBench);
     }, elements);
-    console.log(
-      `${name}: ${images.map((image) => `${image.width} x ${image.height}`).join(', ')} in ${ms.toFixed(0)} ms`,
-    );
+    const sizes = images.map((image) => `${image.width} x ${image.height}`).join(', ');
+    console.log(`${name}: ${sizes} in ${ms.toFixed(0)} ms`);
     // Kept with the results, to be looked at.
     for (const image of images) {
       writeFileSync(info.outputPath(`${image.id}.png`), Buffer.from(image.base64, 'base64'));

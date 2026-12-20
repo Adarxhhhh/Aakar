@@ -19,6 +19,8 @@ export function SelfReview({
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [ratings, setRatings] = useState<Ratings>({});
+  const rate = (stepId: string, criterionId: string, mark: (typeof MARKS)[number]) =>
+    setRatings((now) => ({ ...now, [stepId]: { ...now[stepId], [criterionId]: mark } }));
   const { input } = rating.review;
   const framework = frameworkOf(input.framework.id);
   const seen = stepEvents(rating.seen.events);
@@ -88,12 +90,7 @@ export function SelfReview({
                             type="radio"
                             name={`${step.id} ${criterion.id}`}
                             checked={ratings[step.id]?.[criterion.id] === mark}
-                            onChange={() =>
-                              setRatings((now) => ({
-                                ...now,
-                                [step.id]: { ...now[step.id], [criterion.id]: mark },
-                              }))
-                            }
+                            onChange={() => rate(step.id, criterion.id, mark)}
                           />
                           {mark}
                         </label>
