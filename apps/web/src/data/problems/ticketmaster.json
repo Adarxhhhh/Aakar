@@ -1,0 +1,52 @@
+{
+  "id": "ticketmaster",
+  "title": "Ticketmaster",
+  "aliases": ["ticket booking", "event ticketing", "concert tickets", "ticket master"],
+  "summary": "Find events and book seats without two people getting the same one.",
+  "difficulty": "medium",
+  "tags": ["booking", "consistency", "search"],
+  "brief": {
+    "whatItIs": "A site where people find concerts, matches and shows and buy seats for them. Popular events can sell out within minutes of going on sale.",
+    "keyActions": [
+      "Search for events by name, place or date",
+      "View an event and its seat map",
+      "Hold chosen seats while paying",
+      "Pay and receive tickets",
+      "See their past bookings"
+    ],
+    "scaleNotes": [
+      "About 10 million daily users",
+      "A popular sale can draw 10 million people for one event",
+      "Views outnumber bookings by about 100 to 1"
+    ],
+    "askTheInterviewer": [
+      "How long is a seat held before it is released?",
+      "Do people choose exact seats or only a price band?",
+      "May search results be a little out of date?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what must never happen, even under heavy load.",
+    "Think about a buyer who chooses seats and then walks away.",
+    "Consider how to treat everyone arriving for one sale at the same second."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A single big sale means hundreds of thousands of requests a second for one event.",
+      "Event pages change rarely and suit caching."
+    ],
+    "keyChallenges": [
+      "No seat sold twice.",
+      "Surviving the rush when a sale opens.",
+      "Keeping the seat map reasonably fresh for many viewers."
+    ],
+    "commonDeepDives": [
+      "Temporary seat holds with expiry.",
+      "A virtual waiting room that admits buyers in turn.",
+      "A search index separate from the booking database."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

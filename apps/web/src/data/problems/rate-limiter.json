@@ -1,0 +1,52 @@
+{
+  "id": "rate-limiter",
+  "title": "Rate Limiter",
+  "aliases": ["api rate limiter", "request throttling", "throttling service", "rate limiting"],
+  "summary": "Limit how many requests each caller may make in a period.",
+  "difficulty": "medium",
+  "tags": ["infrastructure", "write heavy"],
+  "brief": {
+    "whatItIs": "A component that protects an API by limiting how many requests each caller may make. Requests over the limit are turned away with a clear message.",
+    "keyActions": [
+      "Set limits for a user, address or API key",
+      "Allow requests that are within the limit",
+      "Reject requests that exceed it",
+      "Tell the caller when to try again",
+      "Change limits without a restart"
+    ],
+    "scaleNotes": [
+      "About 1 million requests a second",
+      "About 100 million distinct callers a day",
+      "It should add only a few milliseconds to a request"
+    ],
+    "askTheInterviewer": [
+      "Where does the limiter sit: in each service or at the edge?",
+      "Is a little over the limit acceptable?",
+      "What should happen if the limiter itself fails?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Compare a fixed window with a sliding one at the boundary between minutes.",
+    "Ask where the counts live when there are many servers.",
+    "Decide whether to let requests through or block them when the count store is down."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A million checks a second needs the counts spread over many memory stores.",
+      "Each caller needs only a few dozen bytes of state."
+    ],
+    "keyChallenges": [
+      "Counting accurately across many servers.",
+      "Very low added delay.",
+      "Hot callers that all land on one shard."
+    ],
+    "commonDeepDives": [
+      "Token bucket against sliding window.",
+      "Atomic updates in a shared in-memory store.",
+      "Failing open or closed, and replicating the counters."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

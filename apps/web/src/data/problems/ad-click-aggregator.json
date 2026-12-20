@@ -1,0 +1,52 @@
+{
+  "id": "ad-click-aggregator",
+  "title": "Ad Click Aggregator",
+  "aliases": ["ad click aggregation", "click analytics", "ad analytics", "click counter"],
+  "summary": "Count advert clicks and report them to advertisers within a minute.",
+  "difficulty": "hard",
+  "tags": ["analytics", "streaming", "write heavy"],
+  "brief": {
+    "whatItIs": "A system that records clicks on online adverts, sends the person on to the advertiser, and lets advertisers see how their adverts are doing over time.",
+    "keyActions": [
+      "Record a click and forward the person to the advertiser",
+      "See clicks on an advert minute by minute",
+      "Compare adverts and campaigns",
+      "Look back over months",
+      "Have repeated clicks ignored"
+    ],
+    "scaleNotes": [
+      "About 10 million active adverts",
+      "A peak of about 10,000 clicks a second",
+      "Reports should be no more than a minute behind"
+    ],
+    "askTheInterviewer": [
+      "Will money be charged from these counts?",
+      "What counts as a duplicate click?",
+      "What is the smallest time step a report needs?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what must survive if the counting stops for an hour.",
+    "Think about clicks that arrive late or twice.",
+    "Consider whether raw events and summaries belong in the same store."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 100 million clicks a day.",
+      "Keeping raw events is around 10 GB a day at 100 bytes each."
+    ],
+    "keyChallenges": [
+      "Losing no clicks.",
+      "Counting each genuine click once.",
+      "Fast queries over long periods."
+    ],
+    "commonDeepDives": [
+      "A durable event stream with windowed aggregation.",
+      "Deduplication with a signed id for each advert shown.",
+      "Reconciling live totals with a batch over raw data."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

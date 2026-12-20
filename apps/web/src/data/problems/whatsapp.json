@@ -1,0 +1,52 @@
+{
+  "id": "whatsapp",
+  "title": "WhatsApp",
+  "aliases": ["messaging app", "chat app", "instant messenger", "messenger"],
+  "summary": "Send messages to people and small groups, delivered at once or when they return.",
+  "difficulty": "hard",
+  "tags": ["messaging", "real time"],
+  "brief": {
+    "whatItIs": "A messaging app for one-to-one and group chats. Messages arrive at once when the other person is online, and are kept until they return when they are not.",
+    "keyActions": [
+      "Send and receive text messages",
+      "Chat in a group",
+      "Send photos and videos",
+      "See whether a message was delivered and read",
+      "Receive messages sent while offline"
+    ],
+    "scaleNotes": [
+      "About 1 billion daily users",
+      "Each sends about 40 messages a day",
+      "Groups hold up to a few hundred people"
+    ],
+    "askTheInterviewer": [
+      "How long are undelivered messages kept?",
+      "Must messages stay in order within a chat?",
+      "Is end-to-end encryption expected?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Think about how a server finds the connection that belongs to a recipient.",
+    "Ask what happens to a message sent to someone who is offline.",
+    "Consider a person signed in on a phone and a laptop."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 40 billion messages a day, roughly 460,000 a second on average.",
+      "Hundreds of millions of connections open at once."
+    ],
+    "keyChallenges": [
+      "Routing between users connected to different servers.",
+      "Delivery that loses nothing and shows no duplicates.",
+      "Group messages to many devices."
+    ],
+    "commonDeepDives": [
+      "Persistent connections and a registry of who is where.",
+      "An inbox per device with acknowledgements.",
+      "Publish and subscribe between chat servers."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

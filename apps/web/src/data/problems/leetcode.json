@@ -1,0 +1,52 @@
+{
+  "id": "leetcode",
+  "title": "LeetCode",
+  "aliases": ["coding judge", "online judge", "coding contest", "hackerrank"],
+  "summary": "Practise coding problems online and compete against others.",
+  "difficulty": "medium",
+  "tags": ["infrastructure", "read heavy"],
+  "brief": {
+    "whatItIs": "A website for practising programming. People solve problems in the browser, the site runs their code against tests, and timed contests rank them against each other.",
+    "keyActions": [
+      "Browse coding problems",
+      "Write a solution in a chosen language",
+      "Run it and see which tests pass",
+      "Join a timed contest",
+      "Watch the contest leaderboard"
+    ],
+    "scaleNotes": [
+      "A few thousand problems",
+      "About 100,000 people in a large contest",
+      "A result should arrive within about 5 seconds"
+    ],
+    "askTheInterviewer": [
+      "Which languages must be supported?",
+      "How fresh must the leaderboard be?",
+      "What limits on time and memory apply to a run?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what could go wrong when you run a stranger's code.",
+    "Think about what happens when everyone submits in the last minute.",
+    "Consider whether the person must wait on an open connection for the result."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "100,000 entrants submitting a few times each can peak at thousands of runs a second.",
+      "Problem pages are small and change rarely."
+    ],
+    "keyChallenges": [
+      "Running untrusted code safely.",
+      "Absorbing bursts of submissions.",
+      "A live ranking over many entrants."
+    ],
+    "commonDeepDives": [
+      "Sandboxed containers with resource limits.",
+      "A queue in front of the workers, with polling for results.",
+      "A sorted structure for the leaderboard."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

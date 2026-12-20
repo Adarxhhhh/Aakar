@@ -1,0 +1,52 @@
+{
+  "id": "fb-post-search",
+  "title": "FB Post Search",
+  "aliases": ["post search", "facebook post search", "social search", "search posts"],
+  "summary": "Search everything people have posted, by keyword, newest or most liked first.",
+  "difficulty": "hard",
+  "tags": ["search", "social", "write heavy"],
+  "brief": {
+    "whatItIs": "The search box of a social network. It finds posts containing given words and orders them by date or by how many likes they have.",
+    "keyActions": [
+      "Create posts and like them",
+      "Search posts for a word or phrase",
+      "Order results by date",
+      "Order results by likes",
+      "Page through results"
+    ],
+    "scaleNotes": [
+      "About 1 billion posts a day",
+      "About 10 billion likes a day",
+      "A new post should be searchable within a minute"
+    ],
+    "askTheInterviewer": [
+      "May a ready-made search engine be used?",
+      "Must results respect who is allowed to see a post?",
+      "How far back does search go?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Compare the rate of likes with the rate of posts.",
+    "Ask how to find every post containing a word without scanning them all.",
+    "Think about how fresh the like counts must be for ordering."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 12,000 posts and 115,000 likes a second.",
+      "Over ten years there are trillions of posts to index."
+    ],
+    "keyChallenges": [
+      "Indexing at a high write rate.",
+      "Ordering by a count that keeps changing.",
+      "Keeping the index affordable over years."
+    ],
+    "commonDeepDives": [
+      "An inverted index, split by word or by post.",
+      "Updating like order only at chosen milestones, then re-ranking.",
+      "Caching common searches and moving old data to cheaper storage."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

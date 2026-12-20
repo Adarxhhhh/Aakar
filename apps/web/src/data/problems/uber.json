@@ -1,0 +1,52 @@
+{
+  "id": "uber",
+  "title": "Uber",
+  "aliases": ["ride sharing", "ride hailing", "taxi app", "lyft"],
+  "summary": "Match riders with nearby drivers and follow the trip.",
+  "difficulty": "hard",
+  "tags": ["location", "real time", "consistency"],
+  "brief": {
+    "whatItIs": "An app that connects people who need a ride with nearby drivers. The rider sees a price, is matched with one driver, and follows them on a map.",
+    "keyActions": [
+      "Ask for a fare estimate to a destination",
+      "Request a ride",
+      "Have a nearby driver offered the trip",
+      "Accept or decline, as a driver",
+      "Follow the driver on a map"
+    ],
+    "scaleNotes": [
+      "About 10 million drivers online at peak worldwide",
+      "Each sends its position every few seconds",
+      "A match should be found within a minute"
+    ],
+    "askTheInterviewer": [
+      "Are payments and ratings in scope?",
+      "May a driver be offered two trips at once?",
+      "Are there different kinds of ride?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Work out how often driver positions arrive.",
+    "Ask how to find drivers near a point quickly.",
+    "Think about two riders being offered the same driver."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "10 million drivers reporting every 5 seconds is 2 million updates a second.",
+      "Only the latest position of each driver matters for matching."
+    ],
+    "keyChallenges": [
+      "A very high rate of location writes.",
+      "Fast search by position.",
+      "One trip per driver at a time."
+    ],
+    "commonDeepDives": [
+      "A geographic index held in memory, by grid cells.",
+      "A lock with expiry while a driver decides.",
+      "Partitioning by city or region."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

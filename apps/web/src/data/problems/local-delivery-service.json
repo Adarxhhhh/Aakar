@@ -1,0 +1,52 @@
+{
+  "id": "local-delivery-service",
+  "title": "Local Delivery Service",
+  "aliases": ["local delivery", "grocery delivery", "instant delivery", "gopuff"],
+  "summary": "Order everyday goods and have them delivered from nearby within the hour.",
+  "difficulty": "medium",
+  "tags": ["location", "consistency"],
+  "brief": {
+    "whatItIs": "An app that sells everyday goods held in small warehouses near the customer and delivers them quickly. Shoppers see only what can reach them in time.",
+    "keyActions": [
+      "See which items can be delivered to their address",
+      "Search the items on offer",
+      "Order several items at once",
+      "Track an order",
+      "Cancel an order before it leaves"
+    ],
+    "scaleNotes": [
+      "About 500 warehouses and 100,000 different items",
+      "About 10 million orders a day",
+      "Availability is checked about 100 times for each order placed"
+    ],
+    "askTheInterviewer": [
+      "How long may delivery take?",
+      "May one order be filled from more than one warehouse?",
+      "Are payments and drivers part of this design?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Start by working out which warehouses can serve an address.",
+    "Ask what happens when two people try to buy the last item.",
+    "Notice that looking is far more common than buying, and may tolerate slightly old answers."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 115 orders a second on average, and far more at meal times.",
+      "About 10,000 availability reads a second."
+    ],
+    "keyChallenges": [
+      "Finding nearby warehouses quickly.",
+      "Never selling the same item twice.",
+      "Fast availability across many items and places."
+    ],
+    "commonDeepDives": [
+      "Geographic lookup of warehouses that can deliver in time.",
+      "Reserving stock inside one transaction.",
+      "Caching availability, and how stale it may be."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

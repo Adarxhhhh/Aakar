@@ -1,0 +1,48 @@
+{
+  "id": "dropbox",
+  "title": "Dropbox",
+  "aliases": ["file sync", "cloud storage", "file storage service", "google drive"],
+  "summary": "Keep files in the cloud and in step across every device.",
+  "difficulty": "medium",
+  "tags": ["storage", "consistency"],
+  "brief": {
+    "whatItIs": "A service that keeps a person's files in the cloud and in step across their devices. People also use it to share files and folders with others.",
+    "keyActions": [
+      "Upload a file from any device",
+      "Download a file",
+      "See a change appear on their other devices",
+      "Share a file or folder with someone",
+      "Go back to an earlier version of a file"
+    ],
+    "scaleNotes": ["About 50 million daily users", "Files up to 50 GB each", "Each user stores about 10 GB"],
+    "askTheInterviewer": [
+      "Must people be able to edit the same file at once, or only sync it?",
+      "How quickly should a change reach other devices?",
+      "How long are old versions kept?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Think about what happens when a large upload is cut off half way.",
+    "Ask what two devices should do if both change a file while offline.",
+    "Consider whether the bytes need to pass through your own servers at all."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "50 million users at 10 GB each is about 500 PB before copies and savings from duplicates.",
+      "Metadata is read far more often than file contents are moved."
+    ],
+    "keyChallenges": [
+      "Resumable uploads of very large files.",
+      "Telling devices about changes promptly without constant polling.",
+      "Keeping metadata and stored bytes consistent."
+    ],
+    "commonDeepDives": [
+      "Splitting files into chunks, and sending only the chunks that changed.",
+      "Direct upload to object storage with signed addresses.",
+      "Conflict handling and version history."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

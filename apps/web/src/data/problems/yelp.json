@@ -1,0 +1,52 @@
+{
+  "id": "yelp",
+  "title": "Yelp",
+  "aliases": ["business reviews", "local business search", "restaurant reviews"],
+  "summary": "Find local businesses nearby and read and write reviews of them.",
+  "difficulty": "medium",
+  "tags": ["location", "search", "read heavy"],
+  "brief": {
+    "whatItIs": "A site for discovering local businesses such as restaurants. People search near a place, read ratings and reviews, and add their own.",
+    "keyActions": [
+      "Search by name, category and location",
+      "View a business and its reviews",
+      "Leave a star rating and a review",
+      "See an average rating",
+      "Sort and filter results"
+    ],
+    "scaleNotes": [
+      "About 100 million monthly users",
+      "About 10 million businesses",
+      "Reading far outnumbers writing reviews"
+    ],
+    "askTheInterviewer": [
+      "May each person review a business only once?",
+      "How quickly should a new rating change the average?",
+      "Are photos in scope?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what an ordinary database index cannot do well for places.",
+    "Think about keeping the average right when many reviews arrive.",
+    "Decide how the one-review rule is enforced."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Ten million businesses fit comfortably in one database with copies.",
+      "Search reads dominate by about 1,000 to 1."
+    ],
+    "keyChallenges": [
+      "Search that combines text, category and distance.",
+      "A correct average rating without recounting.",
+      "One review per person."
+    ],
+    "commonDeepDives": [
+      "A geographic index alongside a text index.",
+      "Updating the average safely as reviews arrive.",
+      "A unique constraint, and caching popular businesses."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

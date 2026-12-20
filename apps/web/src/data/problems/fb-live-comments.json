@@ -1,0 +1,52 @@
+{
+  "id": "fb-live-comments",
+  "title": "FB Live Comments",
+  "aliases": ["live comments", "facebook live comments", "live chat on a stream"],
+  "summary": "Show comments on a live video to everyone watching, as they are written.",
+  "difficulty": "medium",
+  "tags": ["real time", "messaging"],
+  "brief": {
+    "whatItIs": "The comment stream beside a live video. Viewers write comments and see what others write almost at once, while the broadcast is still running.",
+    "keyActions": [
+      "Post a comment on a live video",
+      "See new comments appear without reloading",
+      "See recent comments on joining",
+      "Scroll back to earlier comments",
+      "React to the broadcast"
+    ],
+    "scaleNotes": [
+      "A very popular stream has millions of viewers",
+      "Up to thousands of comments a second on one video",
+      "A comment should reach viewers within a second or two"
+    ],
+    "askTheInterviewer": [
+      "Must every viewer see every comment?",
+      "Does the order need to be the same for everyone?",
+      "Are comments kept after the broadcast ends?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask whether viewers need to send anything back on the same connection.",
+    "Think about viewers of one video spread across many servers.",
+    "Consider what a person can actually read when comments pour in."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Millions of viewers means hundreds of servers holding connections.",
+      "Each comment is written once and delivered up to millions of times."
+    ],
+    "keyChallenges": [
+      "Fanning one comment out to very many viewers.",
+      "Routing viewers of a video to servers that receive its comments.",
+      "Catching up after a dropped connection."
+    ],
+    "commonDeepDives": [
+      "Server-sent events against polling and two-way sockets.",
+      "Publish and subscribe channels for each video.",
+      "Sampling comments when there are too many to show."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

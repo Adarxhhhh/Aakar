@@ -1,0 +1,52 @@
+{
+  "id": "web-crawler",
+  "title": "Web Crawler",
+  "aliases": ["crawler", "web spider", "search engine crawler"],
+  "summary": "Fetch pages from across the web politely, and save their text.",
+  "difficulty": "medium",
+  "tags": ["infrastructure", "storage"],
+  "brief": {
+    "whatItIs": "A program that visits web pages, saves their content and follows their links to find more. The text might feed a search engine or a research dataset.",
+    "keyActions": [
+      "Start from a list of seed addresses",
+      "Fetch each page and keep its text",
+      "Find links and queue new ones",
+      "Respect each site's crawling rules",
+      "Carry on after a failure"
+    ],
+    "scaleNotes": [
+      "About 10 billion pages",
+      "About 2 MB a page",
+      "The whole crawl should finish within 5 days"
+    ],
+    "askTheInterviewer": [
+      "Is this a one-off crawl or a repeating one?",
+      "Are pages that need scripts to render in scope?",
+      "What happens to the text afterwards?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Work out how many pages must be fetched each second.",
+    "Ask what a well-behaved crawler owes the sites it visits.",
+    "Think about how to avoid fetching the same page or content twice."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 23,000 pages a second over 5 days.",
+      "About 20 PB downloaded, far less once only text is kept."
+    ],
+    "keyChallenges": [
+      "High throughput without overloading any one site.",
+      "Avoiding duplicates and endless traps.",
+      "Recovering without starting again."
+    ],
+    "commonDeepDives": [
+      "A queue of addresses ordered per host with delays.",
+      "Splitting fetching from parsing, with retries.",
+      "Spotting seen addresses and repeated content."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

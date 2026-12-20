@@ -1,0 +1,52 @@
+{
+  "id": "fb-news-feed",
+  "title": "FB News Feed",
+  "aliases": ["news feed", "facebook news feed", "facebook feed", "social feed"],
+  "summary": "Show each person a feed of new posts from those they follow.",
+  "difficulty": "medium",
+  "tags": ["feed", "social", "read heavy"],
+  "brief": {
+    "whatItIs": "The home screen of a social network. It shows each person recent posts from the friends and pages they follow, newest or most relevant first.",
+    "keyActions": [
+      "Write a post",
+      "Follow and unfollow others",
+      "Scroll through their feed",
+      "Load older posts as they go",
+      "Like and comment on a post"
+    ],
+    "scaleNotes": [
+      "About 2 billion users, 500 million of them daily",
+      "Most people follow a few hundred accounts, some are followed by millions",
+      "A new post may take up to a minute to appear"
+    ],
+    "askTheInterviewer": [
+      "Is the feed ordered by time or by ranking?",
+      "How fresh must the feed be?",
+      "Can people follow without being followed back?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Compare building a feed when it is read with building it when a post is written.",
+    "Ask what changes for an account with ten million followers.",
+    "Think about how to fetch the next page without repeats."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A few thousand new posts and well over 100,000 feed reads a second.",
+      "Storing only post ids in each feed keeps feeds small."
+    ],
+    "keyChallenges": [
+      "Reading a feed fast when someone follows many accounts.",
+      "Delivering a post to millions of followers.",
+      "Stable paging while new posts arrive."
+    ],
+    "commonDeepDives": [
+      "Fan-out on write, on read, or a mix for very popular accounts.",
+      "Feed caches and what they hold.",
+      "Ranking, and cursors for paging."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

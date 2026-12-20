@@ -1,0 +1,52 @@
+{
+  "id": "tinder",
+  "title": "Tinder",
+  "aliases": ["dating app", "matching app", "swipe app"],
+  "summary": "Swipe through people nearby and match when both say yes.",
+  "difficulty": "medium",
+  "tags": ["location", "social", "real time"],
+  "brief": {
+    "whatItIs": "A dating app that shows people a stack of nearby profiles. Swiping one way shows interest, and two people match only when each has shown interest in the other.",
+    "keyActions": [
+      "Set up a profile with photos",
+      "Choose an age range and distance",
+      "Swipe yes or no on suggested people",
+      "Be told at once about a match",
+      "Chat with a match"
+    ],
+    "scaleNotes": [
+      "About 20 million daily users",
+      "Each swipes about 100 times a day",
+      "Profiles are suggested from within a chosen distance"
+    ],
+    "askTheInterviewer": [
+      "Should someone ever see the same profile twice?",
+      "Is chat part of this design?",
+      "How soon after moving should suggestions change?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Think about two people swiping on each other at the same moment.",
+    "Ask how to find people by both place and preference quickly.",
+    "Consider what it takes to remember every past swipe."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 2 billion swipes a day, or roughly 23,000 a second.",
+      "Swipes are small and written far more than read."
+    ],
+    "keyChallenges": [
+      "Never missing a match when swipes cross.",
+      "Quick suggestions filtered by place and preference.",
+      "Not repeating profiles already seen."
+    ],
+    "commonDeepDives": [
+      "An atomic check for the other person's swipe.",
+      "A geographic index with preference filters.",
+      "Preparing suggestion stacks ahead of time."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

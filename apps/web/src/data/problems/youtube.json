@@ -1,0 +1,52 @@
+{
+  "id": "youtube",
+  "title": "YouTube",
+  "aliases": ["video sharing", "video platform", "video streaming"],
+  "summary": "Upload videos and watch them smoothly on any connection.",
+  "difficulty": "hard",
+  "tags": ["media", "streaming", "storage"],
+  "brief": {
+    "whatItIs": "A site where people upload videos and others watch them. Playback should start quickly and keep going on slow and fast connections alike.",
+    "keyActions": [
+      "Upload a video",
+      "Watch a video",
+      "Jump to any point in it",
+      "See the title, description and view count",
+      "Search for videos"
+    ],
+    "scaleNotes": [
+      "About 1 million uploads a day",
+      "About 100 million daily viewers",
+      "Videos can be many gigabytes"
+    ],
+    "askTheInterviewer": [
+      "Are comments and recommendations in scope?",
+      "How soon after upload must a video be watchable?",
+      "Which devices and network speeds matter?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Think about what must happen to a video before it can be played well.",
+    "Ask how a player copes when the network slows down.",
+    "Notice that watching happens far more often than uploading."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A million uploads of 1 GB is about 1 PB of new source video a day.",
+      "Viewing traffic is far too large to serve from one place."
+    ],
+    "keyChallenges": [
+      "Processing large uploads reliably.",
+      "Smooth playback on changing networks.",
+      "Serving popular videos cheaply worldwide."
+    ],
+    "commonDeepDives": [
+      "Chunked upload and a transcoding pipeline.",
+      "Adaptive bitrate with segment manifests.",
+      "A content delivery network and what to keep on it."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

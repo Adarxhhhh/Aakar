@@ -1,0 +1,52 @@
+{
+  "id": "youtube-top-k",
+  "title": "YouTube Top K",
+  "aliases": ["top k videos", "most viewed videos", "trending videos", "top k"],
+  "summary": "Report the most watched videos over the last hour, day and all time.",
+  "difficulty": "hard",
+  "tags": ["analytics", "streaming", "write heavy"],
+  "brief": {
+    "whatItIs": "A service that counts video views and answers which videos were watched most in a given period, such as the past hour.",
+    "keyActions": [
+      "Count each view as it happens",
+      "Ask for the top videos of the last hour",
+      "Ask for the top videos of the last day or month",
+      "Ask for the all-time list",
+      "Choose how many results to get"
+    ],
+    "scaleNotes": [
+      "About 70 billion views a day",
+      "Around 4 billion videos",
+      "Answers may lag by about a minute and should return in tens of milliseconds"
+    ],
+    "askTheInterviewer": [
+      "Must the counts be exact, or is a close estimate enough?",
+      "Do the time windows slide or start on fixed boundaries?",
+      "How large can K be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Work out how many views arrive each second before choosing a store.",
+    "Ask how precise the answer needs to be.",
+    "Think about how results from many partitions are combined."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 700,000 views a second on average.",
+      "A count for every video is tens of gigabytes, too much to sort on each request."
+    ],
+    "keyChallenges": [
+      "Absorbing a very high rate of events.",
+      "Sliding time windows.",
+      "Merging partial rankings correctly."
+    ],
+    "commonDeepDives": [
+      "Partitioned stream processing with windowed counts.",
+      "Approximate counting with a sketch and a heap.",
+      "Precomputing answers, and reconciling with a batch job."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}
