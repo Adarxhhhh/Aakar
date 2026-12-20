@@ -9,7 +9,7 @@ exported as `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
 
-The app is published at https://adarxhhhh.github.io/Aakar/.
+Aakar runs only on your own computer. It is not hosted anywhere.
 
 ## Run it
 
@@ -17,8 +17,11 @@ Needs Node 26 (see `.nvmrc`) and pnpm.
 
 ```sh
 pnpm install
-pnpm dev          # http://127.0.0.1:5173
+pnpm build && pnpm preview     # http://127.0.0.1:4173
 ```
+
+Always open it at that address: a browser keeps boards separately for each one. `pnpm dev`
+(http://127.0.0.1:5173) is for working on the code, and has its own set of boards.
 
 ## Check it
 

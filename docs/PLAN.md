@@ -75,21 +75,20 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 
 ## Risks
 
-| Risk                                                                                                                                | Plan                                                                              |
-| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Content is the largest token cost: 52 briefs and about 1,200 check items.                                                           | Phases 10, 13 and 14 hold content only, in batches that are committed as they go. |
-| `@huggingface/transformers` may pull in `sharp`, whose libvips binary is LGPL.                                                      | Check before adding it (phase 15). Exclude it, or raise it with you.              |
-| GitHub Pages shares one origin across all of an account's project sites, so another project there could read Aakar's stored boards. | Recommend a custom domain or a dedicated account before release.                  |
-| Model downloads redirect to CDN hosts that must be in `connect-src`.                                                                | Read the real hosts in phase 17; the network test enforces the list.              |
-| A 23 MB model in the offline precache.                                                                                              | Cache it separately from the app shell (phase 15).                                |
-| 60 fps at 2,000 elements.                                                                                                           | Benchmark from phase 3, not at the end.                                           |
-| Some required tests need hardware or accounts that are not here.                                                                    | Left unticked and reported until you can run them.                                |
+| Risk                                                                                            | Plan                                                                                         |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Content is the largest token cost: 52 briefs and about 1,200 check items.                       | Phases 10, 13 and 14 hold content only, in batches that are committed as they go.            |
+| `@huggingface/transformers` may pull in `sharp`, whose libvips binary is LGPL.                  | Check before adding it (phase 15). Exclude it, or raise it with you.                         |
+| Anything else served from the same local address (127.0.0.1:4173) could read the stored boards. | Run nothing else on that port; choose a less common port for the `aakar` command (phase 18). |
+| Model downloads redirect to CDN hosts that must be in `connect-src`.                            | Read the real hosts in phase 17; the network test enforces the list.                         |
+| A 23 MB model in the offline precache.                                                          | Cache it separately from the app shell (phase 15).                                           |
+| 60 fps at 2,000 elements.                                                                       | Benchmark from phase 3, not at the end.                                                      |
+| Some required tests need hardware or accounts that are not here.                                | Left unticked and reported until you can run them.                                           |
 
 ## Status
 
-- [x] Phase 1 (M0): done. CI passes on Linux, Windows and macOS with the OSV scan, and GitHub Pages
-      serves the app at https://adarxhhhh.github.io/Aakar/ (checked in three browser engines).
-      No section 15.4 item is due at this milestone.
+- [x] Phase 1 (M0): done. CI passes on Linux, Windows and macOS with the OSV scan. The GitHub Pages
+      deployment it set up has since been removed (D41). No section 15.4 item is due at this milestone.
 - [x] Phase 2 (M1a): element model, scene store, actions, undo and redo, z-order, geometry, hit testing in
       `apps/web/src/engine/`. No UI yet, so nothing imports it. 87 unit and property tests pass. At 10,000
       elements: hit test under 0.1 ms, a drag step moving 50 elements under 1 ms (engine only, no drawing).
@@ -118,6 +117,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 - Phase 8 notes: quick connect reads a short list (`apps/web/src/data/components.json`); replace it with
   the component library, and give zone frames their dashed border and tint.
 - Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
+- Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
   Settings, "Delete all my data" (section 12.7). From the second database version on, offer "Export
   everything" before upgrading (section 12.1).
