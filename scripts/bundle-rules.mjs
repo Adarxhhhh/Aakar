@@ -8,6 +8,12 @@ const ALLOWED_HOSTS = new Set([
   'localhost',
 ]);
 
+/**
+ * Whole addresses, not hosts, since a shortener could lead anywhere. These two are help links inside
+ * Dexie's error messages (DECISIONS.md D37).
+ */
+const ALLOWED_LINKS = /https?:\/\/(tinyurl\.com\/y2uuvskb|bit\.ly\/2kdckMn)(?![\w/?#-])/g;
+
 const FORBIDDEN = [
   {
     rule: 'AI vendor host',
@@ -23,7 +29,7 @@ const FORBIDDEN = [
 
 export function scanText(text) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
-  for (const [, host] of text.matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {
+  for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {
     if (!ALLOWED_HOSTS.has(host.toLowerCase())) problems.push(`unexpected host ${host}`);
   }
   return [...new Set(problems)];

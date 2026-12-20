@@ -1,4 +1,8 @@
 export { Engine, type ChangeEvent } from './engine.ts';
+export { fromBase64, toBase64 } from './base64.ts';
+export { Scene } from './elements/scene.ts';
+export { idSchema } from './elements/schema.ts';
+export { parseFile } from './elements/files.ts';
 export type { Action, Alignment, ArrowKind, Arrowheads, ElementBox, TextStyle } from './elements/actions.ts';
 export { copyOf, readClipboard, type Clipboard } from './elements/clipboard.ts';
 export { IMAGE_LIMITS, type FileData, type ImageType } from './elements/files.ts';

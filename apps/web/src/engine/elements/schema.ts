@@ -13,6 +13,7 @@ export const LIMITS = {
   points: 10_000,
   text: 10_000,
   elements: 20_000, // section 14.1
+  bound: 500, // arrows and labels on one element
 } as const;
 
 const coordinate = z.number().min(-LIMITS.coordinate).max(LIMITS.coordinate);
@@ -99,7 +100,7 @@ const base = {
   frameId: idSchema.nullable(),
   boundElements: z
     .array(z.strictObject({ id: idSchema, type: z.enum(['arrow', 'text']) }))
-    .max(500)
+    .max(LIMITS.bound)
     .nullable(),
   link: linkSchema.nullable(),
   customData: z

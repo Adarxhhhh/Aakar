@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
 import styles from './board.module.css';
@@ -14,7 +14,19 @@ import { useCanvases } from './useCanvases';
 import { useClipboard } from './useClipboard';
 import { useUi } from './useUi';
 
-export function Board({ editor }: Readonly<{ editor: Editor }>) {
+export function Board({
+  editor,
+  status,
+  onBoardFile,
+  children,
+}: Readonly<{
+  editor: Editor;
+  /** Whether the board is saved, shown in the bottom bar. */
+  status: ReactNode;
+  /** A `.aakar` or `.zip` file was dropped on the board. */
+  onBoardFile: (file: File) => void;
+  children: ReactNode;
+}>) {
   const { t } = useTranslation();
   const ui = useUi(editor);
   const root = useRef<HTMLDivElement>(null);
@@ -32,7 +44,7 @@ export function Board({ editor }: Readonly<{ editor: Editor }>) {
     useMemo(() => ({ root, scene, overlay }), []),
     openMenu,
   );
-  const { addPictures, pasteFromMenu } = useClipboard(editor, root, setRefusal);
+  const { addPictures, pasteFromMenu } = useClipboard(editor, root, setRefusal, onBoardFile);
 
   useEffect(() => {
     editor.onPickImage(() => picker.current?.click());
@@ -44,7 +56,7 @@ export function Board({ editor }: Readonly<{ editor: Editor }>) {
   return (
     <>
       <main className={styles.board} aria-label={t('board.label')}>
-        <Toolbar editor={editor} ui={ui} />
+        {!ui.readOnly && <Toolbar editor={editor} ui={ui} />}
         <div ref={root} className={styles.canvases}>
           <canvas ref={scene} className={styles.scene} aria-hidden="true" />
           <canvas ref={overlay} className={styles.overlay} role="img" aria-label={t('board.canvas')} />
@@ -63,7 +75,7 @@ export function Board({ editor }: Readonly<{ editor: Editor }>) {
             void addPictures(files);
           }}
         />
-        {ui.count === 0 && !ui.drawing && (
+        {ui.count === 0 && !ui.drawing && !ui.readOnly && (
           <div className={styles.empty}>
             <p>{t('board.empty')}</p>
             <p>{t('board.hint')}</p>
@@ -91,7 +103,7 @@ export function Board({ editor }: Readonly<{ editor: Editor }>) {
             {ui.link.url}
           </a>
         )}
-        {menu && (
+        {menu && !ui.readOnly && (
           <ContextMenu
             editor={editor}
             ui={ui}
@@ -117,11 +129,12 @@ export function Board({ editor }: Readonly<{ editor: Editor }>) {
             {t('board.back')}
           </button>
         )}
+        {children}
         <p className={styles.hidden} aria-live="polite" data-testid="board-summary">
           {t('board.summary', { count: ui.count, selected: ui.selected })}
         </p>
       </main>
-      <BottomBar editor={editor} ui={ui} />
+      <BottomBar editor={editor} ui={ui} status={status} />
     </>
   );
 }

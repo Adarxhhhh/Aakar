@@ -1,8 +1,13 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor, UiState } from '../../editor/editor';
 import styles from './board.module.css';
 
-export function BottomBar({ editor, ui }: Readonly<{ editor: Editor; ui: UiState }>) {
+export function BottomBar({
+  editor,
+  ui,
+  status,
+}: Readonly<{ editor: Editor; ui: UiState; status: ReactNode }>) {
   const { t } = useTranslation();
   return (
     <footer className={styles.bottomBar} aria-label={t('bar.label')}>
@@ -43,7 +48,7 @@ export function BottomBar({ editor, ui }: Readonly<{ editor: Editor; ui: UiState
           {t('bar.redo')}
         </button>
       </div>
-      <span className={styles.note}>{t('bar.unsaved')}</span>
+      <span className={styles.note}>{status}</span>
       <div className={styles.row}>
         <button
           type="button"

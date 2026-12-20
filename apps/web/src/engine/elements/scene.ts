@@ -4,6 +4,7 @@ import { boundsOf } from '../geometry/bounds.ts';
 import { FRAME_NAME } from '../geometry/frame.ts';
 import { SpatialGrid } from '../geometry/grid.ts';
 import { bulge } from '../geometry/path.ts';
+import { repairReferences } from './repair.ts';
 import { LIMITS } from './schema.ts';
 import type { Element } from './types.ts';
 import { parseElement } from './validate.ts';
@@ -84,12 +85,16 @@ export class Scene {
     }
   }
 
-  /** Builds a scene from stored or imported data, checking every element and repairing bad z-order. */
+  /**
+   * Builds a scene from stored or imported data: every element is checked, and bad z-order and
+   * dangling references are repaired.
+   */
   static from(input: readonly unknown[]): Scene {
     if (input.length > LIMITS.elements) throw new EngineError('Too many elements');
-    const elements = input.map(parseElement);
-    const ids = new Set(elements.map((element) => element.id));
-    if (ids.size !== elements.length) throw new EngineError('Two elements share an id');
+    const parsed = input.map(parseElement);
+    const ids = new Set(parsed.map((element) => element.id));
+    if (ids.size !== parsed.length) throw new EngineError('Two elements share an id');
+    const elements = repairReferences(parsed);
     const indices = new Set(elements.map((element) => element.index));
     const broken = indices.size !== elements.length || ![...indices].every(isOrderKey);
     const keys = broken ? generateNKeysBetween(null, null, elements.length) : null;

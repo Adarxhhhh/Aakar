@@ -3,6 +3,7 @@
  * is outside the app's control, so everything in it is checked like a file from a stranger.
  */
 import { z } from 'zod';
+import { toBase64 } from '../base64.ts';
 import type { Engine } from '../engine.ts';
 import { LIMITS } from './schema.ts';
 import type { Element } from './types.ts';
@@ -28,14 +29,6 @@ export interface Clipboard {
   /** The custom format's text. */
   json: string;
 }
-
-const toBase64 = (bytes: Uint8Array): string => {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCodePoint(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-};
 
 /** What an element says, for pasting elsewhere as plain text. */
 const wordsOf = (element: Element): string | string[] => {

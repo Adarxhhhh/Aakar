@@ -3,23 +3,13 @@
  * label; SVG is refused; and a new picture is drawn afresh, which drops anything else its file held,
  * such as where a photo was taken.
  */
-import { IMAGE_LIMITS, type FileData, type ImageType } from '../../engine';
+import { IMAGE_LIMITS, type FileData } from '../../engine';
+import { imageSize, sha256, sniffImage } from '../../files/images';
 
 export type Refusal = 'size' | 'type';
 
-export function sniffImage(bytes: Uint8Array): ImageType | null {
-  const starts = (at: number, ...expected: number[]) => expected.every((byte, i) => bytes[at + i] === byte);
-  if (starts(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
-  if (starts(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
-  if (starts(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif';
-  if (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
-  return null;
-}
-
-export async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+/** More than this many pixels would take too much memory to decode, however small the file. */
+const MOST_PIXELS = 40_000_000;
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -40,6 +30,8 @@ export async function readPicture(blob: Blob, keep = false): Promise<FileData | 
   const original = new Uint8Array(await blob.arrayBuffer());
   const type = sniffImage(original);
   if (!type) return 'type';
+  const size = imageSize(original);
+  if (size && size.width * size.height > MOST_PIXELS) return 'size';
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(new Blob([original], { type }));
@@ -67,6 +59,3 @@ export async function readPicture(blob: Blob, keep = false): Promise<FileData | 
     bitmap.close();
   }
 }
-
-export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(atob(text), (character) => character.codePointAt(0)!);

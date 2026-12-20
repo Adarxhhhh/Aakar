@@ -174,7 +174,6 @@
     "fit": "Fit",
     "undo": "Undo",
     "redo": "Redo",
-    "unsaved": "Boards are not saved yet",
     "grid": "Grid",
     "snap": "Snap"
   },
@@ -217,5 +216,54 @@
     "size": "That picture is too large. The limit is 4 MB.",
     "type": "Only PNG, JPEG, WebP and GIF pictures can be added.",
     "dismiss": "Dismiss"
+  },
+  "boards": {
+    "untitled": "Untitled board",
+    "name": "Board name",
+    "open": "Boards",
+    "new": "New board",
+    "list": "Your boards",
+    "export": "Export this board",
+    "exportAll": "Export everything",
+    "import": "Import a file",
+    "choose": "Choose a file to import",
+    "usage": "Using {{used}} of {{quota}}"
+  },
+  "save": {
+    "saved": "Saved {{time}}",
+    "local": "Kept on this device",
+    "retrying": "Not saved. Trying again.",
+    "off": "This browser is not saving boards",
+    "readOnly": "Read only",
+    "failed": "That could not be saved.",
+    "persist": "Your boards are kept in this browser, on this device only. Aakar has asked the browser not to clear them when space runs low.",
+    "nearlyFull": "Storage is {{percent}}% full. Export your boards to keep a copy.",
+    "stuck": "This board has changes that could not be saved, so it stays open. Export it to keep a copy."
+  },
+  "tab": {
+    "title": "This board is open in another tab",
+    "blocked": "Only one tab can change a board at a time, so that neither overwrites the other.",
+    "readOnly": "Open read-only",
+    "takeOver": "Take over",
+    "looking": "Read only: this board is open in another tab."
+  },
+  "damaged": {
+    "title": "This board could not be read",
+    "text": "Nothing in it has been changed or deleted. Your other boards are not affected."
+  },
+  "file": {
+    "refused": {
+      "size": "That file is too large. The limit is 50 MB for a board and 200 MB for an archive.",
+      "type": "That is not an Aakar board or archive.",
+      "version": "That file was made by a newer version of Aakar. Reload to update, then try again.",
+      "invalid": "That file is damaged or has been altered, so nothing was imported.",
+      "picture": "A picture in that file is not valid, so nothing was imported.",
+      "storage": "An archive needs storage, which this browser is not offering.",
+      "failed": "That file could not be imported."
+    },
+    "restored": "Boards restored: {{added}}. Already here: {{same}}.",
+    "restoredSome": "Boards restored: {{added}}. Already here: {{same}}. Could not be read: {{refused}}.",
+    "leftOut": "Boards that could not be read and were left out: {{count}}.",
+    "tooBigToImport": "This file is over 50 MB, so it cannot be imported again. Remove some pictures and export once more."
   }
 }

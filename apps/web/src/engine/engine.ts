@@ -58,15 +58,21 @@ export class Engine {
     private readonly measure: Measure = approximateMeasure,
   ) {}
 
-  /** Replaces the board with stored elements. All are checked first; history starts again. */
-  load(elements: readonly unknown[]): void {
+  /**
+   * Replaces the board with stored elements and their pictures. All are checked first; history
+   * starts again.
+   */
+  load(elements: readonly unknown[], files: readonly unknown[] = []): void {
     if (!Array.isArray(elements)) throw new EngineError('Elements must be a list');
     const scene = Scene.from(elements);
+    const pictures = files.map(parseFile);
     const changed = new Set([...this.scene.all(), ...scene.all()].map((element) => element.id));
     this.scene = scene;
     this.history = new History();
     this.selected = [];
     this.open = null;
+    this.files.clear();
+    for (const picture of pictures) this.files.set(picture.id, picture);
     this.emit(changed);
   }
 

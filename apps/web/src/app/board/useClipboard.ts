@@ -1,9 +1,9 @@
 /** Moves elements, words and pictures between the board and the system clipboard or dropped files. */
 import { useCallback, useEffect, type RefObject } from 'react';
 import type { Editor } from '../../editor/editor';
-import { readClipboard, type Clipboard } from '../../engine';
+import { fromBase64, readClipboard, type Clipboard } from '../../engine';
 import { logError } from '../../shared/logger';
-import { fromBase64, readPicture, type Refusal } from './pictures';
+import { readPicture, type Refusal } from './pictures';
 
 const MIME = 'application/x-aakar+json';
 
@@ -14,6 +14,8 @@ export function useClipboard(
   editor: Editor,
   root: RefObject<HTMLDivElement | null>,
   refuse: (why: Refusal) => void,
+  /** A dropped file that is a board, or an archive of boards, rather than a picture. */
+  takeBoard: (file: File) => void,
 ) {
   const addPictures = useCallback(
     async (files: Iterable<Blob>, at?: [number, number]) => {
@@ -110,7 +112,11 @@ export function useClipboard(
       event.preventDefault();
       const bounds = root.current?.getBoundingClientRect();
       if (!bounds) return;
-      void addPictures(event.dataTransfer!.files, [event.clientX - bounds.left, event.clientY - bounds.top]);
+      const files = [...event.dataTransfer!.files];
+      const boards = files.filter((file) => /\.(aakar|zip)$/i.test(file.name));
+      boards.forEach(takeBoard);
+      const pictures = files.filter((file) => !boards.includes(file));
+      void addPictures(pictures, [event.clientX - bounds.left, event.clientY - bounds.top]);
     };
 
     window.addEventListener('copy', onCopy);
@@ -125,7 +131,7 @@ export function useClipboard(
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('drop', onDrop);
     };
-  }, [editor, root, addPictures, pasteElements, pasteWords]);
+  }, [editor, root, addPictures, pasteElements, pasteWords, takeBoard]);
 
   return { addPictures, pasteFromMenu };
 }

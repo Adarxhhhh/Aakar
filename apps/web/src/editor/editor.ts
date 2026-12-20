@@ -131,6 +131,8 @@ export interface UiState {
   canLabel: boolean;
   /** The one selected element, when its link can be set. */
   linkable: boolean;
+  /** The board may be looked at but not changed. */
+  readOnly: boolean;
   /** The link of the one selected element, and where to show it. */
   link: { url: string; x: number; y: number } | null;
 }
@@ -302,6 +304,9 @@ export class Editor {
   grid = false;
   snap = true;
   private reducedMotion = false;
+  private readOnly = false;
+  /** A board opened with no saved view is shown whole, once there is a size to fit it to. */
+  private fitWhenSized = false;
   styles = defaultStyles();
   draft: Element | null = null;
   marquee: Box | null = null;
@@ -450,10 +455,50 @@ export class Editor {
   setSize(width: number, height: number): void {
     this.width = width;
     this.height = height;
+    if (this.fitWhenSized && width > 0 && height > 0) {
+      this.fitWhenSized = false;
+      this.viewport = fitBox(commonBounds(this.engine.elements()), width, height, 1);
+    }
+    this.emit(true);
+  }
+
+  /** Puts another board in place of this one. History and whatever was half done are dropped. */
+  open(
+    elements: readonly Element[],
+    files: readonly FileData[],
+    view: { viewport: Viewport | null; grid: boolean },
+  ): void {
+    this.cancel();
+    this.editing = null;
+    this.connecting = null;
+    this.styling = false;
+    this.hover = null;
+    this.laser = [];
+    this.pointer = null;
+    this.animation = null;
+    this.grid = view.grid;
+    this.viewport = view.viewport ? { ...view.viewport } : { scrollX: 0, scrollY: 0, zoom: 1 };
+    this.fitWhenSized = !view.viewport && elements.length > 0;
+    this.engine.load(elements, files);
+    if (this.fitWhenSized) this.setSize(this.width, this.height);
+    this.emit(true);
+  }
+
+  /** Read-only leaves panning and zooming, and nothing that changes the board. */
+  setReadOnly(readOnly: boolean): void {
+    if (readOnly === this.readOnly) return;
+    this.finish();
+    this.readOnly = readOnly;
+    this.tool = readOnly ? 'hand' : 'select';
+    this.hover = null;
+    this.binding = [];
+    this.pointerCursor = 'default';
+    this.engine.select([]);
     this.emit(true);
   }
 
   setTool(tool: Tool): void {
+    if (this.readOnly) return;
     this.finish();
     if (tool === 'image') {
       this.pickImage?.();
@@ -482,7 +527,7 @@ export class Editor {
   }
 
   keep(tool: Tool): void {
-    if (tool === 'image') return;
+    if (tool === 'image' || this.readOnly) return;
     this.setTool(tool);
     this.keepTool = true;
     this.emit(false);
@@ -561,18 +606,21 @@ export class Editor {
   // Commands.
 
   undo(): void {
+    if (this.readOnly) return;
     this.finish();
     this.engine.undo();
     this.emit(false);
   }
 
   redo(): void {
+    if (this.readOnly) return;
     this.finish();
     this.engine.redo();
     this.emit(false);
   }
 
   private run(action: Action): void {
+    if (this.readOnly) return;
     this.finishConnect();
     this.finishText();
     this.finishStyle();
@@ -656,7 +704,7 @@ export class Editor {
    */
   paste(elements: readonly Element[], files: ReadonlyMap<string, string> = new Map()): void {
     this.finish();
-    if (!elements.length) return;
+    if (!elements.length || this.readOnly) return;
     const box = commonBounds(elements);
     const [x, y] = this.pasteAt();
     const offset: Point = [x - (box.x + box.width / 2), y - (box.y + box.height / 2)];
@@ -672,7 +720,7 @@ export class Editor {
   /** Words from another program become a text element at the pointer. */
   pasteText(words: string): void {
     const text = words.replace(/\r\n?/g, '\n').slice(0, LIMITS.text).trimEnd();
-    if (!text.trim()) return;
+    if (!text.trim() || this.readOnly) return;
     this.finish();
     const [x, y] = this.pasteAt();
     const element = this.newText(x, y, { text, originalText: text });
@@ -694,6 +742,7 @@ export class Editor {
 
   /** Places a checked picture, no larger than most of the view, centred on a screen point. */
   insertImage(file: FileData, at?: Point): void {
+    if (this.readOnly) return;
     this.finish();
     const { zoom } = this.viewport;
     const room = [(this.width * 0.6) / zoom, (this.height * 0.6) / zoom] as const;
@@ -725,6 +774,7 @@ export class Editor {
 
   /** Right-clicking something selects it, so that the menu acts on it. */
   openContext(input: PointerInput): void {
+    if (this.readOnly) return;
     this.cancel();
     this.finish();
     this.pointer = [input.x, input.y];
@@ -1341,11 +1391,23 @@ export class Editor {
       return true;
     }
     if (this.gesture) return false;
+    if (this.readOnly) return this.viewKey(input, key);
     if (mod && alt) return this.styleKey(code);
     if (key === 'enter' && this.enterKey(!mod && !shift && !alt)) return true;
     if (mod) return this.commandKey(input, key);
     if (alt) return this.snapKey(code, shift);
     return this.plainKey(input, key);
+  }
+
+  /** The keys that only move the view, which are all a read-only board takes. */
+  private viewKey(input: KeyInput, key: string): boolean {
+    if (input.mod) {
+      const zooms = ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Digit0'];
+      return zooms.includes(input.code) && this.commandKey(input, key);
+    }
+    if (!input.shift || input.code !== 'Digit1') return false;
+    this.zoomToFit();
+    return true;
   }
 
   private styleKey(code: string): boolean {
@@ -1842,7 +1904,7 @@ export class Editor {
   }
 
   /** Ends whatever is half done before something else happens. */
-  private finish(): void {
+  finish(): void {
     this.finishConnect();
     this.finishText();
     this.finishStyle();
@@ -2059,6 +2121,7 @@ export class Editor {
       selected: this.engine.selection.length,
       offscreen: elements.length > 0 && !elements.some((element) => boxesOverlap(view, boundsOf(element))),
       drawing: this.draft !== null,
+      readOnly: this.readOnly,
       panel: this.readPanel(),
       ...this.readSelection(),
     };

@@ -88,7 +88,7 @@ function syncReferences(draft: Draft): void {
   }
 }
 
-const canHold = (holder: Element | undefined, element: Arrow | Text): boolean => {
+export const canHold = (holder: Element | undefined, element: Arrow | Text): boolean => {
   if (!holder || holder.id === element.id) return false;
   if (holder.type === 'frame' || holder.type === 'freedraw') return false;
   return element.type === 'text' || holder.type !== 'arrow';

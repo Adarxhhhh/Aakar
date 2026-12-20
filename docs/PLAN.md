@@ -108,14 +108,18 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       pictures, eraser and laser. M2 is done. 210 unit and property tests and the browser tests in three
       engines pass. With 2,000 elements, pan, zoom and one-element drag hold 60 fps; dragging all of them at
       once runs at 30 to 37 fps. With 10,000 the slowest of those is 55 fps. Section 15.4 item 1 is met.
-- Phase 6 notes: `engine.load()` does not yet repair bindings, containers or `boundElements` in the data
-  it is given. A dangling one is ignored, and dropped when its element next changes. Pictures are held by
-  `engine.addFile`, outside `load()`: save them, and drop unused ones. Check an imported picture's size
-  from its header before decoding it.
+- [x] Phase 6 (M3a): the database (`storage/`), autosave, one tab per board, `.aakar` import and export and
+      a `.zip` of everything (`files/`), and a board menu. 250 unit and property tests and the browser tests
+      in three engines pass. With 2,000 elements, pan, zoom and one-element drag still hold 60 fps. Section
+      15.4 item 4 is met. M3 finishes in phase 7.
 - Phase 7 notes: add "Copy as PNG", "Copy as SVG" and a frame's "Export frame as image" to the context
-  menu.
+  menu. The home screen replaces the board menu's list, and adds thumbnails (not stored yet) and deleting a
+  board. For folder sync, `writeAakar`, `readAakar` and `fileName` are ready.
 - Phase 8 notes: quick connect reads a short list (`apps/web/src/data/components.json`); replace it with
   the component library, and give zone frames their dashed border and tint.
-- Phase 19 notes: two-finger pinch on a touch screen, and screenshot tests of rough rendering (section 15).
+- Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
+- Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
+  Settings, "Delete all my data" (section 12.7). From the second database version on, offer "Export
+  everything" before upgrading (section 12.1).
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

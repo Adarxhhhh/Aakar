@@ -32,6 +32,11 @@ describe('bundle rules', () => {
   ])('rejects %s', (text) => {
     expect(scanText(text).length).toBeGreaterThan(0);
   });
+  it('allows a named help link, and nothing else at the same shortener', () => {
+    expect(scanText('See http://bit.ly/2kdckMn`')).toEqual([]);
+    expect(scanText('"https://bit.ly/other"')).toEqual(['unexpected host bit.ly']);
+    expect(scanText('"http://bit.ly/2kdckMnX"')).toEqual(['unexpected host bit.ly']);
+  });
   it('accepts namespace and loopback addresses', () => {
     expect(scanText('"http://www.w3.org/2000/svg" http://127.0.0.1:11434')).toEqual([]);
   });

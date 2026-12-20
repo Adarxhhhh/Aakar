@@ -2,9 +2,12 @@
 
 A local-first whiteboard for practising system design interviews. Free and open source (MIT).
 
-**Status:** early development. Milestone M2 is done: you can draw and join shapes with arrows that follow
-them, group and frame them, copy and paste, and add pictures and links. Boards are not saved yet. See
-[docs/PLAN.md](docs/PLAN.md).
+**Status:** early development. You can draw and join shapes with arrows that follow them, group and frame
+them, copy and paste, and add pictures and links. Boards are saved in your browser as you work, and can be
+exported as `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
+
+Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
+to keep.
 
 The app is published at https://adarxhhhh.github.io/Aakar/.
 
@@ -25,6 +28,14 @@ pnpm verify                    # types, lint, format, unit, licences, build, bun
 pnpm audit                     # known vulnerabilities
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M3a
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Draw something and name the board at the top. Reload: it is still there.
+3. Open the same address in a second tab. Choose **Open read-only**, or **Take over**.
+4. From **Boards**, export this board or everything, and import the file again. You can also drop a
+   `.aakar` file on the canvas.
 
 ## Demo: M2b
 
