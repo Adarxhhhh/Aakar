@@ -96,7 +96,12 @@ test('draws every kind, and keeps what each is through a file', async ({ page, b
   expect([...seen.errors, ...there.errors]).toEqual([]);
 });
 
-test('places by search and by dragging, and keeps what the inspector is told', async ({ page }) => {
+test('places by search and by dragging, and keeps what the inspector is told', async ({
+  page,
+  browserName,
+}) => {
+  // Playwright's WebKit for Windows has no drag and drop (WebKit bug 276245), and no Safari ships there.
+  const canDrag = !(browserName === 'webkit' && process.platform === 'win32');
   const seen = watch(page);
   await open(page);
 
@@ -109,9 +114,9 @@ test('places by search and by dragging, and keeps what the inspector is told', a
   await find(page).press('Escape');
 
   await find(page).fill('sql');
-  await library(page)
-    .locator('#component-db_sql')
-    .dragTo(canvas(page), { targetPosition: { x: 420, y: 140 } });
+  const database = library(page).locator('#component-db_sql');
+  if (canDrag) await database.dragTo(canvas(page), { targetPosition: { x: 420, y: 140 } });
+  else await database.click();
   await count(page, 2);
 
   const panel = details(page, 'SQL database');
