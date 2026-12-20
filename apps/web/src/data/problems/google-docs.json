@@ -47,6 +47,297 @@
       "An append-only log with snapshots and compaction."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "documents",
+        "label": "creating and opening documents",
+        "aliases": ["create document", "open document", "create and open", "new document"],
+        "criterion": "functional_scope",
+        "hint": "Say that people can make a document and come back to it."
+      },
+      {
+        "id": "coedit",
+        "label": "several people editing at once",
+        "aliases": [
+          "at the same time",
+          "concurrent edit",
+          "collaborative editing",
+          "edit together",
+          "real time editing"
+        ],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that many people type into one document together."
+      },
+      {
+        "id": "presence",
+        "label": "seeing others’ cursors",
+        "aliases": ["cursor position", "others cursor", "see cursor", "presence", "who is editing"],
+        "criterion": "functional_scope",
+        "hint": "Say what each editor sees of the others."
+      },
+      {
+        "id": "history",
+        "label": "looking back at earlier versions",
+        "aliases": ["version history", "earlier version", "revision history", "restore version"],
+        "criterion": "functional_scope",
+        "hint": "People can go back through a document’s past, so say how far."
+      },
+      {
+        "id": "convergence",
+        "label": "everyone ending with the same text",
+        "aliases": ["converge", "consistency", "same text", "same document", "eventual consistency"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that all editors must finish with identical text."
+      },
+      {
+        "id": "latency",
+        "label": "changes appearing quickly",
+        "aliases": ["latency", "under 500ms", "100ms", "millisecond", "low latency"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a change a time budget to reach the others."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as rich formatting or comments",
+        "aliases": ["out of scope", "not in scope", "formatting", "comment", "spell check", "image"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "document",
+        "label": "the document",
+        "aliases": ["document", "doc", "file"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is edited."
+      },
+      {
+        "id": "operation",
+        "label": "a single change",
+        "aliases": ["operation", "edit", "change", "delta", "op"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Think of editing as a stream of small changes."
+      },
+      {
+        "id": "snapshot",
+        "label": "saved snapshots and versions",
+        "aliases": ["snapshot", "version", "revision", "checkpoint"],
+        "criterion": "coverage",
+        "hint": "Replaying every change from the start gets slow."
+      },
+      {
+        "id": "editor",
+        "label": "the people and their access",
+        "aliases": ["user", "editor", "collaborator", "permission"],
+        "criterion": "coverage",
+        "hint": "Say who may open and change a document."
+      },
+      {
+        "id": "session",
+        "label": "who is connected to a document",
+        "aliases": ["session", "connection", "cursor", "presence"],
+        "criterion": "coverage",
+        "hint": "Cursors and presence live only while people are connected."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a document",
+        "aliases": ["post /documents", "post /docs", "create document"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that makes a new document.",
+        "method": "POST"
+      },
+      {
+        "id": "open",
+        "label": "opening a document",
+        "aliases": ["get /documents", "get /docs", "get /documents/{id}", "open document"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns the latest content.",
+        "method": "GET"
+      },
+      {
+        "id": "edit",
+        "label": "sending and receiving changes",
+        "aliases": [
+          "websocket",
+          "send operation",
+          "apply operation",
+          "ws /documents",
+          "send edit",
+          "receive operation"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Changes need a two-way connection, not repeated saving of the whole file."
+      },
+      {
+        "id": "versions",
+        "label": "reading earlier versions",
+        "aliases": ["get /documents/{id}/versions", "get /versions", "get /revisions", "version history"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to list and open past versions.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer that keeps connections",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put an entry point in front that can hold long connections."
+      },
+      {
+        "id": "collab",
+        "label": "a collaboration server that merges edits",
+        "anyOf": [
+          "collaboration service",
+          "collaboration server",
+          "websocket server",
+          "document server",
+          "session server"
+        ],
+        "required": true,
+        "hint": "Something must receive changes, order them and send them on."
+      },
+      {
+        "id": "routing",
+        "label": "a way to reach the server that owns a document",
+        "anyOf": [
+          "coordination",
+          "service_discovery",
+          "zookeeper",
+          "etcd",
+          "consistent hashing",
+          "routing service"
+        ],
+        "required": true,
+        "hint": "Editors of one document should meet on one server."
+      },
+      {
+        "id": "log",
+        "label": "a store for the change log",
+        "anyOf": ["db_wide_column", "db_key_value", "stream_log", "db_sql", "operation log", "op log"],
+        "required": true,
+        "hint": "Keep each change as it happens."
+      },
+      {
+        "id": "metadata",
+        "label": "a database for document details and access",
+        "anyOf": ["db_sql", "db_document", "metadata store"],
+        "required": true,
+        "hint": "Titles, owners and permissions need a home."
+      },
+      {
+        "id": "snapshots",
+        "label": "storage for snapshots",
+        "anyOf": ["object_store", "s3", "blob storage", "snapshot store"],
+        "required": true,
+        "hint": "Snapshots make opening a long document quick."
+      },
+      {
+        "id": "compactor",
+        "label": "a background job that folds old changes",
+        "anyOf": ["worker", "scheduler", "compaction", "snapshot service"],
+        "required": false,
+        "hint": "The log needs trimming from time to time."
+      }
+    ],
+    "flows": [
+      {
+        "id": "edit",
+        "label": "saving a change",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway",
+          "db_wide_column|db_key_value|stream_log|db_sql"
+        ],
+        "hint": "Trace one keystroke to where it is kept."
+      },
+      {
+        "id": "open",
+        "label": "opening a document",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway",
+          "object_store|db_sql|db_document|db_key_value"
+        ],
+        "hint": "Trace how a document is loaded."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "merge",
+        "label": "merging concurrent edits",
+        "aliases": [
+          "operational transformation",
+          "crdt",
+          "conflict free",
+          "transform operation",
+          "merge edits"
+        ],
+        "weight": 2,
+        "hint": "Compare two ways of keeping simultaneous edits consistent."
+      },
+      {
+        "id": "affinity",
+        "label": "keeping one document on one server",
+        "aliases": [
+          "consistent hashing",
+          "sticky session",
+          "document owner",
+          "route by document",
+          "single writer"
+        ],
+        "weight": 2,
+        "hint": "Say how every editor finds the same server, and what happens if it fails."
+      },
+      {
+        "id": "compaction",
+        "label": "snapshots and compaction",
+        "aliases": ["snapshot", "compaction", "compact the log", "replay", "truncate log"],
+        "hint": "Say how a long history stays quick to load."
+      },
+      {
+        "id": "offline",
+        "label": "carrying on through lost connections",
+        "aliases": ["offline", "reconnect", "buffer edit", "resync", "pending operation"],
+        "hint": "A short drop should not lose what was typed."
+      },
+      {
+        "id": "presence_updates",
+        "label": "sharing cursors cheaply",
+        "aliases": ["ephemeral", "presence update", "throttle cursor", "heartbeat", "not persisted"],
+        "hint": "Cursor moves are frequent and need not be saved."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "documents and editors open at once",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "changes each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for documents and history",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

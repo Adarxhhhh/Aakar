@@ -47,6 +47,309 @@
       "Reliable status callbacks, and keeping card data isolated."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "charge",
+        "label": "starting a payment for an order",
+        "aliases": ["start payment", "create payment", "charge", "take payment", "accept payment"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a business can ask for money to be taken."
+      },
+      {
+        "id": "card",
+        "label": "taking card details safely",
+        "aliases": ["card detail", "card number", "tokenise card", "tokenize card", "payment method"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how card details are entered without spreading them about."
+      },
+      {
+        "id": "status",
+        "label": "finding out how a payment ended",
+        "aliases": ["payment status", "check status", "succeeded", "webhook", "status change"],
+        "criterion": "functional_scope",
+        "hint": "Say how a business learns the outcome."
+      },
+      {
+        "id": "refund",
+        "label": "refunding a payment",
+        "aliases": ["refund", "reverse payment", "money back"],
+        "criterion": "functional_scope",
+        "hint": "Say that a payment can be given back."
+      },
+      {
+        "id": "exactly_once",
+        "label": "never charging twice",
+        "aliases": ["exactly once", "charged twice", "double charge", "no duplicate", "idempotent"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that a retry must never take money again."
+      },
+      {
+        "id": "durability",
+        "label": "records that are never lost, and kept safe",
+        "aliases": [
+          "durability",
+          "never lose",
+          "compliance",
+          "pci",
+          "security",
+          "audit",
+          "strong consistency"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how safe and how long the records must be."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as payouts or fraud scoring",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "payout",
+          "fraud model",
+          "subscription",
+          "currency conversion"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "payment",
+        "label": "the payment",
+        "aliases": ["payment", "transaction", "charge", "payment intent"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A payment moves through states that all matter."
+      },
+      {
+        "id": "merchant",
+        "label": "the business",
+        "aliases": ["merchant", "business", "account"],
+        "criterion": "coverage",
+        "hint": "Say who is being paid."
+      },
+      {
+        "id": "method",
+        "label": "the tokenised payment method",
+        "aliases": ["payment method", "card token", "card", "instrument"],
+        "criterion": "coverage",
+        "hint": "Refer to a card by a token, not its number."
+      },
+      {
+        "id": "ledger",
+        "label": "ledger entries",
+        "aliases": ["ledger", "ledger entry", "journal", "debit", "credit"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Every movement of money should leave a record."
+      },
+      {
+        "id": "refund",
+        "label": "the refund",
+        "aliases": ["refund", "reversal", "dispute"],
+        "criterion": "coverage",
+        "hint": "A refund is its own record linked to a payment."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a payment",
+        "aliases": [
+          "post /payments",
+          "post /charges",
+          "post /payment_intents",
+          "create payment",
+          "idempotency key"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that starts a payment and is safe to repeat.",
+        "method": "POST"
+      },
+      {
+        "id": "confirm",
+        "label": "submitting card details",
+        "aliases": [
+          "post /payments/{id}/confirm",
+          "post /tokens",
+          "confirm payment",
+          "post /payment_methods",
+          "tokenise"
+        ],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that sends card details to a secure place.",
+        "method": "POST"
+      },
+      {
+        "id": "status",
+        "label": "reading a payment",
+        "aliases": ["get /payments", "get /payments/{id}", "get /charges", "payment status"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Let a business ask what happened.",
+        "method": "GET"
+      },
+      {
+        "id": "refund",
+        "label": "refunding",
+        "aliases": ["post /refunds", "post /payments/{id}/refund", "create refund"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that refunds.",
+        "method": "POST"
+      },
+      {
+        "id": "webhook",
+        "label": "telling the business of changes",
+        "aliases": ["webhook", "callback", "post to merchant", "notify merchant", "event url"],
+        "criterion": "requirement_coverage",
+        "hint": "Push outcomes that arrive later.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "an API gateway that checks callers",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Requests about money need a guarded entrance."
+      },
+      {
+        "id": "payments",
+        "label": "a payment service",
+        "anyOf": ["payment service", "payment processor", "service", "payment intent service"],
+        "required": true,
+        "hint": "Something drives each payment through its states."
+      },
+      {
+        "id": "vault",
+        "label": "an isolated vault for card data",
+        "anyOf": [
+          "card vault",
+          "token vault",
+          "vault",
+          "secrets",
+          "tokenisation service",
+          "tokenization service"
+        ],
+        "required": true,
+        "hint": "Keep card numbers away from everything else."
+      },
+      {
+        "id": "database",
+        "label": "a transactional database and ledger",
+        "anyOf": ["db_sql", "postgres", "mysql", "ledger database"],
+        "required": true,
+        "hint": "Money records need transactions."
+      },
+      {
+        "id": "networks",
+        "label": "the banks and card networks",
+        "anyOf": ["client_third_party", "card network", "bank", "payment network", "acquirer"],
+        "required": true,
+        "hint": "Show the outside parties you depend on."
+      },
+      {
+        "id": "events",
+        "label": "a durable queue of payment events",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "event_bus", "kafka", "outbox"],
+        "required": true,
+        "hint": "Callbacks and follow-up work can happen later."
+      },
+      {
+        "id": "reconcile",
+        "label": "a reconciliation job",
+        "anyOf": ["reconciliation", "reconciler", "scheduler", "batch job", "worker"],
+        "required": true,
+        "hint": "Your records and the bank’s should be compared."
+      }
+    ],
+    "flows": [
+      {
+        "id": "pay",
+        "label": "taking a payment",
+        "path": [
+          "client_web|client_mobile|client_third_party",
+          "api_gateway|load_balancer|service",
+          "service",
+          "db_sql|db_key_value",
+          "service|client_third_party"
+        ],
+        "hint": "Trace a payment: written down first, then sent out."
+      },
+      {
+        "id": "notify",
+        "label": "reporting the outcome",
+        "path": [
+          "service|db_sql",
+          "queue|stream_log|pubsub_topic|event_bus",
+          "worker|service|notification_service",
+          "client_third_party|client_web"
+        ],
+        "hint": "Trace a result back to the business."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "idempotency",
+        "label": "making retries safe",
+        "aliases": ["idempotency key", "idempotency", "deduplication", "request id", "retry safe"],
+        "weight": 2,
+        "hint": "Say what a repeated request returns."
+      },
+      {
+        "id": "unknown",
+        "label": "outcomes that are unknown or late",
+        "aliases": [
+          "timeout",
+          "pending state",
+          "state machine",
+          "async callback",
+          "query the network",
+          "uncertain"
+        ],
+        "weight": 2,
+        "hint": "A silent bank is neither a success nor a failure."
+      },
+      {
+        "id": "ledger_design",
+        "label": "a double-entry ledger",
+        "aliases": ["double entry", "append only", "immutable ledger", "debit and credit", "balance check"],
+        "hint": "Money should never appear or vanish."
+      },
+      {
+        "id": "reconciliation_dive",
+        "label": "reconciling with banks",
+        "aliases": ["reconciliation", "settlement file", "compare record", "mismatch"],
+        "hint": "Plan for the two sides to disagree."
+      },
+      {
+        "id": "security",
+        "label": "keeping card data isolated",
+        "aliases": ["pci dss", "encryption", "tokenisation", "tokenization", "isolate card", "hsm"],
+        "hint": "Reduce how much of the system ever sees a card."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "payments at the peak",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "years of records",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

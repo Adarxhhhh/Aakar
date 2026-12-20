@@ -47,6 +47,274 @@
       "Stream processing for popular topics, and a search index."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "post",
+        "label": "posting short messages",
+        "aliases": ["post tweet", "post message", "publish", "write tweet", "short message"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can post."
+      },
+      {
+        "id": "follow",
+        "label": "following accounts",
+        "aliases": ["follow", "unfollow", "follower"],
+        "criterion": "functional_scope",
+        "hint": "Say how people choose whom they read."
+      },
+      {
+        "id": "timeline",
+        "label": "reading a home timeline",
+        "aliases": ["home timeline", "timeline", "home feed"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people read what their follows post."
+      },
+      {
+        "id": "interact",
+        "label": "reposting, replying and liking",
+        "aliases": ["retweet", "repost", "reply", "like"],
+        "criterion": "functional_scope",
+        "hint": "Say what readers can do with a message."
+      },
+      {
+        "id": "discover",
+        "label": "searching and popular topics",
+        "aliases": ["search tweet", "search message", "trending", "popular topic", "hashtag"],
+        "criterion": "functional_scope",
+        "hint": "Say whether messages can be searched and topics ranked."
+      },
+      {
+        "id": "latency",
+        "label": "fast timelines",
+        "aliases": ["latency", "200ms", "fast timeline", "millisecond", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a timeline a time budget."
+      },
+      {
+        "id": "freshness",
+        "label": "how soon a post reaches followers",
+        "aliases": ["eventual consistency", "within a few second", "freshness", "delay of"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how long a new message may take to appear."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as direct messages or ads",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "direct message",
+          "advertising",
+          "ads",
+          "verification badge"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "user",
+        "label": "the account",
+        "aliases": ["user", "account", "profile"],
+        "criterion": "coverage",
+        "hint": "Name who posts and reads."
+      },
+      {
+        "id": "tweet",
+        "label": "the message",
+        "aliases": ["tweet", "post", "message"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is posted."
+      },
+      {
+        "id": "follow",
+        "label": "who follows whom",
+        "aliases": ["follow", "follower", "followee", "following"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "The follow link decides every timeline."
+      },
+      {
+        "id": "timeline",
+        "label": "the prepared timeline",
+        "aliases": ["timeline", "feed", "timeline entry"],
+        "criterion": "coverage",
+        "hint": "Decide whether timelines are stored or built on reading."
+      },
+      {
+        "id": "reaction",
+        "label": "likes, reposts and replies",
+        "aliases": ["like", "retweet", "reply", "engagement"],
+        "criterion": "coverage",
+        "hint": "Consider what is counted against a message."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "posting a message",
+        "aliases": ["post /tweets", "post /posts", "post /messages", "create tweet"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for posting.",
+        "method": "POST"
+      },
+      {
+        "id": "timeline",
+        "label": "reading the timeline",
+        "aliases": ["get /timeline", "get /feed", "get /home", "home timeline"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for the home timeline.",
+        "method": "GET"
+      },
+      {
+        "id": "follow",
+        "label": "following",
+        "aliases": ["follow", "post /follows", "post /users/{id}/follow"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that starts or ends a follow.",
+        "method": "POST"
+      },
+      {
+        "id": "search",
+        "label": "searching and reading trends",
+        "aliases": ["get /search", "get /trends", "search", "get /trending"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for search and popular topics.",
+        "method": "GET"
+      },
+      {
+        "id": "react",
+        "label": "liking, reposting and replying",
+        "aliases": ["like", "retweet", "reply", "post /tweets/{id}/like"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for reacting.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "tweets",
+        "label": "a store for messages",
+        "anyOf": ["db_key_value", "db_wide_column", "db_document", "db_sql"],
+        "required": true,
+        "hint": "Messages are written once and read by id."
+      },
+      {
+        "id": "graph",
+        "label": "a store for follows",
+        "anyOf": ["db_graph", "follow service", "follow table", "social graph", "follower store"],
+        "required": true,
+        "hint": "You need followers of a person and people a person follows."
+      },
+      {
+        "id": "timelines",
+        "label": "a cache of home timelines",
+        "anyOf": ["cache", "redis", "timeline cache"],
+        "required": true,
+        "hint": "Reading should not gather from hundreds of accounts each time."
+      },
+      {
+        "id": "fanout",
+        "label": "a queue and workers that deliver",
+        "anyOf": ["queue", "stream_log", "kafka", "fanout service", "fan out service"],
+        "required": true,
+        "hint": "Delivery happens after posting returns."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index",
+        "anyOf": ["db_search", "elasticsearch", "search index", "search service"],
+        "required": true,
+        "hint": "Searching text is a job of its own."
+      },
+      {
+        "id": "trends",
+        "label": "stream processing for trends",
+        "anyOf": ["stream processor", "trend service", "trending service", "aggregator", "flink"],
+        "required": true,
+        "hint": "Rising topics are counted over a moving window."
+      }
+    ],
+    "flows": [
+      {
+        "id": "publish",
+        "label": "delivering a post",
+        "path": ["service|api_gateway", "queue|stream_log|pubsub_topic", "worker|service", "cache"],
+        "hint": "Trace a new message into followers’ timelines."
+      },
+      {
+        "id": "read",
+        "label": "reading a timeline",
+        "path": ["client_web|client_mobile", "service|monolith|api_gateway|load_balancer", "cache"],
+        "hint": "Trace a timeline request."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "fanout_choice",
+        "label": "fan-out on write, on read or both",
+        "aliases": ["fan out on write", "fan out on read", "push model", "pull model", "fanout on write"],
+        "weight": 2,
+        "hint": "Compare the two, with numbers."
+      },
+      {
+        "id": "celebrities",
+        "label": "accounts with huge followings",
+        "aliases": ["celebrity", "hybrid", "popular account", "million follower", "hot user"],
+        "weight": 2,
+        "hint": "One post to a hundred million followers breaks a simple plan."
+      },
+      {
+        "id": "trending",
+        "label": "finding rising topics",
+        "aliases": ["sliding window", "count min sketch", "heavy hitter", "trending score", "velocity"],
+        "hint": "Rising is not the same as most."
+      },
+      {
+        "id": "search",
+        "label": "indexing for search",
+        "aliases": ["inverted index", "index new tweet", "partition by time", "scatter gather", "early bird"],
+        "hint": "New messages should be findable quickly."
+      },
+      {
+        "id": "timeline_memory",
+        "label": "what a timeline cache holds",
+        "aliases": ["message id", "hydrate", "inactive user", "cursor", "eviction"],
+        "hint": "Work out how much of each timeline is worth keeping."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "posts and timeline reads each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for messages",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

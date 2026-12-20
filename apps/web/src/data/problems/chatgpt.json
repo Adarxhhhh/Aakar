@@ -47,6 +47,269 @@
       "Storing conversations, and trimming the context."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "send",
+        "label": "sending a message and watching the reply stream",
+        "aliases": ["send message", "streamed reply", "stream response", "reply appear", "token by token"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that the reply appears as it is written."
+      },
+      {
+        "id": "conversations",
+        "label": "starting and returning to conversations",
+        "aliases": ["conversation", "chat history", "earlier conversation", "previous chat"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that past chats are kept."
+      },
+      {
+        "id": "control",
+        "label": "stopping or redoing a reply",
+        "aliases": ["stop generating", "stop a reply", "cancel reply", "regenerate", "write again"],
+        "criterion": "functional_scope",
+        "hint": "Say that a reply can be cut short or asked for again."
+      },
+      {
+        "id": "first_token",
+        "label": "a quick start to the reply",
+        "aliases": ["time to first token", "first token", "latency", "start quickly", "millisecond"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give the first words a time budget."
+      },
+      {
+        "id": "capacity",
+        "label": "sharing scarce model servers fairly",
+        "aliases": ["fair use", "per user limit", "limited gpu", "availability", "peak demand"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what happens when demand is more than the machines can serve."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as training the model",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "model training",
+          "fine tuning",
+          "image generation",
+          "plugin"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "conversation",
+        "label": "the conversation",
+        "aliases": ["conversation", "chat", "thread"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what groups messages."
+      },
+      {
+        "id": "message",
+        "label": "the message",
+        "aliases": ["message", "prompt", "reply", "response"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Both the question and the answer are messages."
+      },
+      {
+        "id": "user",
+        "label": "the person and their limits",
+        "aliases": ["user", "account", "quota"],
+        "criterion": "coverage",
+        "hint": "Say who is asking and how much they may use."
+      },
+      {
+        "id": "generation",
+        "label": "a reply being written",
+        "aliases": ["generation", "job", "inference request", "stream"],
+        "criterion": "coverage",
+        "hint": "A reply in progress has a state of its own."
+      }
+    ],
+    "api": [
+      {
+        "id": "send",
+        "label": "sending a message",
+        "aliases": ["post /conversations/{id}/messages", "post /messages", "post /chat", "send message"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that takes a message and starts a reply.",
+        "method": "POST"
+      },
+      {
+        "id": "stream",
+        "label": "streaming the reply",
+        "aliases": ["server sent events", "sse", "stream", "get /stream", "websocket"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Choose how words reach the screen as they are made.",
+        "method": "GET"
+      },
+      {
+        "id": "list",
+        "label": "listing and reading conversations",
+        "aliases": ["get /conversations", "get /conversations/{id}", "list conversation", "get /chats"],
+        "criterion": "requirement_coverage",
+        "hint": "Add paged calls for history.",
+        "method": "GET"
+      },
+      {
+        "id": "stop",
+        "label": "stopping or regenerating",
+        "aliases": ["stop", "cancel", "post /messages/{id}/cancel", "regenerate", "delete /generations"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a person cut a reply short.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway with limits",
+        "anyOf": ["api_gateway", "load_balancer", "rate_limiter"],
+        "required": true,
+        "hint": "Check who is asking before using a costly machine."
+      },
+      {
+        "id": "chat_service",
+        "label": "a chat service",
+        "anyOf": ["chat service", "service", "conversation service", "orchestrator"],
+        "required": true,
+        "hint": "Something builds the prompt and relays the reply."
+      },
+      {
+        "id": "history",
+        "label": "a store for conversations",
+        "anyOf": ["db_wide_column", "db_document", "db_key_value", "db_sql"],
+        "required": true,
+        "hint": "Messages are written once and read by conversation."
+      },
+      {
+        "id": "queue",
+        "label": "a queue in front of the models",
+        "anyOf": ["queue", "stream_log", "request queue", "scheduler", "job queue"],
+        "required": true,
+        "hint": "Requests wait when every machine is busy."
+      },
+      {
+        "id": "models",
+        "label": "model servers",
+        "anyOf": ["ml_service", "inference server", "model server", "llm", "gpu"],
+        "required": true,
+        "hint": "Draw the machines that write the replies."
+      },
+      {
+        "id": "cache",
+        "label": "a cache of recent context",
+        "anyOf": ["cache", "redis", "context cache", "session cache"],
+        "required": false,
+        "hint": "Long conversations are expensive to reload and reprocess."
+      },
+      {
+        "id": "safety",
+        "label": "a safety check",
+        "anyOf": ["moderation", "safety filter", "content filter", "moderation service"],
+        "required": false,
+        "hint": "Consider what is checked before and after."
+      }
+    ],
+    "flows": [
+      {
+        "id": "ask",
+        "label": "asking a question",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer|rate_limiter",
+          "service",
+          "ml_service|queue|worker"
+        ],
+        "hint": "Trace a message to the model."
+      },
+      {
+        "id": "save",
+        "label": "keeping the conversation",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "db_wide_column|db_document|db_key_value|db_sql"
+        ],
+        "hint": "Trace a message to where it is stored."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "streaming",
+        "label": "streaming long replies",
+        "aliases": ["server sent events", "sse", "websocket", "partial response", "resume stream"],
+        "weight": 2,
+        "hint": "Say what happens if the connection drops half way."
+      },
+      {
+        "id": "batching",
+        "label": "batching and queueing for the models",
+        "aliases": [
+          "batching",
+          "continuous batching",
+          "gpu utilisation",
+          "gpu utilization",
+          "priority queue",
+          "backpressure"
+        ],
+        "weight": 2,
+        "hint": "Machines do far more when requests share them."
+      },
+      {
+        "id": "context",
+        "label": "fitting long conversations",
+        "aliases": ["context window", "truncate", "summarise", "summarize", "token limit", "prompt cache"],
+        "hint": "A model reads only so much at once."
+      },
+      {
+        "id": "limits",
+        "label": "fair limits and overload",
+        "aliases": [
+          "rate limit per user",
+          "token quota",
+          "shed load",
+          "degrade",
+          "smaller model",
+          "tiered limit"
+        ],
+        "hint": "Decide who waits and who is refused."
+      },
+      {
+        "id": "cancel",
+        "label": "stopping work early",
+        "aliases": ["cancellation", "abort generation", "client disconnect", "free the gpu"],
+        "hint": "A closed page should not keep a machine busy."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "messages each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for conversations",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

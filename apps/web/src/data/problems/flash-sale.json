@@ -47,6 +47,274 @@
       "Releasing expired reservations."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "view",
+        "label": "seeing the item and a countdown",
+        "aliases": ["countdown", "item page", "sale page", "view item", "sale start"],
+        "criterion": "functional_scope",
+        "hint": "Say what people see before the sale opens."
+      },
+      {
+        "id": "buy",
+        "label": "trying to buy and learning the result quickly",
+        "aliases": ["buy", "purchase", "secure an item", "try to buy", "told whether"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that each person quickly learns whether they got one."
+      },
+      {
+        "id": "pay",
+        "label": "paying in time, or losing the item",
+        "aliases": ["pay within", "payment time limit", "payment window", "unpaid", "release item"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what happens to an item that is not paid for."
+      },
+      {
+        "id": "no_oversell",
+        "label": "never selling more than the stock",
+        "aliases": ["oversell", "overselling", "not exceed stock", "strong consistency", "exact stock"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the one thing that must never happen."
+      },
+      {
+        "id": "spike",
+        "label": "surviving the opening rush",
+        "aliases": ["spike", "surge", "million request", "peak traffic", "thundering herd"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a number on the crowd in the first second."
+      },
+      {
+        "id": "fairness",
+        "label": "one each, and fair to people",
+        "aliases": ["one per person", "one per user", "limit one", "fairness", "bot"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how one person is kept to one item."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as browsing a catalogue",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "catalogue",
+          "product search",
+          "review",
+          "recommendation"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "item",
+        "label": "the item and its stock",
+        "aliases": ["item", "product", "stock", "inventory"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A small count of stock is what everyone is after."
+      },
+      {
+        "id": "order",
+        "label": "the order",
+        "aliases": ["order", "purchase", "successful order"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Record who won an item."
+      },
+      {
+        "id": "reservation",
+        "label": "a reservation that can lapse",
+        "aliases": ["reservation", "hold", "ticket", "claim"],
+        "criterion": "coverage",
+        "hint": "An item is set aside before it is paid for."
+      },
+      {
+        "id": "buyer",
+        "label": "the buyer",
+        "aliases": ["user", "buyer", "customer"],
+        "criterion": "coverage",
+        "hint": "Say who may buy, and how often."
+      },
+      {
+        "id": "sale",
+        "label": "the sale and its start time",
+        "aliases": ["sale", "event", "campaign", "start time"],
+        "criterion": "coverage",
+        "hint": "The opening time drives everything."
+      }
+    ],
+    "api": [
+      {
+        "id": "page",
+        "label": "loading the sale page",
+        "aliases": ["get /sales", "get /items", "get /sales/{id}", "get /products"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for the item and time, easy to cache.",
+        "method": "GET"
+      },
+      {
+        "id": "buy",
+        "label": "trying to buy",
+        "aliases": [
+          "post /orders",
+          "post /purchase",
+          "post /reservations",
+          "post /buy",
+          "post /sales/{id}/buy"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call everyone makes at once, safe to retry.",
+        "method": "POST"
+      },
+      {
+        "id": "result",
+        "label": "checking the result",
+        "aliases": ["get /orders/{id}", "get /reservations", "order status", "poll", "get /result"],
+        "criterion": "requirement_coverage",
+        "hint": "If work is queued, let the buyer ask how it went.",
+        "method": "GET"
+      },
+      {
+        "id": "pay",
+        "label": "paying for a reservation",
+        "aliases": ["post /payments", "post /orders/{id}/pay", "confirm payment", "checkout"],
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that completes the purchase.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "cdn",
+        "label": "a CDN for the sale page",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": true,
+        "hint": "The waiting crowd should not reach your servers."
+      },
+      {
+        "id": "gate",
+        "label": "a gate that turns excess away early",
+        "anyOf": ["rate_limiter", "api_gateway", "waf", "load_balancer", "waiting room"],
+        "required": true,
+        "hint": "Most requests cannot succeed, so stop them cheaply."
+      },
+      {
+        "id": "counter",
+        "label": "an in-memory stock counter",
+        "anyOf": ["cache", "redis", "atomic counter", "token bucket"],
+        "required": true,
+        "hint": "Take stock from memory before touching a database."
+      },
+      {
+        "id": "queue",
+        "label": "a queue of winning orders",
+        "anyOf": ["queue", "stream_log", "kafka", "sqs"],
+        "required": true,
+        "hint": "Writing orders can follow at a steady pace."
+      },
+      {
+        "id": "order_service",
+        "label": "a service that creates orders",
+        "anyOf": ["order service", "worker", "service", "order processor"],
+        "required": true,
+        "hint": "Something turns a reservation into an order."
+      },
+      {
+        "id": "database",
+        "label": "a transactional database",
+        "anyOf": ["db_sql", "postgres", "mysql"],
+        "required": true,
+        "hint": "The final record of who bought must be exact."
+      },
+      {
+        "id": "expiry",
+        "label": "something that releases unpaid items",
+        "anyOf": ["scheduler", "delayed queue", "timer", "expiry worker", "ttl"],
+        "required": true,
+        "hint": "An unpaid item should return to stock by itself."
+      }
+    ],
+    "flows": [
+      {
+        "id": "buy",
+        "label": "winning an item",
+        "path": [
+          "client_web|client_mobile",
+          "rate_limiter|api_gateway|load_balancer|cdn",
+          "service",
+          "cache",
+          "queue|stream_log|db_sql"
+        ],
+        "hint": "Trace a purchase: gate, counter, then the order."
+      },
+      {
+        "id": "order",
+        "label": "writing the order",
+        "path": ["queue|stream_log", "worker|service", "db_sql"],
+        "hint": "Trace a queued win into the database."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "atomic_stock",
+        "label": "taking stock atomically",
+        "aliases": ["atomic decrement", "lua script", "decr", "compare and set", "conditional update"],
+        "weight": 2,
+        "hint": "Say what makes two buyers unable to take one item."
+      },
+      {
+        "id": "shedding",
+        "label": "turning away the excess early",
+        "aliases": [
+          "waiting room",
+          "admission control",
+          "load shedding",
+          "random reject",
+          "disable button",
+          "queue token"
+        ],
+        "weight": 2,
+        "hint": "Ask how many requests need to get past the front door."
+      },
+      {
+        "id": "release",
+        "label": "releasing unpaid reservations",
+        "aliases": ["expiry", "ttl", "delayed message", "release stock", "payment timeout"],
+        "weight": 2,
+        "hint": "Stock held by someone who left must come back."
+      },
+      {
+        "id": "duplicates",
+        "label": "one item each",
+        "aliases": ["idempotency", "unique constraint", "per user limit", "deduplication", "captcha"],
+        "hint": "Double clicks and bots both send many requests."
+      },
+      {
+        "id": "consistency",
+        "label": "keeping counter and database in step",
+        "aliases": ["reconcile", "warm up", "preload stock", "redis failover", "compensate", "rollback"],
+        "hint": "Say what happens if the counter and the orders disagree."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "people at the opening",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "requests in the first second",
+        "quantity": "qps"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

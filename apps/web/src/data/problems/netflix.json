@@ -47,6 +47,273 @@
       "Adaptive bitrate, and an offline pipeline for suggestions."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "browse",
+        "label": "browsing and searching the catalogue",
+        "aliases": [
+          "browse catalogue",
+          "browse the catalog",
+          "search title",
+          "search catalogue",
+          "home page"
+        ],
+        "criterion": "functional_scope",
+        "hint": "Say how people find something to watch."
+      },
+      {
+        "id": "play",
+        "label": "playing a title",
+        "aliases": ["play", "playback", "watch", "stream film", "stream episode"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a title can be played on many devices."
+      },
+      {
+        "id": "resume",
+        "label": "carrying on where they left off",
+        "aliases": ["resume", "continue watching", "left off", "watch progress"],
+        "criterion": "functional_scope",
+        "hint": "Say that progress is remembered."
+      },
+      {
+        "id": "suggest",
+        "label": "getting suggestions",
+        "aliases": ["recommendation", "suggestion", "personalised", "personalized"],
+        "criterion": "functional_scope",
+        "hint": "Say how the home page is chosen."
+      },
+      {
+        "id": "offline",
+        "label": "downloading to watch offline",
+        "aliases": ["download", "offline viewing", "watch offline"],
+        "criterion": "functional_scope",
+        "hint": "Say whether titles can be saved to a device."
+      },
+      {
+        "id": "smooth",
+        "label": "starting fast and not stalling",
+        "aliases": ["buffering", "start quickly", "time to first frame", "low latency", "smooth"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give playback a start-up budget."
+      },
+      {
+        "id": "availability",
+        "label": "staying available worldwide",
+        "aliases": ["availability", "highly available", "global", "fault tolerant", "region"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what must keep working when part of the system fails."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as billing or live events",
+        "aliases": ["out of scope", "not in scope", "billing", "payment", "live event", "studio"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "title",
+        "label": "the title",
+        "aliases": ["title", "film", "movie", "series", "episode"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is watched."
+      },
+      {
+        "id": "rendition",
+        "label": "the encoded files and segments",
+        "aliases": ["rendition", "segment", "encoding", "manifest", "bitrate"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "One title becomes many files."
+      },
+      {
+        "id": "member",
+        "label": "the member and profiles",
+        "aliases": ["user", "member", "profile", "subscriber"],
+        "criterion": "coverage",
+        "hint": "Say who watches."
+      },
+      {
+        "id": "progress",
+        "label": "watch history and position",
+        "aliases": ["watch history", "progress", "position", "viewing history"],
+        "criterion": "coverage",
+        "hint": "Remember where each person stopped."
+      }
+    ],
+    "api": [
+      {
+        "id": "catalogue",
+        "label": "browsing and searching",
+        "aliases": ["get /titles", "get /catalogue", "get /catalog", "get /search", "get /home"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for the home page and search.",
+        "method": "GET"
+      },
+      {
+        "id": "play",
+        "label": "starting playback",
+        "aliases": ["get /titles/{id}/play", "get /play", "manifest", "playback url", "post /playback"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns where and what to stream.",
+        "method": "GET"
+      },
+      {
+        "id": "progress",
+        "label": "saving the position",
+        "aliases": ["post /progress", "put /progress", "heartbeat", "watch position", "post /history"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call the player makes as it goes.",
+        "method": "PUT"
+      },
+      {
+        "id": "recommend",
+        "label": "fetching suggestions",
+        "aliases": ["get /recommendations", "get /suggestions", "recommendation"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how the suggestions are asked for.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "cdn",
+        "label": "edge caches close to viewers",
+        "anyOf": ["cdn", "open connect", "edge server", "content delivery network"],
+        "required": true,
+        "hint": "Video should come from near the viewer, not from your servers."
+      },
+      {
+        "id": "storage",
+        "label": "object storage for video",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Originals and encodes belong in object storage."
+      },
+      {
+        "id": "transcode",
+        "label": "an encoding pipeline",
+        "anyOf": ["worker", "transcoder", "transcoding service", "encoding pipeline"],
+        "required": true,
+        "hint": "Prepare every quality before anyone presses play."
+      },
+      {
+        "id": "catalogue",
+        "label": "a catalogue store and service",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "catalogue service", "catalog service"],
+        "required": true,
+        "hint": "The catalogue is small and read constantly."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for the catalogue",
+        "anyOf": ["cache", "redis", "memcached", "evcache"],
+        "required": true,
+        "hint": "Home pages are asked for by millions."
+      },
+      {
+        "id": "recommender",
+        "label": "a recommendation system",
+        "anyOf": ["ml_service", "recommendation service", "data_warehouse", "spark"],
+        "required": true,
+        "hint": "Suggestions are mostly worked out ahead of time."
+      },
+      {
+        "id": "history",
+        "label": "a store for watch history",
+        "anyOf": ["db_wide_column", "db_key_value", "cassandra", "history service"],
+        "required": true,
+        "hint": "Position updates are frequent writes."
+      }
+    ],
+    "flows": [
+      {
+        "id": "stream",
+        "label": "streaming a segment",
+        "path": ["client_web|client_mobile", "cdn", "object_store"],
+        "hint": "Trace video bytes from the player back to storage."
+      },
+      {
+        "id": "start",
+        "label": "pressing play",
+        "path": [
+          "client_web|client_mobile",
+          "api_gateway|load_balancer|service",
+          "cache|db_sql|db_document|db_key_value"
+        ],
+        "hint": "Trace the request that starts playback."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "adaptive",
+        "label": "adaptive bitrate playback",
+        "aliases": ["adaptive bitrate", "abr", "hls", "mpeg dash", "bitrate ladder", "manifest"],
+        "weight": 2,
+        "hint": "Let quality follow the network."
+      },
+      {
+        "id": "encoding",
+        "label": "encoding ahead of release",
+        "aliases": [
+          "transcoding pipeline",
+          "per title encoding",
+          "codec",
+          "split into chunk",
+          "parallel encode"
+        ],
+        "hint": "Say how one title becomes many versions."
+      },
+      {
+        "id": "placement",
+        "label": "filling edge caches",
+        "aliases": ["cache placement", "pre position", "off peak", "popular title", "inside isp"],
+        "weight": 2,
+        "hint": "Decide what each cache holds before the evening rush."
+      },
+      {
+        "id": "recommendations",
+        "label": "building suggestions",
+        "aliases": [
+          "offline pipeline",
+          "precompute",
+          "collaborative filtering",
+          "candidate generation",
+          "batch job"
+        ],
+        "hint": "Say what is worked out ahead and what on request."
+      },
+      {
+        "id": "resilience",
+        "label": "staying up when parts fail",
+        "aliases": ["circuit breaker", "fallback", "multi region", "graceful degradation", "chaos"],
+        "hint": "The page should still load when suggestions cannot."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "viewers at peak",
+        "quantity": "users"
+      },
+      {
+        "id": "bandwidth",
+        "label": "outgoing video traffic",
+        "quantity": "bandwidth"
+      },
+      {
+        "id": "storage",
+        "label": "space for all the encodes",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

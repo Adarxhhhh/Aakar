@@ -47,6 +47,277 @@
       "An event pipeline for listening history."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "search",
+        "label": "searching songs, artists and albums",
+        "aliases": ["search song", "search artist", "search album", "search catalogue", "search music"],
+        "criterion": "functional_scope",
+        "hint": "Say how people find music."
+      },
+      {
+        "id": "play",
+        "label": "playing and skipping around a track",
+        "aliases": ["play", "playback", "stream song", "seek", "skip"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a track plays and can be moved through."
+      },
+      {
+        "id": "playlists",
+        "label": "making and sharing playlists",
+        "aliases": ["playlist", "share playlist", "create playlist"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people collect songs and share the lists."
+      },
+      {
+        "id": "offline",
+        "label": "downloading for offline listening",
+        "aliases": ["download", "offline listening", "listen offline", "save for offline"],
+        "criterion": "functional_scope",
+        "hint": "Say that music can be kept on the device."
+      },
+      {
+        "id": "suggest",
+        "label": "getting suggested music",
+        "aliases": ["recommendation", "suggestion", "discover", "personalised", "personalized"],
+        "criterion": "functional_scope",
+        "hint": "Say where suggestions come from."
+      },
+      {
+        "id": "instant",
+        "label": "starting at once",
+        "aliases": ["start instantly", "latency", "200ms", "no buffering", "millisecond"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give pressing play a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as royalties or social feeds",
+        "aliases": ["out of scope", "not in scope", "royalty", "payment", "podcast", "friend activity"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "track",
+        "label": "the track",
+        "aliases": ["track", "song", "audio file"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is played."
+      },
+      {
+        "id": "catalogue",
+        "label": "artists and albums",
+        "aliases": ["artist", "album", "catalogue", "catalog"],
+        "criterion": "coverage",
+        "hint": "Tracks belong to albums and artists."
+      },
+      {
+        "id": "playlist",
+        "label": "the playlist",
+        "aliases": ["playlist", "library", "collection"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A playlist is an ordered list of tracks with an owner."
+      },
+      {
+        "id": "listener",
+        "label": "the listener",
+        "aliases": ["user", "listener", "subscriber"],
+        "criterion": "coverage",
+        "hint": "Say who plays and owns lists."
+      },
+      {
+        "id": "listen",
+        "label": "a listening event",
+        "aliases": ["listening event", "play event", "history", "stream count"],
+        "criterion": "coverage",
+        "hint": "Each play is worth recording."
+      }
+    ],
+    "api": [
+      {
+        "id": "search",
+        "label": "searching",
+        "aliases": ["get /search", "search", "keyword"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a search across songs, artists and albums.",
+        "method": "GET"
+      },
+      {
+        "id": "play",
+        "label": "getting a track to play",
+        "aliases": ["get /tracks/{id}", "get /tracks", "get /stream", "audio url", "signed url"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns where to fetch the audio.",
+        "method": "GET"
+      },
+      {
+        "id": "playlist",
+        "label": "managing playlists",
+        "aliases": [
+          "post /playlists",
+          "put /playlists",
+          "get /playlists",
+          "add to playlist",
+          "create playlist"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to create and change playlists.",
+        "method": "POST"
+      },
+      {
+        "id": "events",
+        "label": "reporting what was played",
+        "aliases": ["post /events", "post /plays", "listening event", "post /history"],
+        "criterion": "requirement_coverage",
+        "hint": "The app should report plays for suggestions and counts.",
+        "method": "POST"
+      },
+      {
+        "id": "recommend",
+        "label": "fetching suggestions",
+        "aliases": ["get /recommendations", "get /suggestions", "recommendation"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for suggested music.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "cdn",
+        "label": "a CDN for audio",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": true,
+        "hint": "Popular tracks should be served from nearby."
+      },
+      {
+        "id": "storage",
+        "label": "object storage for audio",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Audio files belong in object storage."
+      },
+      {
+        "id": "database",
+        "label": "a database for catalogue and playlists",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column"],
+        "required": true,
+        "hint": "Details and lists need a lasting home."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index",
+        "anyOf": ["db_search", "elasticsearch", "search index", "search service"],
+        "required": true,
+        "hint": "Names are searched by part and with slips."
+      },
+      {
+        "id": "service",
+        "label": "services for catalogue and playback",
+        "anyOf": ["service", "monolith", "catalogue service", "playlist service"],
+        "required": true,
+        "hint": "Something hands out details and audio addresses."
+      },
+      {
+        "id": "events",
+        "label": "an event pipeline for listening",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Plays arrive in great numbers and are used later."
+      },
+      {
+        "id": "recommender",
+        "label": "a recommendation job",
+        "anyOf": ["ml_service", "data_warehouse", "spark", "recommendation service", "worker"],
+        "required": true,
+        "hint": "History is turned into suggestions offline."
+      }
+    ],
+    "flows": [
+      {
+        "id": "audio",
+        "label": "fetching the audio",
+        "path": ["client_web|client_mobile", "cdn", "object_store"],
+        "hint": "Trace a track’s bytes from the player back to storage."
+      },
+      {
+        "id": "history",
+        "label": "recording a play",
+        "path": [
+          "client_mobile|client_web",
+          "service|api_gateway",
+          "stream_log|queue|pubsub_topic|event_bus"
+        ],
+        "hint": "Trace a play into the listening pipeline."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "fast_start",
+        "label": "starting playback instantly",
+        "aliases": ["prefetch", "preload", "first chunk", "range request", "local cache"],
+        "weight": 2,
+        "hint": "Ask what can be on the device before it is wanted."
+      },
+      {
+        "id": "popularity",
+        "label": "popular against rare tracks",
+        "aliases": ["long tail", "cache popular", "hit rate", "hot track", "tiered storage"],
+        "hint": "A few tracks get most plays."
+      },
+      {
+        "id": "offline_rights",
+        "label": "offline downloads",
+        "aliases": ["encrypted download", "drm", "license check", "expiry", "sync offline"],
+        "hint": "A saved track still has rules about its use."
+      },
+      {
+        "id": "pipeline",
+        "label": "the listening history pipeline",
+        "aliases": [
+          "batch and stream",
+          "aggregate play",
+          "collaborative filtering",
+          "feature store",
+          "offline training"
+        ],
+        "weight": 2,
+        "hint": "Say how raw plays become suggestions."
+      },
+      {
+        "id": "playlist_edits",
+        "label": "editing playlists safely",
+        "aliases": ["ordering", "fractional index", "concurrent edit", "version number", "shared playlist"],
+        "hint": "Reordering a long list should not rewrite all of it."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily listeners",
+        "quantity": "users"
+      },
+      {
+        "id": "storage",
+        "label": "space for the catalogue",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "audio traffic",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

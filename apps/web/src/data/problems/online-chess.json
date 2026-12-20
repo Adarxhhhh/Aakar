@@ -44,6 +44,250 @@
       "Logging moves so that a game can be rebuilt."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "find",
+        "label": "finding an opponent of similar strength",
+        "aliases": ["matchmaking", "find opponent", "similar rating", "pair player", "ask for a game"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how two players are brought together."
+      },
+      {
+        "id": "move",
+        "label": "making moves seen at once",
+        "aliases": ["make move", "send move", "move piece", "play move", "see the move"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a move reaches the opponent straight away."
+      },
+      {
+        "id": "rejoin",
+        "label": "rejoining after a disconnect",
+        "aliases": ["rejoin", "reconnect", "disconnect", "resume game"],
+        "criterion": "functional_scope",
+        "hint": "Say what happens to a game when a connection drops."
+      },
+      {
+        "id": "history",
+        "label": "past games and ratings",
+        "aliases": ["past game", "game history", "player rating", "elo", "record of game"],
+        "criterion": "functional_scope",
+        "hint": "Say what is kept once a game ends."
+      },
+      {
+        "id": "latency",
+        "label": "moves arriving quickly",
+        "aliases": ["latency", "250ms", "under 200ms", "millisecond", "real time"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a move a time budget."
+      },
+      {
+        "id": "fairness",
+        "label": "trusted rules and clocks",
+        "aliases": [
+          "fair clock",
+          "server authoritative",
+          "validate move",
+          "cheating",
+          "consistent game",
+          "clock accuracy"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that the server, not the player, decides what is legal."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as spectators or chat",
+        "aliases": ["out of scope", "not in scope", "spectator", "chat", "tournament", "puzzle"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "player",
+        "label": "the player and rating",
+        "aliases": ["player", "user", "rating"],
+        "criterion": "coverage",
+        "hint": "Say who plays, and how strong they are."
+      },
+      {
+        "id": "game",
+        "label": "the game and its state",
+        "aliases": ["game", "match", "board state"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A game has a position, a turn and two clocks."
+      },
+      {
+        "id": "move",
+        "label": "the move",
+        "aliases": ["move", "move list", "ply"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Keep every move in order."
+      },
+      {
+        "id": "request",
+        "label": "a waiting request for a game",
+        "aliases": ["match request", "queue entry", "seek", "waiting player"],
+        "criterion": "coverage",
+        "hint": "Players wait until a partner is found."
+      }
+    ],
+    "api": [
+      {
+        "id": "seek",
+        "label": "asking for a game",
+        "aliases": ["post /games", "post /matchmaking", "post /seek", "find match", "join queue"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that asks for a game with a time limit.",
+        "method": "POST"
+      },
+      {
+        "id": "move",
+        "label": "sending a move",
+        "aliases": ["websocket", "send move", "make move", "post /games/{id}/moves", "on move"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Moves travel over a connection that stays open."
+      },
+      {
+        "id": "state",
+        "label": "fetching a game in progress",
+        "aliases": ["get /games/{id}", "get /games", "game state", "rejoin"],
+        "criterion": "requirement_coverage",
+        "hint": "A returning player needs the position and clocks.",
+        "method": "GET"
+      },
+      {
+        "id": "history",
+        "label": "reading past games",
+        "aliases": ["get /players/{id}/games", "get /history", "game history", "get /users"],
+        "criterion": "requirement_coverage",
+        "hint": "Let players look back.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a balancer for long-lived connections",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Both players hold a connection open."
+      },
+      {
+        "id": "matchmaker",
+        "label": "a matchmaking service",
+        "anyOf": ["matchmaking service", "matchmaker", "matching service", "pairing service"],
+        "required": true,
+        "hint": "Something pairs waiting players."
+      },
+      {
+        "id": "game_servers",
+        "label": "game servers that judge moves",
+        "anyOf": ["game server", "game service", "websocket server", "game engine"],
+        "required": true,
+        "hint": "One server should own each live game."
+      },
+      {
+        "id": "live",
+        "label": "a fast store for live games and queues",
+        "anyOf": ["cache", "redis", "game state store", "in memory store"],
+        "required": true,
+        "hint": "Live state changes too often for a slow store alone."
+      },
+      {
+        "id": "database",
+        "label": "a database for players and finished games",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column"],
+        "required": true,
+        "hint": "Results and ratings must last."
+      },
+      {
+        "id": "registry",
+        "label": "a record of which server holds which game",
+        "anyOf": ["coordination", "service_discovery", "session registry", "zookeeper", "etcd"],
+        "required": true,
+        "hint": "A returning player must find the right server."
+      }
+    ],
+    "flows": [
+      {
+        "id": "play",
+        "label": "playing a move",
+        "path": [
+          "client_web|client_mobile",
+          "load_balancer|api_gateway|service",
+          "service",
+          "cache|db_key_value|db_sql|db_wide_column"
+        ],
+        "hint": "Trace a move to where it is recorded."
+      },
+      {
+        "id": "pair",
+        "label": "finding a game",
+        "path": ["client_web|client_mobile", "service|monolith|api_gateway", "cache|queue|db_key_value"],
+        "hint": "Trace a request for an opponent into the waiting pool."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "clocks",
+        "label": "keeping the clocks fair",
+        "aliases": ["server clock", "lag compensation", "time stamp", "server side timer", "clock drift"],
+        "weight": 2,
+        "hint": "Say who keeps time and how delay is allowed for."
+      },
+      {
+        "id": "recovery",
+        "label": "recovering a game when a server fails",
+        "aliases": ["move log", "rebuild game", "replicate state", "failover", "replay move"],
+        "weight": 2,
+        "hint": "A live game should survive losing its server."
+      },
+      {
+        "id": "pairing",
+        "label": "matching by rating and time control",
+        "aliases": ["rating range", "widen range", "sorted set", "bucket by rating", "wait time"],
+        "hint": "Balance a close match against a long wait."
+      },
+      {
+        "id": "connections",
+        "label": "routing players to the right server",
+        "aliases": ["websocket", "sticky routing", "consistent hashing", "heartbeat", "game to server"],
+        "hint": "Two players of one game must reach one place."
+      },
+      {
+        "id": "validation",
+        "label": "validating moves and catching cheats",
+        "aliases": ["validate move", "legal move", "anti cheat", "engine detection", "server side check"],
+        "hint": "Never trust the position a client sends."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "games going on at once",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "moves each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for finished games",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

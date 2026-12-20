@@ -47,6 +47,289 @@
       "A queue for ingestion and a separate alert evaluator."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "ingest",
+        "label": "sending metrics from services",
+        "aliases": ["send metric", "collect metric", "ingest", "report metric", "emit"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how measurements arrive."
+      },
+      {
+        "id": "query",
+        "label": "charting and grouping over time",
+        "aliases": ["chart", "plot", "dashboard", "group by", "filter by label", "time range"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that engineers can look at any metric over a period."
+      },
+      {
+        "id": "alert",
+        "label": "alerting on a threshold",
+        "aliases": ["alert", "threshold", "warn engineer", "on call", "alarm"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how a problem reaches a person."
+      },
+      {
+        "id": "write_rate",
+        "label": "a very high write rate",
+        "aliases": [
+          "write throughput",
+          "million point",
+          "points per second",
+          "high ingest",
+          "scalable write"
+        ],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a number on the points arriving each second."
+      },
+      {
+        "id": "timely",
+        "label": "alerts within a minute, even in trouble",
+        "aliases": ["within a minute", "alert latency", "availability", "highly available", "reliability"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "The monitor matters most when other things break."
+      },
+      {
+        "id": "retention",
+        "label": "how long data is kept, and in what detail",
+        "aliases": ["retention", "keep a year", "one year", "downsample", "resolution"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how detail fades with age."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as logs or traces",
+        "aliases": ["out of scope", "not in scope", "log search", "tracing", "anomaly detection"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "metric",
+        "label": "the metric and its labels",
+        "aliases": ["metric", "series", "label", "tag", "metric name"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A series is a name with a set of labels."
+      },
+      {
+        "id": "point",
+        "label": "the data point",
+        "aliases": ["data point", "point", "sample", "value", "measurement"],
+        "criterion": "coverage",
+        "hint": "Say what one measurement holds."
+      },
+      {
+        "id": "rule",
+        "label": "the alert rule",
+        "aliases": ["alert rule", "rule", "threshold", "alert config"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Rules say what counts as trouble."
+      },
+      {
+        "id": "alert",
+        "label": "a fired alert",
+        "aliases": ["alert", "incident", "notification"],
+        "criterion": "coverage",
+        "hint": "Keep what fired and whether it is still firing."
+      },
+      {
+        "id": "dashboard",
+        "label": "dashboards and users",
+        "aliases": ["dashboard", "chart", "user", "team"],
+        "criterion": "coverage",
+        "hint": "Say who looks and who is told."
+      }
+    ],
+    "api": [
+      {
+        "id": "write",
+        "label": "writing points",
+        "aliases": ["post /metrics", "post /ingest", "post /write", "push metric", "scrape", "remote write"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the path points come in by, in batches.",
+        "method": "POST"
+      },
+      {
+        "id": "query",
+        "label": "querying a time range",
+        "aliases": ["get /query", "get /metrics", "query range", "from to", "promql"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call taking a series, a range and a step.",
+        "method": "GET"
+      },
+      {
+        "id": "rules",
+        "label": "managing alert rules",
+        "aliases": ["post /alerts", "post /rules", "put /rules", "create alert", "get /alerts"],
+        "criterion": "requirement_coverage",
+        "hint": "Let engineers set thresholds.",
+        "method": "POST"
+      },
+      {
+        "id": "notify",
+        "label": "delivering alerts",
+        "aliases": ["webhook", "send alert", "page", "email alert", "post notification"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a fired alert is delivered."
+      }
+    ],
+    "components": [
+      {
+        "id": "agents",
+        "label": "agents or collectors",
+        "anyOf": ["client_iot", "agent", "collector", "exporter", "scraper"],
+        "required": true,
+        "hint": "Something on each server gathers and sends."
+      },
+      {
+        "id": "buffer",
+        "label": "a buffer in front of storage",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka", "kinesis"],
+        "required": true,
+        "hint": "A buffer rides out spikes and slow storage."
+      },
+      {
+        "id": "writers",
+        "label": "workers that write and roll up",
+        "anyOf": ["worker", "ingestion service", "consumer", "stream processor", "aggregator"],
+        "required": true,
+        "hint": "Something takes points off the buffer."
+      },
+      {
+        "id": "tsdb",
+        "label": "a time-series database",
+        "anyOf": ["db_timeseries", "db_wide_column", "tsdb", "time series database"],
+        "required": true,
+        "hint": "Points are written once and read by time."
+      },
+      {
+        "id": "query_service",
+        "label": "a query service",
+        "anyOf": ["query service", "service", "api_gateway", "dashboard service"],
+        "required": true,
+        "hint": "Charts and rules read through one place."
+      },
+      {
+        "id": "evaluator",
+        "label": "an alert evaluator",
+        "anyOf": ["alert evaluator", "rule engine", "alert manager", "scheduler", "alert service"],
+        "required": true,
+        "hint": "Something checks rules on a timer."
+      },
+      {
+        "id": "sender",
+        "label": "a way to send alerts",
+        "anyOf": ["notification_service", "pagerduty", "slack", "email service", "notification"],
+        "required": true,
+        "hint": "A firing rule has to reach someone."
+      },
+      {
+        "id": "cold",
+        "label": "cheap storage for old data",
+        "anyOf": ["object_store", "data_warehouse", "s3", "cold storage"],
+        "required": false,
+        "hint": "Old, coarse data can move somewhere cheaper."
+      }
+    ],
+    "flows": [
+      {
+        "id": "write",
+        "label": "storing a point",
+        "path": [
+          "client_iot|service|client_third_party",
+          "queue|stream_log|pubsub_topic",
+          "worker|service",
+          "db_timeseries|db_wide_column"
+        ],
+        "hint": "Trace a point from a server to storage."
+      },
+      {
+        "id": "alerting",
+        "label": "raising an alert",
+        "path": [
+          "db_timeseries|db_wide_column|scheduler|worker|service",
+          "worker|service",
+          "notification_service|client_third_party|client_mobile"
+        ],
+        "hint": "Trace a threshold being crossed to a person."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "storage_layout",
+        "label": "partitioning and compressing series",
+        "aliases": [
+          "partition by series",
+          "partition by time",
+          "delta encoding",
+          "compression",
+          "chunk by time"
+        ],
+        "weight": 2,
+        "hint": "Say how billions of points are laid out."
+      },
+      {
+        "id": "downsampling",
+        "label": "rolling up old data",
+        "aliases": ["downsample", "rollup", "retention policy", "aggregate old", "tiered"],
+        "weight": 2,
+        "hint": "A year-long chart need not read every point."
+      },
+      {
+        "id": "cardinality",
+        "label": "too many label combinations",
+        "aliases": ["cardinality", "too many series", "label explosion", "limit label"],
+        "hint": "One careless label can create millions of series."
+      },
+      {
+        "id": "alert_reliability",
+        "label": "alerting that keeps working",
+        "aliases": [
+          "alert state",
+          "deduplicate alert",
+          "silence",
+          "redundant evaluator",
+          "missing data",
+          "flapping"
+        ],
+        "weight": 2,
+        "hint": "Say what happens if the alerting part itself fails."
+      },
+      {
+        "id": "push_pull",
+        "label": "pushing against pulling",
+        "aliases": ["push model", "pull model", "scraping", "who initiates", "backpressure"],
+        "hint": "Compare who starts the transfer of points."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "points each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "a year of data",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "traffic into the system",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }
