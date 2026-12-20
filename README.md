@@ -2,10 +2,11 @@
 
 A local-first whiteboard for practising system design interviews. Free and open source (MIT).
 
-**Status:** early development. You can draw and join shapes with arrows that follow them, group and frame
-them, copy and paste, and add pictures and links. A library of system design components, with details for
-each, templates and a capacity calculator, is built in. Boards are saved in your browser as you work, kept
-on a home screen, and can be exported as PNG, SVG or `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
+**Status:** version 1.0. You can draw and join shapes with arrows that follow them, group and frame them,
+copy and paste, and add pictures and links. A library of system design components, with details for each,
+templates and a capacity calculator, is built in. Boards are saved in your browser as you work, kept on a
+home screen, and can be exported as PNG, SVG or `.aakar` files. Practice problems, a timer and feedback on
+your design are not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.

@@ -121,6 +121,8 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       41 fps. Section 15.4 item 2 is not ticked: it needs a timed try by a person. With the keyboard alone,
       twenty joined components can be built as a chain; going back to an earlier shape to branch from it
       still needs a mouse.
+- Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
+  to come.
 - Phase 9 and 10 notes: the home screen still needs its cards for problems (section 13.9), and the command
   palette its commands for problems (phase 9) and steps (phase 10).
 - Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
