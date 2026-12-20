@@ -2,7 +2,7 @@
 import type { FileData } from '../engine/index.ts';
 
 export class ImageStore {
-  private decoded = new Map<string, ImageBitmap | 'loading'>();
+  private readonly decoded = new Map<string, ImageBitmap | 'loading'>();
 
   constructor(
     private readonly file: (id: string) => FileData | undefined,

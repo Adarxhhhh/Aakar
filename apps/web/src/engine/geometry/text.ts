@@ -49,9 +49,14 @@ export function wrapText(text: string, maxWidth: number, width: (part: string) =
   });
 }
 
+/** How far along its width text of each alignment is anchored. */
+export const ACROSS = { left: 0, center: 0.5, right: 1 } as const;
+
 /** How much of a shape's width or height a label may use. */
-const share = (type: Element['type']): number =>
-  type === 'ellipse' ? Math.SQRT1_2 : type === 'diamond' ? 0.5 : 1;
+const share = (type: Element['type']): number => {
+  if (type === 'ellipse') return Math.SQRT1_2;
+  return type === 'diamond' ? 0.5 : 1;
+};
 
 export const roomInside = (type: Element['type'], side: number): number =>
   Math.max(1, side * share(type) - LABEL_PADDING * 2);

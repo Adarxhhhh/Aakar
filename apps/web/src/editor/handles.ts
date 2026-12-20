@@ -36,9 +36,14 @@ export function frameOf(elements: readonly Element[]): Frame | null {
 
 /** Which way each handle pulls: -1 is left or top, 1 is right or bottom. */
 export const direction = (handle: Handle): Point => [
-  handle.includes('w') ? -1 : handle.includes('e') && handle !== 'rotate' ? 1 : 0,
-  handle.startsWith('n') ? -1 : handle.startsWith('s') ? 1 : 0,
+  pull(handle.includes('w'), handle.includes('e') && handle !== 'rotate'),
+  pull(handle.startsWith('n'), handle.startsWith('s')),
 ];
+
+function pull(back: boolean, forward: boolean): number {
+  if (back) return -1;
+  return forward ? 1 : 0;
+}
 
 const middle = ({ x, y, width, height }: Box): Point => [x + width / 2, y + height / 2];
 
@@ -62,24 +67,26 @@ export function framePoints(frame: Frame, zoom: number): Point[] {
   ).map((point) => rotate(point, middle(box), angle));
 }
 
+/** Whether a side or corner handle is worth showing on a box this size. */
+function shows(id: Handle, frame: Frame, box: Box, zoom: number): boolean {
+  const [hx, hy] = direction(id);
+  if (frame.text) return hx !== 0;
+  const flatX = box.width * zoom < 1;
+  const flatY = box.height * zoom < 1;
+  // A flat line can only be stretched along itself.
+  if ((flatX && hx) || (flatY && hy)) return false;
+  // Tiny selections keep just their corners, so the handles do not cover one another.
+  if (!hx && box.width * zoom < 40 && !flatY) return false;
+  return hy !== 0 || box.height * zoom >= 40 || flatX;
+}
+
 export function handlesOf(frame: Frame, zoom: number): { id: Handle; at: Point }[] {
   const { angle } = frame;
   const box = drawnBox(frame, zoom);
   const [cx, cy] = middle(box);
-  const flatX = box.width * zoom < 1;
-  const flatY = box.height * zoom < 1;
   const ids: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
   const handles = ids
-    .filter((id) => {
-      const [hx, hy] = direction(id);
-      if (frame.text) return hx !== 0;
-      // A flat line can only be stretched along itself.
-      if ((flatX && hx) || (flatY && hy)) return false;
-      // Tiny selections keep just their corners, so the handles do not cover one another.
-      if (!hx && box.width * zoom < 40 && !flatY) return false;
-      if (!hy && box.height * zoom < 40 && !flatX) return false;
-      return true;
-    })
+    .filter((id) => shows(id, frame, box, zoom))
     .map((id) => {
       const [hx, hy] = direction(id);
       return { id, at: [cx + (hx * box.width) / 2, cy + (hy * box.height) / 2] as Point };
@@ -108,6 +115,19 @@ export function unpadded(frame: Frame, handle: Handle, [x, y]: Point, zoom: numb
   return [x - dx, y - dy];
 }
 
+/** The same proportions as before, at the scale of whichever side was dragged further. */
+function evenly(box: Box, [hx, hy]: Point, [width, height]: Point): [number, number] {
+  const scale = Math.max(hx ? Math.abs(width / box.width) : 0, hy ? Math.abs(height / box.height) : 0);
+  return [box.width * scale * (width < 0 ? -1 : 1), box.height * scale * (height < 0 ? -1 : 1)];
+}
+
+/** The centre on one axis, `size` long, growing from the anchor the way the handle was dragged. */
+function centreAlong(anchor: number, way: number, dragged: number, size: number): number {
+  if (!way) return anchor;
+  const towards = dragged < 0 ? -way : way;
+  return anchor + (towards * size) / 2;
+}
+
 /**
  * The new box, in the frame's own unrotated axes, when a handle is dragged to `point`.
  * Dragging past the opposite side turns the box over.
@@ -128,21 +148,42 @@ export function resizeBox(
   let width = hx ? (px - anchorX) * hx * span : box.width;
   let height = hy ? (py - anchorY) * hy * span : box.height;
 
-  if (options.aspect && box.width && box.height) {
-    const scale = Math.max(hx ? Math.abs(width / box.width) : 0, hy ? Math.abs(height / box.height) : 0);
-    width = box.width * scale * (width < 0 ? -1 : 1);
-    height = box.height * scale * (height < 0 ? -1 : 1);
-  }
+  if (options.aspect && box.width && box.height) [width, height] = evenly(box, [hx, hy], [width, height]);
 
   // Never collapse to nothing, where the shape could no longer be seen or grabbed.
   const w = box.width ? Math.max(1, Math.abs(width)) : 0;
   const h = box.height ? Math.max(1, Math.abs(height)) : 0;
   // From the anchor the box grows towards the handle, or both ways when centred or on the other axis.
-  const centreX = options.centred || !hx ? anchorX : anchorX + ((width < 0 ? -hx : hx) * w) / 2;
-  const centreY = options.centred || !hy ? anchorY : anchorY + ((height < 0 ? -hy : hy) * h) / 2;
+  const centreX = centreAlong(anchorX, options.centred ? 0 : hx, width, w);
+  const centreY = centreAlong(anchorY, options.centred ? 0 : hy, height, h);
   // The anchor must stay put on screen, and rotation is about the centre, so move the new centre.
   const [wx, wy] = rotate([centreX, centreY], [cx, cy], angle);
   return { box: { x: wx - w / 2, y: wy - h / 2, width: w, height: h }, flipX: width < 0, flipY: height < 0 };
+}
+
+/** Where one of several elements goes: the same place in the new box as it had in the old. */
+function placedIn(element: Element, from: Box, to: Resized, width: number, height: number): Point {
+  const [ex, ey] = middle(element);
+  let rx = from.width ? (ex - from.x) / from.width : 0.5;
+  let ry = from.height ? (ey - from.y) / from.height : 0.5;
+  if (to.flipX) rx = 1 - rx;
+  if (to.flipY) ry = 1 - ry;
+  return [to.box.x + rx * to.box.width - width / 2, to.box.y + ry * to.box.height - height / 2];
+}
+
+/** A line's points scaled to its new size, and mirrored if it was turned over. */
+function scaledPoints(
+  element: Element & { points: readonly Point[] },
+  { flipX, flipY }: Resized,
+  width: number,
+  height: number,
+): [number, number][] {
+  const kx = element.width ? width / element.width : 1;
+  const ky = element.height ? height / element.height : 1;
+  return element.points.map(([px, py]) => [
+    flipX ? width - px * kx : px * kx,
+    flipY ? height - py * ky : py * ky,
+  ]);
 }
 
 /** New boxes for the selected elements when their frame becomes `to`. */
@@ -154,25 +195,9 @@ export function resizeElementsTo(originals: readonly Element[], frame: Frame, to
   return originals.map((element) => {
     const width = single ? to.box.width : element.width * sx;
     const height = single ? to.box.height : element.height * sy;
-    let { x, y } = to.box;
-    if (!single) {
-      const [ex, ey] = middle(element);
-      let rx = from.width ? (ex - from.x) / from.width : 0.5;
-      let ry = from.height ? (ey - from.y) / from.height : 0.5;
-      if (to.flipX) rx = 1 - rx;
-      if (to.flipY) ry = 1 - ry;
-      x = to.box.x + rx * to.box.width - width / 2;
-      y = to.box.y + ry * to.box.height - height / 2;
-    }
+    const [x, y] = single ? [to.box.x, to.box.y] : placedIn(element, from, to, width, height);
     const result: ElementBox = { id: element.id, x, y, width, height };
-    if (isLinear(element)) {
-      const kx = element.width ? width / element.width : 1;
-      const ky = element.height ? height / element.height : 1;
-      result.points = element.points.map(([px, py]) => [
-        to.flipX ? width - px * kx : px * kx,
-        to.flipY ? height - py * ky : py * ky,
-      ]);
-    }
+    if (isLinear(element)) result.points = scaledPoints(element, to, width, height);
     if (!single && element.angle && to.flipX !== to.flipY) result.angle = -element.angle;
     return result;
   });

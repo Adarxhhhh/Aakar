@@ -18,7 +18,8 @@ type Channels = [number, number, number];
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const rotate = ([r, g, b]: Channels) => HUE.map((row) => row[0] * r + row[1] * g + row[2] * b) as Channels;
-const read = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Channels;
+const read = (hex: string) =>
+  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as Channels;
 const write = (values: Channels) =>
   `#${values
     .map((v) =>

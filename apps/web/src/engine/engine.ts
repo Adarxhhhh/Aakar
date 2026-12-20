@@ -31,14 +31,27 @@ const same = (a: unknown, b: unknown): boolean => {
   );
 };
 
+/** What differs between two versions of an element, or null if nothing does. */
+function changes(current: Element, next: Element): Delta | null {
+  const before: Patch = {};
+  const after: Patch = {};
+  for (const [key, value] of Object.entries(next)) {
+    const old = (current as unknown as Patch)[key];
+    if (same(old, value)) continue;
+    before[key] = old;
+    after[key] = structuredClone(value);
+  }
+  return Object.keys(after).length ? { before, after } : null;
+}
+
 export class Engine {
   private scene = new Scene();
   private history = new History();
   private selected: readonly string[] = [];
   private open: Entry | null = null;
-  private listeners = new Set<(event: ChangeEvent) => void>();
+  private readonly listeners = new Set<(event: ChangeEvent) => void>();
   /** Pictures, by the hash of their contents. Outside history: an unused one does no harm. */
-  private files = new Map<string, FileData>();
+  private readonly files = new Map<string, FileData>();
 
   constructor(
     private readonly env: Environment = browserEnvironment,
@@ -113,29 +126,7 @@ export class Engine {
     for (const { id, patch } of change.update) draft.patch(id, patch);
     settle(draft, this.measure);
 
-    const records: Element[] = [];
-    const deltas: [string, Delta][] = [];
-    // One delta per element, describing the whole change to it.
-    for (const id of draft.touched()) {
-      const current = this.scene.get(id);
-      const next = draft.get(id)!;
-      if (!current) {
-        records.push(parseElement(next));
-        deltas.push([id, { before: { isDeleted: true }, after: { isDeleted: next.isDeleted } }]);
-        continue;
-      }
-      const before: Patch = {};
-      const after: Patch = {};
-      for (const [key, value] of Object.entries(next)) {
-        const old = (current as unknown as Patch)[key];
-        if (same(old, value)) continue;
-        before[key] = old;
-        after[key] = structuredClone(value);
-      }
-      if (!Object.keys(after).length) continue;
-      records.push(this.revise(current, after));
-      deltas.push([id, { before, after }]);
-    }
+    const { records, deltas } = this.revisions(draft);
 
     if (!records.length) return [];
     const selectionBefore = this.selected;
@@ -151,6 +142,26 @@ export class Engine {
     const changed = new Set(records.map((record) => record.id));
     this.emit(changed);
     return [...changed];
+  }
+
+  /** The records an action leaves behind, with one delta per element describing all of its change. */
+  private revisions(draft: Draft): { records: Element[]; deltas: [string, Delta][] } {
+    const records: Element[] = [];
+    const deltas: [string, Delta][] = [];
+    for (const id of draft.touched()) {
+      const current = this.scene.get(id);
+      const next = draft.get(id)!;
+      if (!current) {
+        records.push(parseElement(next));
+        deltas.push([id, { before: { isDeleted: true }, after: { isDeleted: next.isDeleted } }]);
+        continue;
+      }
+      const delta = changes(current, next);
+      if (!delta) continue;
+      records.push(this.revise(current, delta.after));
+      deltas.push([id, delta]);
+    }
+    return { records, deltas };
   }
 
   /** Groups what follows into one history entry, such as one pointer gesture or text session. */
@@ -201,14 +212,30 @@ export class Engine {
       const target = this.containerOf(element) ?? element;
       if (target.locked && !includeLocked) continue;
       if (best && target.index < best.index) continue;
-      // A rotated shape reaches outside its upright box, so test the box it really covers.
-      const box = boundsOf(element);
-      const reach = tolerance + bulge(element);
-      if (x < box.x - reach || x > box.x + box.width + reach) continue;
-      if (y < box.y - reach || y > box.y + box.height + reach) continue;
-      if (hitElement(element, point, tolerance) && !this.clipped(element, point)) best = target;
+      if (this.touches(element, point, tolerance)) best = target;
     }
-    for (const element of this.near(point, tolerance)) {
+    return this.framePast(point, tolerance, best, includeLocked);
+  }
+
+  private touches(element: Element, point: Point, tolerance: number): boolean {
+    const [x, y] = point;
+    // A rotated shape reaches outside its upright box, so test the box it really covers.
+    const box = boundsOf(element);
+    const reach = tolerance + bulge(element);
+    if (x < box.x - reach || x > box.x + box.width + reach) return false;
+    if (y < box.y - reach || y > box.y + box.height + reach) return false;
+    return hitElement(element, point, tolerance) && !this.clipped(element, point);
+  }
+
+  /** A frame whose name is under the point, if it lies above what was found. */
+  private framePast(
+    point: Point,
+    reach: number,
+    found: Element | undefined,
+    includeLocked: boolean,
+  ): Element | undefined {
+    let best = found;
+    for (const element of this.near(point, reach)) {
       if (element.type !== 'frame' || (element.locked && !includeLocked)) continue;
       if (best && element.index < best.index) continue;
       if (this.onName(element, point)) best = element;

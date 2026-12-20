@@ -95,8 +95,11 @@ function measure(
       const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
       editor.setReducedMotion(true);
       editor.setTool('select');
-      if (zoom === 'all') editor.zoomToFit();
-      else editor.setViewport({ scrollX: 0, scrollY: 0, zoom: 1 });
+      const fit = {
+        all: () => editor.zoomToFit(),
+        full: () => editor.setViewport({ scrollX: 0, scrollY: 0, zoom: 1 }),
+      };
+      fit[zoom]();
       // Let the first paint at this zoom, which makes the bitmaps, finish before timing.
       for (let i = 0; i < 30; i++) await frame();
 
@@ -106,8 +109,9 @@ function measure(
         (40 + editor.viewport.scrollX) * editor.viewport.zoom,
         editor.viewport.scrollY * editor.viewport.zoom,
       ];
+      const dragging = scenario === 'drag' || scenario === 'all';
       if (scenario === 'all') editor.selectAll();
-      if (scenario === 'drag' || scenario === 'all') editor.pointerDown(at(sx, sy));
+      if (dragging) editor.pointerDown(at(sx, sy));
 
       const times: number[] = [];
       let last = await frame();
@@ -121,7 +125,7 @@ function measure(
         times.push(now - last);
         last = now;
       }
-      if (scenario === 'drag' || scenario === 'all') editor.cancel();
+      if (dragging) editor.cancel();
 
       const { scrollX, scrollY, zoom: scale } = editor.viewport;
       const visible = editor.engine

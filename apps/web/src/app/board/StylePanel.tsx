@@ -6,13 +6,15 @@ import styles from './board.module.css';
 import { ColourField } from './ColourField';
 import { BACKGROUNDS, STROKES } from './palette';
 
-function Choices<T extends string | number>(props: {
-  name: string;
-  options: readonly T[];
-  value: T | undefined;
-  label: (option: T) => string;
-  onPick: (option: T) => void;
-}) {
+function Choices<T extends string | number>(
+  props: Readonly<{
+    name: string;
+    options: readonly T[];
+    value: T | undefined;
+    label: (option: T) => string;
+    onPick: (option: T) => void;
+  }>,
+) {
   return (
     <fieldset className={styles.group}>
       <legend>{props.name}</legend>
@@ -33,7 +35,7 @@ function Choices<T extends string | number>(props: {
   );
 }
 
-function Commands(props: { name: string; items: readonly (readonly [string, () => void])[] }) {
+function Commands(props: Readonly<{ name: string; items: readonly (readonly [string, () => void])[] }>) {
   return (
     <fieldset className={styles.group}>
       <legend>{props.name}</legend>
@@ -50,7 +52,7 @@ function Commands(props: { name: string; items: readonly (readonly [string, () =
 
 const SIZES = [16, 20, 28, 36] as const;
 
-function FontSize({ editor, value }: { editor: Editor; value: number | undefined }) {
+function FontSize({ editor, value }: Readonly<{ editor: Editor; value: number | undefined }>) {
   const { t } = useTranslation();
   const apply = (text: string) => {
     if (text && Number(text) !== value) editor.setStyle({ fontSize: Number(text) });
@@ -83,11 +85,13 @@ function FontSize({ editor, value }: { editor: Editor; value: number | undefined
   );
 }
 
-function Arrowhead(props: {
-  name: string;
-  value: ElementOf<'arrow'>['endArrowhead'] | undefined;
-  onPick: (head: ElementOf<'arrow'>['endArrowhead']) => void;
-}) {
+function Arrowhead(
+  props: Readonly<{
+    name: string;
+    value: ElementOf<'arrow'>['endArrowhead'] | undefined;
+    onPick: (head: ElementOf<'arrow'>['endArrowhead']) => void;
+  }>,
+) {
   const { t } = useTranslation();
   return (
     <label className={styles.group}>
@@ -113,7 +117,7 @@ function Arrowhead(props: {
 }
 
 /** Dragging the slider previews; letting go makes it one step to undo. */
-function Opacity({ editor, value }: { editor: Editor; value: number | undefined }) {
+function Opacity({ editor, value }: Readonly<{ editor: Editor; value: number | undefined }>) {
   const { t } = useTranslation();
   const slider = useRef<HTMLInputElement>(null);
 
@@ -151,12 +155,12 @@ export function StylePanel({
   editor,
   panel,
   links,
-}: {
+}: Readonly<{
   editor: Editor;
   panel: PanelState;
   /** What can be done with the selection as a whole. */
   links: { canGroup: boolean; canUngroup: boolean; onLink: (() => void) | null };
-}) {
+}>) {
   const { t } = useTranslation();
   const { style, selected } = panel;
 

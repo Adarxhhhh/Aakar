@@ -48,12 +48,12 @@ export function App() {
         </button>
       </header>
       {update && (
-        <div className={styles.banner} role="status">
+        <output className={styles.banner}>
           <span>{t('update.ready')}</span>
           <button type="button" className={styles.button} onClick={update}>
             {t('update.reload')}
           </button>
-        </div>
+        </output>
       )}
       <Board editor={editor} />
     </div>

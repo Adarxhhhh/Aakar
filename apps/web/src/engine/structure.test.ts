@@ -261,7 +261,7 @@ describe('clipboard', () => {
 });
 
 describe('pictures', () => {
-  const file = { id: 'a'.repeat(40), mimeType: 'image/png', data: new Uint8Array([1]), width: 2, height: 2 };
+  const file = { id: 'a'.repeat(64), mimeType: 'image/png', data: new Uint8Array([1]), width: 2, height: 2 };
 
   it('stores only pictures within the limits', () => {
     const { engine } = setup();

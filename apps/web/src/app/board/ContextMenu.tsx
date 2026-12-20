@@ -16,7 +16,7 @@ interface Props {
 /** `⌘` on Apple keyboards, `Ctrl` elsewhere. */
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl ';
 
-export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink }: Props) {
+export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink }: Readonly<Props>) {
   const { t } = useTranslation();
   const menu = useRef<HTMLDivElement>(null);
   const some = ui.selected > 0;
@@ -91,6 +91,7 @@ export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink }: Prop
       ref={menu}
       className={styles.menu}
       role="menu"
+      tabIndex={-1}
       aria-label={t('menu.label')}
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}

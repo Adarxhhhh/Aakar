@@ -5,9 +5,11 @@ import type { Editor } from '../../editor/editor';
 import styles from './board.module.css';
 import { COMPONENTS } from './components';
 
-export function ConnectMenu({ editor, x, y }: { editor: Editor; x: number; y: number }) {
+const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
+
+export function ConnectMenu({ editor, x, y }: Readonly<{ editor: Editor; x: number; y: number }>) {
   const { t } = useTranslation();
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const wanted = query.trim().toLowerCase();
@@ -23,7 +25,7 @@ export function ConnectMenu({ editor, x, y }: { editor: Editor; x: number; y: nu
   }, [x, y]);
 
   return (
-    <div ref={box} className={styles.popup} role="dialog" aria-label={t('connect.label')}>
+    <dialog ref={box} open className={styles.popup} aria-label={t('connect.label')}>
       <input
         className={styles.input}
         role="combobox"
@@ -38,7 +40,7 @@ export function ConnectMenu({ editor, x, y }: { editor: Editor; x: number; y: nu
           setActive(0);
         }}
         onKeyDown={(event) => {
-          const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+          const step = STEPS[event.key] ?? 0;
           if (step && matches.length) setActive((current + step + matches.length) % matches.length);
           else if (event.key === 'Enter' && matches[current]) editor.chooseComponent(matches[current]);
           else if (event.key === 'Escape') editor.finishConnect();
@@ -56,14 +58,19 @@ export function ConnectMenu({ editor, x, y }: { editor: Editor; x: number; y: nu
             role="option"
             aria-selected={i === current}
             // The search field keeps the focus, so the arrow keys go on working.
+            tabIndex={-1}
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => editor.chooseComponent(component)}
+            // For assistive technology that moves the focus onto the option itself.
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') editor.chooseComponent(component);
+            }}
           >
             {component.name}
           </li>
         ))}
       </ul>
-      {!matches.length && <p role="status">{t('connect.none')}</p>}
-    </div>
+      {!matches.length && <output>{t('connect.none')}</output>}
+    </dialog>
   );
 }

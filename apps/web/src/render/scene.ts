@@ -56,6 +56,19 @@ function paintGrid(ctx: CanvasRenderingContext2D, frame: Frame): void {
   ctx.stroke();
 }
 
+/** A label is drawn straight after what it is bound to, whatever its own place in the order. */
+function labelsAmong(elements: readonly Element[]) {
+  const containers = new Set(elements.map((element) => element.id));
+  const labels = new Map<string, Element>();
+  const bound = new Set<Element>();
+  for (const element of elements) {
+    if (element.type !== 'text' || !element.containerId || !containers.has(element.containerId)) continue;
+    labels.set(element.containerId, element);
+    bound.add(element);
+  }
+  return { labels, bound };
+}
+
 /** Returns true when another repaint is wanted to sharpen bitmaps left over from another zoom. */
 export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: BitmapCache): boolean {
   const { viewport, width, height, dpr, elements, draft } = frame;
@@ -115,14 +128,7 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
     ctx.drawImage(source, 0, 0, element.width, element.height);
   };
 
-  // A label is drawn straight after what it is bound to, whatever its own place in the order.
-  const containers = new Set(elements.map((element) => element.id));
-  const labels = new Map<string, Element>();
-  for (const element of elements) {
-    if (element.type === 'text' && element.containerId && containers.has(element.containerId)) {
-      labels.set(element.containerId, element);
-    }
-  }
+  const { labels, bound } = labelsAmong(elements);
   const draw = (element: Element) => {
     if (element.id === frame.editing || !boxesOverlap(wide, boundsOf(element))) return;
     const tiny = Math.max(element.width, element.height) * viewport.zoom < TINY;
@@ -138,7 +144,7 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
   };
 
   for (const element of elements) {
-    if (element.type === 'text' && element.containerId && containers.has(element.containerId)) continue;
+    if (bound.has(element)) continue;
     draw(element);
     const label = labels.get(element.id);
     if (!label) continue;

@@ -32,9 +32,15 @@ export interface Clipboard {
 const toBase64 = (bytes: Uint8Array): string => {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    binary += String.fromCodePoint(...bytes.subarray(i, i + 0x8000));
   }
   return btoa(binary);
+};
+
+/** What an element says, for pasting elsewhere as plain text. */
+const wordsOf = (element: Element): string | string[] => {
+  if (element.type === 'text') return element.originalText;
+  return element.type === 'frame' ? element.name : [];
 };
 
 /** The selection with its labels and whatever its frames hold, bottom first. */
@@ -55,9 +61,7 @@ export function copyOf(engine: Engine, ids: readonly string[]): Clipboard | null
     const file = engine.file(id);
     return file ? [{ id, data: toBase64(file.data) }] : [];
   });
-  const words = elements
-    .flatMap((e) => (e.type === 'text' ? e.originalText : e.type === 'frame' ? e.name : []))
-    .join('\n');
+  const words = elements.flatMap(wordsOf).join('\n');
   return { elements, files, words, json: JSON.stringify({ type: MARK, version: 1, elements, files }) };
 }
 

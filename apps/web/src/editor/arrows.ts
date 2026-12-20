@@ -2,8 +2,8 @@
 import {
   BIND_REACH,
   bindingFor,
-  centre,
   isCurved,
+  lookTowards,
   outlineDistance,
   segmentMiddle,
   worldPoints,
@@ -43,8 +43,9 @@ export function bindPath(engine: Engine, points: readonly Point[], zoom: number)
       (last > 1 || distance(points[0]!, points[last]!) > SMALLEST_LOOP / zoom);
     if (!meant) start = end = undefined;
   }
-  const beforeStart = last > 1 ? points[1]! : end ? centre(end.shape) : points[last]!;
-  const beforeEnd = last > 1 ? points[last - 1]! : start ? centre(start.shape) : points[0]!;
+  const between = last > 1;
+  const beforeStart = lookTowards(between ? points[1] : undefined, end?.shape, points[last]!);
+  const beforeEnd = lookTowards(between ? points[last - 1] : undefined, start?.shape, points[0]!);
   return {
     startBinding: start ? bindingFor(start.shape, points[0]!, beforeStart) : null,
     endBinding: end ? bindingFor(end.shape, points[last]!, beforeEnd) : null,
@@ -70,7 +71,8 @@ export function bindEnd(
   }
   if (!hit) return { binding: null, shape: undefined };
   const opposite = other ? engine.get(other.elementId) : undefined;
-  const adjacent = last > 1 ? points[index ? last - 1 : 1]! : opposite ? centre(opposite) : far;
+  const inner = index ? last - 1 : 1;
+  const adjacent = lookTowards(last > 1 ? points[inner] : undefined, opposite, far);
   return { binding: bindingFor(hit.shape, point, adjacent), shape: hit.shape };
 }
 

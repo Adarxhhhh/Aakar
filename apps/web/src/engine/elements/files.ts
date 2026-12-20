@@ -6,8 +6,8 @@ import { EngineError } from '../errors.ts';
 export const IMAGE_LIMITS = { bytes: 4 * 1024 * 1024, edge: 2048 } as const;
 
 const fileSchema = z.strictObject({
-  /** The SHA-1 of the bytes, in hex. */
-  id: z.string().regex(/^[0-9a-f]{40}$/),
+  /** The SHA-256 of the bytes, in hex (decision D33). */
+  id: z.string().regex(/^[0-9a-f]{64}$/),
   mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
   data: z
     .instanceof(Uint8Array)

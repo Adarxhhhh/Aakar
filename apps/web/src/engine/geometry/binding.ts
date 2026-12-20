@@ -158,3 +158,7 @@ export const bindingFor = (shape: Element, end: Point, adjacent: Point): Binding
   focus: focusFor(shape, adjacent, end),
   gap: BIND_GAP,
 });
+
+/** What an arrow's end looks towards: the point next to it, or with none between, the far shape or end. */
+export const lookTowards = (next: Point | undefined, far: Element | undefined, loose: Point): Point =>
+  next ?? (far ? centre(far) : loose);

@@ -18,8 +18,11 @@ export function deepFreeze<T>(value: T): T {
 }
 
 /** Fractional indices order by code unit, never by locale. */
-const byIndex = (a: Element, b: Element) =>
-  a.index < b.index ? -1 : a.index > b.index ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+const byCodeUnit = (a: string, b: string): number => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
+const byIndex = (a: Element, b: Element) => byCodeUnit(a.index, b.index) || byCodeUnit(a.id, b.id);
 
 const isOrderKey = (key: string): boolean => {
   try {
@@ -35,7 +38,7 @@ export class Scene {
   readonly grid = new SpatialGrid();
   /** Kept to hand, so that looking for frames never means looking through everything. */
   readonly frames = new Set<string>();
-  private records = new Map<string, Element>();
+  private readonly records = new Map<string, Element>();
   private order: string[] | null = null;
   private cache: readonly Element[] | null = null;
 
@@ -50,7 +53,8 @@ export class Scene {
   /** Every record, deleted ones included, bottom first. */
   all(): readonly Element[] {
     this.order ??= [...this.records.values()].sort(byIndex).map((element) => element.id);
-    return (this.cache ??= this.order.map((id) => this.records.get(id)!));
+    this.cache ??= this.order.map((id) => this.records.get(id)!);
+    return this.cache;
   }
 
   /** New keys above everything that has ever been placed. */

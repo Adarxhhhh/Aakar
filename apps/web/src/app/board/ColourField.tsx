@@ -8,12 +8,14 @@ interface EyeDropperWindow {
   EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
 }
 
-export function ColourField(props: {
-  name: string;
-  value: string | undefined;
-  quick: readonly Swatch[];
-  onPick: (colour: string) => void;
-}) {
+export function ColourField(
+  props: Readonly<{
+    name: string;
+    value: string | undefined;
+    quick: readonly Swatch[];
+    onPick: (colour: string) => void;
+  }>,
+) {
   const { name, value, quick, onPick } = props;
   const { t } = useTranslation();
   const [more, setMore] = useState(false);

@@ -277,6 +277,14 @@
   width: 240px;
   gap: 6px;
   padding: 8px;
+  /* A dialog element centres itself unless told where it goes. */
+  inset: auto;
+  margin: 0;
+}
+.popup form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .item {
   display: flex;

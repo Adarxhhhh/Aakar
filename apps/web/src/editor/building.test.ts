@@ -209,7 +209,7 @@ describe('pictures', () => {
   it('places one no larger than most of the view, keeping its shape', () => {
     const { editor, of } = boxes();
     const file = {
-      id: 'b'.repeat(40),
+      id: 'b'.repeat(64),
       mimeType: 'image/png',
       data: new Uint8Array([1]),
       width: 2000,

@@ -27,7 +27,7 @@ export function mergeDelta(deltas: Map<string, Delta>, id: string, next: Delta):
 }
 
 export class History {
-  private past: Entry[] = [];
+  private readonly past: Entry[] = [];
   private future: Entry[] = [];
 
   get canUndo(): boolean {

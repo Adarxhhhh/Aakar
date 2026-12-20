@@ -20,8 +20,8 @@ export const TOOLS = [
 export type Tool = (typeof TOOLS)[number]['id'];
 export type DrawTool = Exclude<Tool, 'select' | 'hand' | 'image' | 'eraser' | 'laser'>;
 
-const NOT_DRAWING: readonly Tool[] = ['select', 'hand', 'image', 'eraser', 'laser'];
-export const isDrawTool = (tool: Tool): tool is DrawTool => !NOT_DRAWING.includes(tool);
+const NOT_DRAWING: ReadonlySet<Tool> = new Set(['select', 'hand', 'image', 'eraser', 'laser']);
+export const isDrawTool = (tool: Tool): tool is DrawTool => !NOT_DRAWING.has(tool);
 
 /** Section 4.8: rounded corners are the default on rectangles only. */
 export const defaultStyles = (): Record<DrawTool, ElementStyle> => ({

@@ -4,6 +4,7 @@ import { RoughCanvas } from 'roughjs/bin/canvas';
 import { RoughGenerator } from 'roughjs/bin/generator';
 import type { Drawable, Options } from 'roughjs/bin/core';
 import {
+  ACROSS,
   bulge,
   curveSegments,
   endDirection,
@@ -26,12 +27,10 @@ export type Shape =
 
 const generator = new RoughGenerator();
 
-const dashes = (element: Element): number[] | undefined =>
-  element.strokeStyle === 'dashed'
-    ? [8, 8 + element.strokeWidth]
-    : element.strokeStyle === 'dotted'
-      ? [1.5, 6 + element.strokeWidth]
-      : undefined;
+const dashes = (element: Element): number[] | undefined => {
+  if (element.strokeStyle === 'dashed') return [8, 8 + element.strokeWidth];
+  return element.strokeStyle === 'dotted' ? [1.5, 6 + element.strokeWidth] : undefined;
+};
 
 function options(element: Element, filled: boolean): Options {
   const dashed = element.strokeStyle !== 'solid';
@@ -90,52 +89,59 @@ function heads(element: ElementOf<'arrow'>): Drawable[] {
   });
 }
 
+const radiusOf = ({ roundness, width, height }: Element) => (roundness ? Math.min(width, height) * 0.25 : 0);
+
+function rectangleDrawable(element: Element): Drawable {
+  const { width: w, height: h } = element;
+  const radius = radiusOf(element);
+  const rounded = element.roundness?.type === 'adaptive' ? Math.min(radius, 32) : radius;
+  if (!rounded) return generator.rectangle(0, 0, w, h, options(element, true));
+  const corners: Point[] = [
+    [0, 0],
+    [w, 0],
+    [w, h],
+    [0, h],
+  ];
+  return generator.path(roundedPath(corners, rounded), options(element, true));
+}
+
+function diamondDrawable(element: Element): Drawable {
+  const { width: w, height: h } = element;
+  const radius = radiusOf(element);
+  const corners: [number, number][] = [
+    [w / 2, 0],
+    [w, h / 2],
+    [w / 2, h],
+    [0, h / 2],
+  ];
+  return radius
+    ? generator.path(roundedPath(corners, radius / 2), options(element, true))
+    : generator.polygon(corners, options(element, true));
+}
+
+function pathDrawables(element: ElementOf<'line'> | ElementOf<'arrow'>): Drawable[] {
+  const points = element.points.map(([x, y]): [number, number] => [x, y]);
+  if (points.length < 2) return [];
+  const closed = element.type === 'line' && element.polygon;
+  const opts = options(element, closed);
+  let body: Drawable;
+  if (isCurved(element)) body = generator.path(curvePath(points, closed), opts);
+  else body = closed ? generator.polygon(points, opts) : generator.linearPath(points, opts);
+  return element.type === 'arrow' ? [body, ...heads(element)] : [body];
+}
+
 function roughDrawables(element: Element): Drawable[] {
   const { width: w, height: h } = element;
-  const radius = element.roundness ? Math.min(w, h) * 0.25 : 0;
   switch (element.type) {
-    case 'rectangle': {
-      const corners: Point[] = [
-        [0, 0],
-        [w, 0],
-        [w, h],
-        [0, h],
-      ];
-      const rounded = element.roundness?.type === 'adaptive' ? Math.min(radius, 32) : radius;
-      return [
-        rounded
-          ? generator.path(roundedPath(corners, rounded), options(element, true))
-          : generator.rectangle(0, 0, w, h, options(element, true)),
-      ];
-    }
-    case 'diamond': {
-      const corners: [number, number][] = [
-        [w / 2, 0],
-        [w, h / 2],
-        [w / 2, h],
-        [0, h / 2],
-      ];
-      return [
-        radius
-          ? generator.path(roundedPath(corners, radius / 2), options(element, true))
-          : generator.polygon(corners, options(element, true)),
-      ];
-    }
+    case 'rectangle':
+      return [rectangleDrawable(element)];
+    case 'diamond':
+      return [diamondDrawable(element)];
     case 'ellipse':
       return [generator.ellipse(w / 2, h / 2, w, h, { ...options(element, true), curveFitting: 1 })];
     case 'line':
-    case 'arrow': {
-      const points = element.points.map(([x, y]): [number, number] => [x, y]);
-      if (points.length < 2) return [];
-      const closed = element.type === 'line' && element.polygon;
-      const opts = options(element, closed);
-      const body = isCurved(element)
-        ? generator.path(curvePath(points, closed), opts)
-        : closed
-          ? generator.polygon(points, opts)
-          : generator.linearPath(points, opts);
-      return element.type === 'arrow' ? [body, ...heads(element)] : [body];
-    }
+    case 'arrow':
+      return pathDrawables(element);
     default:
       return [];
   }
@@ -168,6 +174,87 @@ export function overhang(element: Element): number {
 
 const painters = new WeakMap<object, RoughCanvas>();
 
+type Shade = (colour: string) => string;
+
+function paintText(ctx: CanvasRenderingContext2D, element: ElementOf<'text'>): void {
+  ctx.fillStyle = element.strokeColor;
+  ctx.font = fontOf(element.fontFamily, element.fontSize);
+  // The middle of each line box, which is where the text editor puts it too.
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = element.textAlign;
+  const x = element.width * ACROSS[element.textAlign];
+  const lineHeight = element.fontSize * element.lineHeight;
+  element.text.split('\n').forEach((line, i) => ctx.fillText(line, x, (i + 0.5) * lineHeight));
+  ctx.textAlign = 'start';
+}
+
+function paintFrame(ctx: CanvasRenderingContext2D, element: ElementOf<'frame'>, shade: Shade): void {
+  ctx.strokeStyle = shade('#868e96');
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0, 0, element.width, element.height);
+  ctx.fillStyle = shade('#495057');
+  ctx.font = fontOf(2, FRAME_NAME.size);
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(element.name, 0, -4);
+}
+
+/** Marks the place of a picture that is still being decoded, or has been lost. */
+function paintMissing(ctx: CanvasRenderingContext2D, element: Element, shade: Shade): void {
+  ctx.strokeStyle = shade('#868e96');
+  ctx.strokeRect(0, 0, element.width, element.height);
+}
+
+function paintInk(ctx: CanvasRenderingContext2D, element: Element, outline: number[][]): void {
+  if (!outline.length) return;
+  ctx.beginPath();
+  ctx.moveTo(outline[0]![0]!, outline[0]![1]!);
+  for (let i = 0; i < outline.length; i++) {
+    const [x, y] = outline[i] as [number, number];
+    const [nx, ny] = outline[(i + 1) % outline.length] as [number, number];
+    ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+  }
+  ctx.closePath();
+  ctx.fillStyle = element.strokeColor;
+  ctx.fill();
+}
+
+function plainPath(ctx: CanvasRenderingContext2D, element: Element): void {
+  const { width: w, height: h } = element;
+  if (element.type === 'line' || element.type === 'arrow' || element.type === 'freedraw') {
+    for (const [x, y] of element.points) ctx.lineTo(x, y);
+  } else if (element.type === 'ellipse') {
+    ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  } else if (element.type === 'diamond') {
+    ctx.moveTo(w / 2, 0);
+    ctx.lineTo(w, h / 2);
+    ctx.lineTo(w / 2, h);
+    ctx.lineTo(0, h / 2);
+    ctx.closePath();
+  } else ctx.rect(0, 0, w, h);
+}
+
+function paintPlain(ctx: CanvasRenderingContext2D, element: Element): void {
+  ctx.strokeStyle = element.strokeColor;
+  ctx.lineWidth = element.strokeWidth;
+  ctx.beginPath();
+  plainPath(ctx, element);
+  if (element.backgroundColor !== 'transparent' && element.type !== 'freedraw') {
+    ctx.fillStyle = element.backgroundColor;
+    // Hatching leaves gaps, so a paler wash stands in for it.
+    const alpha = ctx.globalAlpha;
+    if (element.fillStyle !== 'solid') ctx.globalAlpha = alpha * 0.6;
+    ctx.fill();
+    ctx.globalAlpha = alpha;
+  }
+  ctx.stroke();
+}
+
+function paintRough(ctx: CanvasRenderingContext2D, drawables: Drawable[]): void {
+  const painter = painters.get(ctx.canvas) ?? new RoughCanvas(ctx.canvas as HTMLCanvasElement);
+  painters.set(ctx.canvas, painter);
+  for (const drawable of drawables) painter.draw(drawable);
+}
+
 /**
  * Draws an element with its top-left corner at the origin and no rotation. `shade` recolours what
  * has a fixed colour of its own, for the dark theme.
@@ -176,82 +263,12 @@ export function paintShape(
   ctx: CanvasRenderingContext2D,
   element: Element,
   shape: Shape,
-  shade: (colour: string) => string = (colour) => colour,
+  shade: Shade = (colour) => colour,
 ): void {
-  const { width: w, height: h } = element;
-  switch (element.type) {
-    case 'text': {
-      ctx.fillStyle = element.strokeColor;
-      ctx.font = fontOf(element.fontFamily, element.fontSize);
-      // The middle of each line box, which is where the text editor puts it too.
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = element.textAlign;
-      const x = element.textAlign === 'left' ? 0 : element.textAlign === 'center' ? w / 2 : w;
-      const lineHeight = element.fontSize * element.lineHeight;
-      element.text.split('\n').forEach((line, i) => ctx.fillText(line, x, (i + 0.5) * lineHeight));
-      ctx.textAlign = 'start';
-      return;
-    }
-    case 'frame':
-      ctx.strokeStyle = shade('#868e96');
-      ctx.lineWidth = 1;
-      ctx.strokeRect(0, 0, w, h);
-      ctx.fillStyle = shade('#495057');
-      ctx.font = fontOf(2, FRAME_NAME.size);
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(element.name, 0, -4);
-      return;
-    case 'image':
-      // Marks the place of a picture that is still being decoded, or has been lost.
-      ctx.strokeStyle = shade('#868e96');
-      ctx.strokeRect(0, 0, w, h);
-      return;
-  }
-
-  if (shape.kind === 'ink') {
-    const { outline } = shape;
-    if (!outline.length) return;
-    ctx.beginPath();
-    ctx.moveTo(outline[0]![0]!, outline[0]![1]!);
-    for (let i = 0; i < outline.length; i++) {
-      const [x, y] = outline[i] as [number, number];
-      const [nx, ny] = outline[(i + 1) % outline.length] as [number, number];
-      ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
-    }
-    ctx.closePath();
-    ctx.fillStyle = element.strokeColor;
-    ctx.fill();
-    return;
-  }
-
-  if (shape.kind === 'plain') {
-    ctx.strokeStyle = element.strokeColor;
-    ctx.lineWidth = element.strokeWidth;
-    ctx.beginPath();
-    if (element.type === 'line' || element.type === 'arrow' || element.type === 'freedraw') {
-      for (const [x, y] of element.points) ctx.lineTo(x, y);
-    } else if (element.type === 'ellipse') {
-      ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-    } else if (element.type === 'diamond') {
-      ctx.moveTo(w / 2, 0);
-      ctx.lineTo(w, h / 2);
-      ctx.lineTo(w / 2, h);
-      ctx.lineTo(0, h / 2);
-      ctx.closePath();
-    } else ctx.rect(0, 0, w, h);
-    if (element.backgroundColor !== 'transparent' && element.type !== 'freedraw') {
-      ctx.fillStyle = element.backgroundColor;
-      // Hatching leaves gaps, so a paler wash stands in for it.
-      const solid = element.fillStyle === 'solid';
-      if (!solid) ctx.globalAlpha *= 0.6;
-      ctx.fill();
-      if (!solid) ctx.globalAlpha /= 0.6;
-    }
-    ctx.stroke();
-    return;
-  }
-
-  let painter = painters.get(ctx.canvas);
-  if (!painter) painters.set(ctx.canvas, (painter = new RoughCanvas(ctx.canvas as HTMLCanvasElement)));
-  for (const drawable of shape.drawables) painter.draw(drawable);
+  if (element.type === 'text') paintText(ctx, element);
+  else if (element.type === 'frame') paintFrame(ctx, element, shade);
+  else if (element.type === 'image') paintMissing(ctx, element, shade);
+  else if (shape.kind === 'ink') paintInk(ctx, element, shape.outline);
+  else if (shape.kind === 'plain') paintPlain(ctx, element);
+  else paintRough(ctx, shape.drawables);
 }

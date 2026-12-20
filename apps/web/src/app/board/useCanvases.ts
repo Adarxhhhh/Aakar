@@ -167,7 +167,7 @@ export function useCanvases(
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       // Lines and pages become pixels.
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? editor.height : 1;
+      const unit = [1, 16, editor.height][event.deltaMode] ?? 1;
       editor.wheel({
         ...local(event),
         dx: event.deltaX * unit,

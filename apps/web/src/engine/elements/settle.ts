@@ -4,11 +4,18 @@
  * take in what is put inside them. It runs inside the same action, so one undo takes all of it back.
  */
 import { boundsOf, boxContains, boxesOverlap, centre } from '../geometry/bounds.ts';
-import { fromLocal, focusPoint, insideShape, outlineExit, toLocal } from '../geometry/binding.ts';
+import {
+  fromLocal,
+  focusPoint,
+  insideShape,
+  lookTowards,
+  outlineExit,
+  toLocal,
+} from '../geometry/binding.ts';
 import { crossesShapes, elbowLoop, elbowRoute, simplify, type ElbowEnd } from '../geometry/elbow.ts';
 import { rotate } from '../geometry/math.ts';
 import { isCurved, labelAnchor } from '../geometry/path.ts';
-import { LONGEST_WORD, roomInside, sideFor, wrapText, type Measure } from '../geometry/text.ts';
+import { ACROSS, LONGEST_WORD, roomInside, sideFor, wrapText, type Measure } from '../geometry/text.ts';
 import type { Draft } from './draft.ts';
 import type { Element, ElementOf, Point } from './types.ts';
 
@@ -38,57 +45,75 @@ function cascadeDeletes(draft: Draft): void {
   for (const id of draft.touched()) {
     const element = draft.get(id)!;
     if (!element.isDeleted || draft.before(id)?.isDeleted !== false) continue;
-    for (const bound of element.boundElements ?? []) {
-      const other = draft.live(bound.id);
-      if (other?.type === 'text' && other.containerId === id) {
-        draft.patch(other.id, { isDeleted: true });
-      } else if (other?.type === 'arrow') {
-        if (other.startBinding?.elementId === id) draft.patch(other.id, { startBinding: null });
-        if (other.endBinding?.elementId === id) draft.patch(other.id, { endBinding: null });
-      }
-    }
+    for (const bound of element.boundElements ?? []) forsake(draft, bound.id, id);
   }
 }
+
+/** What an element bound to a deleted one does about it. */
+function forsake(draft: Draft, id: string, gone: string): void {
+  const other = draft.live(id);
+  if (other?.type === 'text' && other.containerId === gone) draft.patch(id, { isDeleted: true });
+  else if (other?.type === 'arrow') unbind(draft, other, gone);
+}
+
+/** Lets go of whichever ends of an arrow hold this element. */
+function unbind(draft: Draft, arrow: Arrow, target: string): void {
+  if (arrow.startBinding?.elementId === target) draft.patch(arrow.id, { startBinding: null });
+  if (arrow.endBinding?.elementId === target) draft.patch(arrow.id, { endBinding: null });
+}
+
+/** What the ends of an arrow hold. */
+const held = (element: Element | undefined): string[] =>
+  element?.type === 'arrow'
+    ? [element.startBinding, element.endBinding].flatMap((binding) => binding?.elementId ?? [])
+    : [];
 
 const references = (element: Element | undefined): string[] => {
   if (!element || element.isDeleted) return [];
   if (element.type === 'text') return element.containerId ? [element.containerId] : [];
-  if (element.type !== 'arrow') return [];
-  return [element.startBinding, element.endBinding].flatMap((binding) => binding?.elementId ?? []);
+  return held(element);
 };
 
 /** Keeps `boundElements` the exact reverse of bindings and containers, dropping dangling ones. */
 function syncReferences(draft: Draft): void {
   for (const id of draft.touched()) {
-    let element = draft.get(id)!;
+    const element = draft.get(id)!;
     if (element.type !== 'arrow' && element.type !== 'text') continue;
-    if (!element.isDeleted) {
-      for (const target of references(element)) {
-        const found = draft.live(target);
-        const fits = found && found.id !== id && found.type !== 'frame' && found.type !== 'freedraw';
-        if (fits && (element.type === 'text' || found.type !== 'arrow')) continue;
-        if (element.type === 'text') draft.patch(id, { containerId: null });
-        else {
-          if (element.startBinding?.elementId === target) draft.patch(id, { startBinding: null });
-          if (element.endBinding?.elementId === target) draft.patch(id, { endBinding: null });
-        }
-        element = draft.get(id) as Arrow | Text;
-      }
-    }
+    dropDangling(draft, element);
     const before = references(draft.before(id));
-    const after = references(element);
+    const after = references(draft.get(id));
     for (const target of new Set([...before, ...after])) {
-      const holder = draft.live(target);
-      if (!holder) continue;
-      const list = holder.boundElements ?? [];
-      const present = list.some((bound) => bound.id === id);
-      if (after.includes(target) === present) continue;
-      const next = present
-        ? list.filter((bound) => bound.id !== id)
-        : [...list, { id, type: element.type === 'arrow' ? ('arrow' as const) : ('text' as const) }];
-      draft.patch(target, { boundElements: next.length ? next : null });
+      mirror(draft, target, element, after.includes(target));
     }
   }
+}
+
+const canHold = (holder: Element | undefined, element: Arrow | Text): boolean => {
+  if (!holder || holder.id === element.id) return false;
+  if (holder.type === 'frame' || holder.type === 'freedraw') return false;
+  return element.type === 'text' || holder.type !== 'arrow';
+};
+
+/** Lets go of anything that is gone, or that could never have held this element. */
+function dropDangling(draft: Draft, element: Arrow | Text): void {
+  for (const target of references(element)) {
+    if (canHold(draft.live(target), element)) continue;
+    if (element.type === 'text') draft.patch(element.id, { containerId: null });
+    else unbind(draft, draft.get(element.id) as Arrow, target);
+  }
+}
+
+/** Lists an element in, or takes it off, what another one says is bound to it. */
+function mirror(draft: Draft, target: string, element: Arrow | Text, wanted: boolean): void {
+  const holder = draft.live(target);
+  if (!holder) return;
+  const list = holder.boundElements ?? [];
+  const present = list.some((bound) => bound.id === element.id);
+  if (wanted === present) return;
+  const next = present
+    ? list.filter((bound) => bound.id !== element.id)
+    : [...list, { id: element.id, type: element.type }];
+  draft.patch(target, { boundElements: next.length ? next : null });
 }
 
 export function labelOf(draft: Draft, container: Element): Text | undefined {
@@ -106,57 +131,66 @@ function keepTop(element: Element, width: number, height: number, across: number
   return { x: ax - ox - width / 2, y: ay - oy - height / 2 };
 }
 
-/** Wraps and sizes text whose wording or width changed, growing a shape its label has outgrown. */
-function layoutText(draft: Draft, measure: Measure): void {
+/** The texts whose wording changed, or whose shape was resized. */
+function rewordedTexts(draft: Draft): Set<string> {
   const texts = new Set<string>();
   for (const id of draft.touched()) {
     const element = draft.live(id);
-    if (!element) continue;
+    if (!element || element.type === 'arrow') continue;
     if (element.type === 'text') {
       if (draft.changed(id, WORDING)) texts.add(id);
-    } else if (element.type !== 'arrow' && draft.changed(id, ['width', 'height'])) {
+    } else if (draft.changed(id, ['width', 'height'])) {
       const label = labelOf(draft, element);
       if (label) texts.add(label.id);
     }
   }
-  for (const id of texts) {
+  return texts;
+}
+
+type Width = (part: string) => number;
+
+/** Wraps a label to its shape, growing a shape it has outgrown. */
+function fitInShape(draft: Draft, text: Text, container: Element, width: Width): void {
+  const longest = Math.min(LONGEST_WORD, Math.max(...text.originalText.split(/\s/).map(width)));
+  let { width: w, height: h } = container;
+  if (roomInside(container.type, w) < longest) w = sideFor(container.type, longest);
+  const lines = wrapText(text.originalText, roomInside(container.type, w), width);
+  const tall = lines.length * text.fontSize * text.lineHeight;
+  if (roomInside(container.type, h) < tall) h = sideFor(container.type, tall);
+  if (w !== container.width || h !== container.height) {
+    draft.patch(container.id, { width: w, height: h, ...keepTop(container, w, h, 0.5) });
+  }
+  draft.patch(text.id, {
+    text: lines.join('\n'),
+    width: round(Math.max(...lines.map(width))),
+    height: round(tall),
+  });
+}
+
+/** Sizes text that stands on its own. */
+function sizeFreeText(draft: Draft, text: Text, width: Width): void {
+  const lines = text.autoResize
+    ? text.originalText.split('\n')
+    : wrapText(text.originalText, text.width, width);
+  const height = round(lines.length * text.fontSize * text.lineHeight);
+  const wide = text.autoResize ? round(Math.max(...lines.map(width))) : text.width;
+  // Growing as you type keeps the side the text is aligned to where it is. A resize or a new text
+  // has already said where it goes.
+  const placed = draft.changed(text.id, ['x', 'y', 'width', 'height']);
+  const grown = wide !== text.width || height !== text.height;
+  const moved = !placed && grown ? keepTop(text, wide, height, ACROSS[text.textAlign]) : {};
+  draft.patch(text.id, { text: lines.join('\n'), width: wide, height, ...moved });
+}
+
+/** Wraps and sizes text whose wording or width changed. */
+function layoutText(draft: Draft, measure: Measure): void {
+  for (const id of rewordedTexts(draft)) {
     const text = draft.live(id) as Text;
     const container = text.containerId ? draft.live(text.containerId) : undefined;
-    // Arrow labels are wrapped once the arrow itself is in place.
-    if (container?.type === 'arrow') continue;
     const width = (part: string) => measure(part, text.fontFamily, text.fontSize);
-    const lineHeight = text.fontSize * text.lineHeight;
-
-    if (container) {
-      const longest = Math.min(LONGEST_WORD, Math.max(...text.originalText.split(/\s/).map(width)));
-      let { width: w, height: h } = container;
-      if (roomInside(container.type, w) < longest) w = sideFor(container.type, longest);
-      const lines = wrapText(text.originalText, roomInside(container.type, w), width);
-      const tall = lines.length * lineHeight;
-      if (roomInside(container.type, h) < tall) h = sideFor(container.type, tall);
-      if (w !== container.width || h !== container.height) {
-        draft.patch(container.id, { width: w, height: h, ...keepTop(container, w, h, 0.5) });
-      }
-      draft.patch(id, {
-        text: lines.join('\n'),
-        width: round(Math.max(...lines.map(width))),
-        height: round(tall),
-      });
-      continue;
-    }
-
-    const lines = text.autoResize
-      ? text.originalText.split('\n')
-      : wrapText(text.originalText, text.width, width);
-    const height = round(lines.length * lineHeight);
-    const wide = text.autoResize ? round(Math.max(...lines.map(width))) : text.width;
-    const across = text.textAlign === 'left' ? 0 : text.textAlign === 'center' ? 0.5 : 1;
-    // Growing as you type keeps the side the text is aligned to where it is. A resize or a new text
-    // has already said where it goes.
-    const placed = draft.changed(id, ['x', 'y', 'width', 'height']);
-    const moved =
-      !placed && (wide !== text.width || height !== text.height) ? keepTop(text, wide, height, across) : {};
-    draft.patch(id, { text: lines.join('\n'), width: wide, height, ...moved });
+    // Arrow labels are wrapped once the arrow itself is in place.
+    if (!container) sizeFreeText(draft, text, width);
+    else if (container.type !== 'arrow') fitInShape(draft, text, container, width);
   }
 }
 
@@ -173,18 +207,15 @@ function affectedArrows(draft: Draft): Set<string> {
   };
   for (const id of draft.touched()) {
     const element = draft.get(id)!;
-    if (element.type === 'arrow') {
-      if (!draft.changed(id, [...ROUTE, 'isDeleted'])) continue;
-      arrows.add(id);
-      // Arrows between the same shapes spread out or close up together.
-      if (draft.changed(id, ['startBinding', 'endBinding', 'isDeleted'])) {
-        for (const version of [element, draft.before(id)]) {
-          if (version?.type !== 'arrow') continue;
-          if (version.startBinding) neighbours(version.startBinding.elementId);
-          if (version.endBinding) neighbours(version.endBinding.elementId);
-        }
-      }
-    } else if (draft.changed(id, PLACE)) neighbours(id);
+    if (element.type !== 'arrow') {
+      if (draft.changed(id, PLACE)) neighbours(id);
+      continue;
+    }
+    if (!draft.changed(id, [...ROUTE, 'isDeleted'])) continue;
+    arrows.add(id);
+    // Arrows between the same shapes spread out or close up together.
+    if (!draft.changed(id, ['startBinding', 'endBinding', 'isDeleted'])) continue;
+    for (const shape of [...held(element), ...held(draft.before(id))]) neighbours(shape);
   }
   return arrows;
 }
@@ -205,8 +236,8 @@ function parallels(
     .filter((id) => {
       const other = draft.live(id);
       if (other?.type !== 'arrow' || !spreads(other) || other.elbowed !== arrow.elbowed) return false;
-      const ends = [other.startBinding?.elementId, other.endBinding?.elementId];
-      return ends.includes(a.id) && ends.includes(b.id);
+      const ends = new Set(held(other));
+      return ends.has(a.id) && ends.has(b.id);
     })
     .sort();
   const place = ids.indexOf(arrow.id);
@@ -299,28 +330,38 @@ function loop(draft: Draft, arrow: Arrow, shape: Element): Point[] {
   ];
 }
 
-function route(draft: Draft, arrow: Arrow): { points: Point[]; curve?: boolean } {
+interface Routed {
+  points: Point[];
+  curve?: boolean;
+}
+
+/** The path of an arrow from a shape back to itself, or null where it is treated like any other. */
+function selfRoute(draft: Draft, arrow: Arrow, shape: Element, points: Point[]): Routed | null {
+  const was = draft.before(arrow.id);
+  const looped =
+    was?.type === 'arrow' &&
+    was.startBinding?.elementId === shape.id &&
+    was.endBinding?.elementId === shape.id &&
+    was.points.length > 2;
+  // A path the user took outside the shape is theirs to keep.
+  const own = points.slice(1, -1).some((point) => !insideShape(shape, point));
+  if (points.length === 2 || (!looped && !own)) return { points: loop(draft, arrow, shape), curve: true };
+  if (!looped) return null;
+  // A loop already made has travelled with its shape; only a new size calls for a fresh one.
+  const old = draft.before(shape.id);
+  const resized = old && (old.width !== shape.width || old.height !== shape.height);
+  return resized && points.length === 5 ? { points: loop(draft, arrow, shape) } : { points };
+}
+
+function route(draft: Draft, arrow: Arrow): Routed {
   const a = bound(draft, arrow.startBinding);
   const b = bound(draft, arrow.endBinding);
   const points = carried(draft, arrow, worldPoints(arrow), a, b);
   const last = points.length - 1;
 
   if (a && b && a.id === b.id) {
-    const was = draft.before(arrow.id);
-    const looped =
-      was?.type === 'arrow' &&
-      was.startBinding?.elementId === a.id &&
-      was.endBinding?.elementId === a.id &&
-      was.points.length > 2;
-    // A path the user took outside the shape is theirs to keep.
-    const own = points.slice(1, -1).some((point) => !insideShape(a, point));
-    if (points.length === 2 || (!looped && !own)) return { points: loop(draft, arrow, a), curve: true };
-    // A loop already made has travelled with its shape; only a new size calls for a fresh one.
-    if (looped) {
-      const old = draft.before(a.id);
-      const resized = old && (old.width !== a.width || old.height !== a.height);
-      return resized && points.length === 5 ? { points: loop(draft, arrow, a) } : { points };
-    }
+    const own = selfRoute(draft, arrow, a, points);
+    if (own) return own;
   }
 
   const group = parallels(draft, arrow);
@@ -328,14 +369,14 @@ function route(draft: Draft, arrow: Arrow): { points: Point[]; curve?: boolean }
   // Parallel arrows are spaced from the centre line; where each was first aimed could undo that.
   const focus = (binding: Arrow['startBinding']) => (group ? 0 : binding!.focus);
   const shifted = ([x, y]: Point): Point => [x + ox, y + oy];
-  // With no points between, each end looks at the other shape's centre, or the other loose end.
-  const before = last > 1 ? points[1]! : b ? centre(b) : points[last]!;
-  const after = last > 1 ? points[last - 1]! : a ? centre(a) : points[0]!;
+  const between = last > 1;
+  const before = lookTowards(between ? points[1] : undefined, b, points[last]!);
+  const after = lookTowards(between ? points[last - 1] : undefined, a, points[0]!);
   const aim = a ? shifted(focusPoint(a, before, focus(arrow.startBinding))) : points[0]!;
   const target = b ? shifted(focusPoint(b, after, focus(arrow.endBinding))) : points[last]!;
   const result = [...points];
-  if (a) result[0] = outlineExit(a, aim, last > 1 ? points[1]! : target, arrow.startBinding!.gap);
-  if (b) result[last] = outlineExit(b, target, last > 1 ? points[last - 1]! : aim, arrow.endBinding!.gap);
+  if (a) result[0] = outlineExit(a, aim, between ? points[1]! : target, arrow.startBinding!.gap);
+  if (b) result[last] = outlineExit(b, target, between ? points[last - 1]! : aim, arrow.endBinding!.gap);
   return { points: result };
 }
 
@@ -408,30 +449,34 @@ function elbow(draft: Draft, arrow: Arrow): { points: Point[]; adjusted?: boolea
   };
 }
 
+function layoutElbow(draft: Draft, arrow: Arrow): void {
+  const { points, adjusted } = elbow(draft, arrow);
+  draft.patch(arrow.id, {
+    ...pathGeometry(points),
+    ...(adjusted === false && arrow.adjusted ? { adjusted } : {}),
+    ...(arrow.roundness ? { roundness: null } : {}),
+  });
+}
+
+function layoutBound(draft: Draft, arrow: Arrow): void {
+  const { points, curve } = route(draft, arrow);
+  draft.patch(arrow.id, {
+    ...pathGeometry(points),
+    ...(curve && !arrow.roundness ? { roundness: { type: 'proportional' } } : {}),
+  });
+}
+
 function layoutArrows(draft: Draft): void {
   for (const id of affectedArrows(draft)) {
     const arrow = draft.live(id);
     if (arrow?.type !== 'arrow' || arrow.points.length < 2) continue;
-    if (arrow.elbowed) {
-      const { points, adjusted } = elbow(draft, arrow);
-      draft.patch(id, {
-        ...pathGeometry(points),
-        ...(adjusted === false && arrow.adjusted ? { adjusted } : {}),
-        ...(arrow.roundness ? { roundness: null } : {}),
-      });
-      continue;
-    }
-    if (!arrow.startBinding && !arrow.endBinding) continue;
-    const { points, curve } = route(draft, arrow);
-    draft.patch(id, {
-      ...pathGeometry(points),
-      ...(curve && !arrow.roundness ? { roundness: { type: 'proportional' } } : {}),
-    });
+    if (arrow.elbowed) layoutElbow(draft, arrow);
+    else if (arrow.startBinding || arrow.endBinding) layoutBound(draft, arrow);
   }
 }
 
-/** Centres labels in their shapes and on their arrows. */
-function placeLabels(draft: Draft, measure: Measure): void {
+/** The shapes and arrows whose labels may need to move. */
+function relabelled(draft: Draft): Set<string> {
   const containers = new Set<string>();
   for (const id of draft.touched()) {
     const element = draft.live(id);
@@ -444,36 +489,45 @@ function placeLabels(draft: Draft, measure: Measure): void {
       containers.add(id);
     }
   }
-  for (const id of containers) {
+  return containers;
+}
+
+function placeOnArrow(draft: Draft, arrow: Arrow, label: Text, measure: Measure): void {
+  const width = (part: string) => measure(part, label.fontFamily, label.fontSize);
+  const [x, y] = labelSpot(draft, arrow, worldPoints(arrow));
+  const lines = wrapText(label.originalText, arrowLabelRoom(arrow, label), width);
+  const wide = round(Math.max(...lines.map(width)));
+  const height = round(lines.length * label.fontSize * label.lineHeight);
+  draft.patch(label.id, {
+    text: lines.join('\n'),
+    width: wide,
+    height,
+    x: round(x - wide / 2),
+    y: round(y - height / 2),
+    angle: 0,
+  });
+}
+
+function placeInShape(draft: Draft, shape: Element, label: Text): void {
+  const spare = Math.max(0, roomInside(shape.type, shape.width) - label.width) / 2;
+  const aside = (ACROSS[label.textAlign] * 2 - 1) * spare;
+  const [cx, cy] = centre(shape);
+  const [x, y] = rotate([cx + aside, cy], [cx, cy], shape.angle);
+  draft.patch(label.id, {
+    x: round(x - label.width / 2),
+    y: round(y - label.height / 2),
+    angle: shape.angle,
+  });
+}
+
+/** Centres labels in their shapes and on their arrows. */
+function placeLabels(draft: Draft, measure: Measure): void {
+  for (const id of relabelled(draft)) {
     const container = draft.live(id);
     const label = container && labelOf(draft, container);
     if (!container || !label) continue;
-    if (container.type === 'arrow') {
-      const width = (part: string) => measure(part, label.fontFamily, label.fontSize);
-      const points = worldPoints(container);
-      const [x, y] = labelSpot(draft, container, points);
-      const lines = wrapText(label.originalText, arrowLabelRoom(container, label), width);
-      const wide = round(Math.max(...lines.map(width)));
-      const height = round(lines.length * label.fontSize * label.lineHeight);
-      draft.patch(label.id, {
-        text: lines.join('\n'),
-        width: wide,
-        height,
-        x: round(x - wide / 2),
-        y: round(y - height / 2),
-        angle: 0,
-      });
-    } else {
-      const spare = Math.max(0, roomInside(container.type, container.width) - label.width) / 2;
-      const shift = label.textAlign === 'left' ? -spare : label.textAlign === 'right' ? spare : 0;
-      const [cx, cy] = centre(container);
-      const [x, y] = rotate([cx + shift, cy], [cx, cy], container.angle);
-      draft.patch(label.id, {
-        x: round(x - label.width / 2),
-        y: round(y - label.height / 2),
-        angle: container.angle,
-      });
-    }
+    if (container.type === 'arrow') placeOnArrow(draft, container, label, measure);
+    else placeInShape(draft, container, label);
   }
 }
 
@@ -493,6 +547,48 @@ function movedWithFrame(draft: Draft, element: Element): boolean {
   return (dx !== 0 || dy !== 0) && Math.abs(dx - ex) < 0.02 && Math.abs(dy - ey) < 0.02;
 }
 
+function setFrame(draft: Draft, element: Element, frameId: string | null): void {
+  if (element.frameId !== frameId) draft.patch(element.id, { frameId });
+}
+
+/** A frame just made or resized takes in what it surrounds, and lets go of what it no longer touches. */
+function reframe(draft: Draft, frame: Element): void {
+  const box = boundsOf(frame);
+  for (const element of draft.elements()) {
+    if (element.type === 'frame') continue;
+    if (element.frameId === frame.id) {
+      if (!boxesOverlap(box, boundsOf(element))) setFrame(draft, element, null);
+    } else if (!element.frameId && boxContains(box, boundsOf(element))) {
+      setFrame(draft, element, frame.id);
+    }
+  }
+}
+
+/** Gives an element that was made or moved to the topmost frame it is fully inside, if any. */
+function rehome(draft: Draft, element: Element, frames: readonly Element[]): void {
+  if (element.type === 'frame' || (element.type === 'text' && element.containerId)) return;
+  const home = element.frameId ? draft.live(element.frameId) : undefined;
+  // Copies arrive with their frame already decided.
+  if (home && !draft.before(element.id)) return;
+  if (movedWithFrame(draft, element)) return;
+  const box = boundsOf(element);
+  const holder = frames
+    .filter((frame) => boxContains(boundsOf(frame), box))
+    .sort((a, b) => (a.index < b.index ? 1 : -1))[0];
+  setFrame(draft, element, holder?.id ?? null);
+}
+
+/** A label is wherever what it belongs to is. */
+function followContainer(draft: Draft, element: Element): void {
+  if (element.type === 'text' && element.containerId) {
+    const container = draft.live(element.containerId);
+    if (container) setFrame(draft, element, container.frameId);
+  } else {
+    const label = labelOf(draft, element);
+    if (label) setFrame(draft, label, element.frameId);
+  }
+}
+
 /**
  * What is fully inside a frame when made or dropped becomes its child (section 4.7). Making or
  * resizing a frame takes in what it now surrounds, and lets go of children left wholly outside it.
@@ -501,47 +597,17 @@ function assignFrames(draft: Draft): void {
   const moved = draft.touched().filter((id) => draft.live(id) && draft.changed(id, PLACE));
   if (!moved.length) return;
   const frames = draft.frames();
-  const set = (element: Element, frameId: string | null) => {
-    if (element.frameId !== frameId) draft.patch(element.id, { frameId });
-  };
   const resized = new Set(
     moved.filter((id) => draft.live(id)!.type === 'frame' && draft.changed(id, ['width', 'height'])),
   );
   for (const frame of frames) {
-    if (!resized.has(frame.id)) continue;
-    const box = boundsOf(frame);
-    for (const element of draft.elements()) {
-      if (element.type === 'frame') continue;
-      if (element.frameId === frame.id) {
-        if (!boxesOverlap(box, boundsOf(element))) set(element, null);
-      } else if (!element.frameId && boxContains(box, boundsOf(element))) set(element, frame.id);
-    }
+    if (resized.has(frame.id)) reframe(draft, frame);
   }
   if (frames.length) {
-    for (const id of moved) {
-      const element = draft.live(id)!;
-      if (element.type === 'frame' || (element.type === 'text' && element.containerId)) continue;
-      const home = element.frameId ? draft.live(element.frameId) : undefined;
-      // Copies arrive with their frame already decided.
-      if (home && !draft.before(id)) continue;
-      if (movedWithFrame(draft, element)) continue;
-      const box = boundsOf(element);
-      const holder = frames
-        .filter((frame) => boxContains(boundsOf(frame), box))
-        .sort((a, b) => (a.index < b.index ? 1 : -1))[0];
-      set(element, holder?.id ?? null);
-    }
+    for (const id of moved) rehome(draft, draft.live(id)!, frames);
   }
-  // A label is wherever what it belongs to is.
   for (const id of draft.touched()) {
     const element = draft.live(id);
-    if (!element) continue;
-    if (element.type === 'text' && element.containerId) {
-      const container = draft.live(element.containerId);
-      if (container) set(element, container.frameId);
-    } else {
-      const label = labelOf(draft, element);
-      if (label) set(label, element.frameId);
-    }
+    if (element) followContainer(draft, element);
   }
 }

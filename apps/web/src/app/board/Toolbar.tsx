@@ -4,7 +4,7 @@ import { TOOLS } from '../../editor/tools';
 import styles from './board.module.css';
 import { Icon } from './icons';
 
-export function Toolbar({ editor, ui }: { editor: Editor; ui: UiState }) {
+export function Toolbar({ editor, ui }: Readonly<{ editor: Editor; ui: UiState }>) {
   const { t } = useTranslation();
   const hint = (name: string, keys: readonly string[]) =>
     t('tool.title', { name, keys: keys.map((key) => key.toUpperCase()).join(', ') });

@@ -75,7 +75,7 @@ interface Entry {
 }
 
 export class BitmapCache {
-  private entries = new Map<string, Entry>();
+  private readonly entries = new Map<string, Entry>();
   private pixels = 0;
   private frame = 0;
   private deadline = 0;
@@ -130,7 +130,8 @@ export class BitmapCache {
     }
     const { picture } = entry;
     if (!picture) {
-      paintShape(ctx, element, (entry.shape ??= shapeOf(element)));
+      entry.shape ??= shapeOf(element);
+      paintShape(ctx, element, entry.shape);
       return;
     }
     ctx.drawImage(picture, -pad, -pad, picture.width / entry.bucket, picture.height / entry.bucket);

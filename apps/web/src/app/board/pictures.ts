@@ -16,8 +16,8 @@ export function sniffImage(bytes: Uint8Array): ImageType | null {
   return null;
 }
 
-export async function sha1(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-1', new Uint8Array(bytes));
+export async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -57,7 +57,7 @@ export async function readPicture(blob: Blob, keep = false): Promise<FileData | 
     const mimeType = data && sniffImage(data);
     if (!data || !mimeType || data.length > IMAGE_LIMITS.bytes) return 'size';
     return {
-      id: await sha1(data),
+      id: await sha256(data),
       mimeType,
       data,
       width: Math.max(1, Math.round(bitmap.width * scale)),
@@ -69,4 +69,4 @@ export async function readPicture(blob: Blob, keep = false): Promise<FileData | 
 }
 
 export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+  Uint8Array.from(atob(text), (character) => character.codePointAt(0)!);

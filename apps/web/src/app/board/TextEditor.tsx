@@ -10,7 +10,7 @@ import styles from './board.module.css';
  * A plain text field laid over the canvas. The browser owns its value while typing, so input methods
  * for any language compose as usual.
  */
-function Field({ editor, box }: { editor: Editor; box: TextBox }) {
+function Field({ editor, box }: Readonly<{ editor: Editor; box: TextBox }>) {
   const { t } = useTranslation();
   const field = useRef<HTMLTextAreaElement>(null);
   const replace = useRef(box.replace);
@@ -59,7 +59,7 @@ function Field({ editor, box }: { editor: Editor; box: TextBox }) {
   );
 }
 
-export function TextEditor({ editor }: { editor: Editor }) {
+export function TextEditor({ editor }: Readonly<{ editor: Editor }>) {
   // The field follows every pan, zoom and keystroke.
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   useEffect(() => editor.subscribe(refresh), [editor]);

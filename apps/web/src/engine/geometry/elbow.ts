@@ -72,8 +72,47 @@ function lines(stubs: number[], boxes: readonly (readonly [number, number])[]) {
   return { all: unique([...stubs, ...boxes.flat(), ...middles]), middles: new Set(middles) };
 }
 
-function search(starts: Port[], goals: Port[], obstacles: readonly Box[]): Point[] | null {
-  const stubs = [...starts, ...goals].map((port) => port.stub);
+interface Grid {
+  xs: ReturnType<typeof lines>;
+  ys: ReturnType<typeof lines>;
+  obstacles: readonly Box[];
+}
+
+/** What is known of each state: a crossing of the grid, together with the way it was entered. */
+interface Visits {
+  cost: number[];
+  from: number[];
+  origin: (Port | undefined)[];
+  done: boolean[];
+  open: Set<number>;
+}
+
+interface Arrival {
+  total: number;
+  state: number;
+  goal: Port;
+}
+
+const stateOf = ({ xs }: Grid, x: number, y: number, way: number) => (y * xs.all.length + x) * 4 + way;
+
+function crossing({ xs }: Grid, state: number): [number, number] {
+  const cell = Math.floor(state / 4);
+  return [cell % xs.all.length, Math.floor(cell / xs.all.length)];
+}
+
+function pointOf(grid: Grid, state: number): Point {
+  const [x, y] = crossing(grid, state);
+  return [grid.xs.all[x]!, grid.ys.all[y]!];
+}
+
+const blocked = (grid: Grid, ...points: Point[]) =>
+  grid.obstacles.some((box) => points.some((point) => inside(box, point)));
+
+/** How far it is from the arrow's end to the point clear of its shape. */
+const lead = ({ stub, end }: Port) => Math.hypot(stub[0] - end[0], stub[1] - end[1]);
+
+function gridFor(ports: Port[], obstacles: readonly Box[]): Grid {
+  const stubs = ports.map((port) => port.stub);
   const xs = lines(
     stubs.map((p) => p[0]),
     obstacles.map((o) => [o.x, o.x + o.width] as const),
@@ -82,80 +121,100 @@ function search(starts: Port[], goals: Port[], obstacles: readonly Box[]): Point
     stubs.map((p) => p[1]),
     obstacles.map((o) => [o.y, o.y + o.height] as const),
   );
-  const wide = xs.all.length;
-  const key = (x: number, y: number, way: number) => (y * wide + x) * 4 + way;
-  const size = wide * ys.all.length * 4;
-  const cost = new Array<number>(size).fill(Infinity);
-  const from = new Array<number>(size).fill(-1);
-  const origin = new Array<Port | undefined>(size);
-  const done = new Array<boolean>(size).fill(false);
-  const open = new Set<number>();
-  const at = (state: number): Point => {
-    const cell = Math.floor(state / 4);
-    return [xs.all[cell % wide]!, ys.all[Math.floor(cell / wide)]!];
-  };
+  return { xs, ys, obstacles };
+}
 
+function startingAt(grid: Grid, starts: Port[]): Visits {
+  const size = grid.xs.all.length * grid.ys.all.length * 4;
+  const visits: Visits = {
+    cost: new Array<number>(size).fill(Infinity),
+    from: new Array<number>(size).fill(-1),
+    origin: new Array<Port | undefined>(size),
+    done: new Array<boolean>(size).fill(false),
+    open: new Set<number>(),
+  };
   for (const port of starts) {
-    if (obstacles.some((box) => inside(box, port.stub))) continue;
-    const x = xs.all.indexOf(port.stub[0]);
-    const y = ys.all.indexOf(port.stub[1]);
-    const lead = Math.hypot(port.stub[0] - port.end[0], port.stub[1] - port.end[1]);
-    for (let way = 0; way < 4; way++) {
-      if (port.way !== null && way !== port.way) continue;
-      const state = key(x, y, way);
-      cost[state] = lead;
-      origin[state] = port;
-      open.add(state);
+    if (blocked(grid, port.stub)) continue;
+    const x = grid.xs.all.indexOf(port.stub[0]);
+    const y = grid.ys.all.indexOf(port.stub[1]);
+    for (const way of port.way === null ? [0, 1, 2, 3] : [port.way]) {
+      const state = stateOf(grid, x, y, way);
+      visits.cost[state] = lead(port);
+      visits.origin[state] = port;
+      visits.open.add(state);
     }
   }
+  return visits;
+}
 
-  let best: { total: number; state: number; goal: Port } | null = null;
-  while (open.size) {
-    let state = -1;
-    for (const candidate of open) if (state < 0 || cost[candidate]! < cost[state]!) state = candidate;
-    open.delete(state);
-    done[state] = true;
-    if (best && cost[state]! >= best.total) break;
-    const way = state % 4;
-    const [px, py] = at(state);
+function takeCheapest({ open, cost, done }: Visits): number {
+  let state = -1;
+  for (const candidate of open) if (state < 0 || cost[candidate]! < cost[state]!) state = candidate;
+  open.delete(state);
+  done[state] = true;
+  return state;
+}
 
-    for (const goal of goals) {
-      if (goal.stub[0] !== px || goal.stub[1] !== py) continue;
-      const lead = Math.hypot(goal.stub[0] - goal.end[0], goal.stub[1] - goal.end[1]);
-      // Arriving must head back into the shape, without doubling back on itself.
-      if (goal.way !== null && way === goal.way) continue;
-      const turn = goal.way !== null && way !== opposite(goal.way) ? BEND : 0;
-      const total = cost[state]! + lead + turn;
-      if (!best || total < best.total) best = { total, state, goal };
-    }
+/** The better of the best finish so far and any made from this state. */
+function finish(
+  grid: Grid,
+  visits: Visits,
+  state: number,
+  goals: Port[],
+  best: Arrival | null,
+): Arrival | null {
+  const way = state % 4;
+  const [px, py] = pointOf(grid, state);
+  for (const goal of goals) {
+    // Arriving must head back into the shape, without doubling back on itself.
+    if (goal.stub[0] !== px || goal.stub[1] !== py || goal.way === way) continue;
+    const turn = goal.way !== null && way !== opposite(goal.way) ? BEND : 0;
+    const total = visits.cost[state]! + lead(goal) + turn;
+    if (!best || total < best.total) best = { total, state, goal };
+  }
+  return best;
+}
 
-    const cell = Math.floor(state / 4);
-    const x = cell % wide;
-    const y = Math.floor(cell / wide);
-    for (let next = 0; next < 4; next++) {
-      if (next === opposite(way)) continue;
-      const nx = x + WAYS[next]![0];
-      const ny = y + WAYS[next]![1];
-      if (nx < 0 || ny < 0 || nx >= wide || ny >= ys.all.length) continue;
-      const to: Point = [xs.all[nx]!, ys.all[ny]!];
-      const middle: Point = [(px + to[0]) / 2, (py + to[1]) / 2];
-      if (obstacles.some((box) => inside(box, to) || inside(box, middle))) continue;
-      const length = Math.abs(to[0] - px) + Math.abs(to[1] - py);
-      // Between two equal ways, the one halfway across looks balanced.
-      const halfway = next < 2 ? ys.middles.has(py) : xs.middles.has(px);
-      const total = cost[state]! + length * (halfway ? 1 : 1.001) + (next === way ? 0 : BEND);
-      const target = key(nx, ny, next);
-      if (done[target] || total >= cost[target]!) continue;
-      cost[target] = total;
-      from[target] = state;
-      origin[target] = origin[state];
-      open.add(target);
-    }
+/** Offers each neighbouring crossing the way there through this state. */
+function spread(grid: Grid, visits: Visits, state: number): void {
+  const way = state % 4;
+  const [x, y] = crossing(grid, state);
+  const [px, py] = pointOf(grid, state);
+  for (let next = 0; next < 4; next++) {
+    if (next === opposite(way)) continue;
+    const nx = x + WAYS[next]![0];
+    const ny = y + WAYS[next]![1];
+    if (nx < 0 || ny < 0 || nx >= grid.xs.all.length || ny >= grid.ys.all.length) continue;
+    const to: Point = [grid.xs.all[nx]!, grid.ys.all[ny]!];
+    const middle: Point = [(px + to[0]) / 2, (py + to[1]) / 2];
+    if (blocked(grid, to, middle)) continue;
+    const length = Math.abs(to[0] - px) + Math.abs(to[1] - py);
+    // Between two equal ways, the one halfway across looks balanced.
+    const halfway = next < 2 ? grid.ys.middles.has(py) : grid.xs.middles.has(px);
+    const total = visits.cost[state]! + length * (halfway ? 1 : 1.001) + (next === way ? 0 : BEND);
+    const target = stateOf(grid, nx, ny, next);
+    if (visits.done[target] || total >= visits.cost[target]!) continue;
+    visits.cost[target] = total;
+    visits.from[target] = state;
+    visits.origin[target] = visits.origin[state];
+    visits.open.add(target);
+  }
+}
+
+function search(starts: Port[], goals: Port[], obstacles: readonly Box[]): Point[] | null {
+  const grid = gridFor([...starts, ...goals], obstacles);
+  const visits = startingAt(grid, starts);
+  let best: Arrival | null = null;
+  while (visits.open.size) {
+    const state = takeCheapest(visits);
+    if (best && visits.cost[state]! >= best.total) break;
+    best = finish(grid, visits, state, goals, best);
+    spread(grid, visits, state);
   }
   if (!best) return null;
   const path: Point[] = [best.goal.end];
-  for (let state = best.state; state >= 0; state = from[state]!) path.push(at(state));
-  path.push(origin[best.state]!.end);
+  for (let state = best.state; state >= 0; state = visits.from[state]!) path.push(pointOf(grid, state));
+  path.push(visits.origin[best.state]!.end);
   return path.reverse();
 }
 

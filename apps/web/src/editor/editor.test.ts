@@ -123,6 +123,15 @@ describe('selection and transforms', () => {
     expect(box(only())).toEqual([130, 120, 100, 60]);
   });
 
+  it('moves to where the pointer was let go, even if the moves before that were lost', () => {
+    const { editor, pointer, draw, only } = setup();
+    draw('r', [100, 100], [200, 180]);
+    editor.pointerDown(pointer(150, 140));
+    editor.pointerMove(pointer(210, 140));
+    editor.pointerUp(pointer(450, 140));
+    expect(box(only())).toEqual([400, 100, 100, 80]);
+  });
+
   it('selects with a drag box, adds with Shift, and Alt takes anything touched', () => {
     const { engine, draw, drag, click, press } = setup();
     const a = draw('r', [100, 100], [200, 160]);

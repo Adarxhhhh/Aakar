@@ -3,6 +3,11 @@ import { testEnvironment } from '../engine/testing.ts';
 import { Engine } from '../engine/index.ts';
 import { Editor, type KeyInput, type PointerInput } from './editor.ts';
 
+function codeOf(key: string): string {
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  return /^\d$/.test(key) ? `Digit${key}` : key;
+}
+
 export function setup() {
   const env = testEnvironment();
   const editor = new Editor(new Engine(env), env);
@@ -28,8 +33,7 @@ export function setup() {
     editor.pointerUp(pointer(x, y, extra));
   };
   const press = (key: string, extra: Partial<KeyInput> = {}) => {
-    const code = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : key;
-    return editor.keyDown({ key, code, shift: false, alt: false, mod: false, ...extra });
+    return editor.keyDown({ key, code: codeOf(key), shift: false, alt: false, mod: false, ...extra });
   };
   /** Draws a shape with a tool and returns it. */
   const draw = (tool: string, from: [number, number], to: [number, number]) => {

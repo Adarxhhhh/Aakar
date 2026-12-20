@@ -1,5 +1,6 @@
 /** Where the text field sits over the canvas while text is being typed (section 4.6). */
 import {
+  ACROSS,
   arrowLabelRoom,
   FRAME_NAME,
   roomInside,
@@ -34,6 +35,13 @@ export interface TextBox {
   singleLine?: boolean;
 }
 
+/** The text's own width, or the room its shape or arrow gives it. */
+function fieldWidth(text: ElementOf<'text'>, container: Element | undefined, wrap: boolean): number {
+  if (!container) return text.width + (wrap ? 0 : text.fontSize);
+  if (container.type === 'arrow') return arrowLabelRoom(container, text);
+  return roomInside(container.type, container.width);
+}
+
 export function textBox(
   text: ElementOf<'text'>,
   container: Element | undefined,
@@ -42,13 +50,9 @@ export function textBox(
 ): TextBox {
   const line = text.fontSize * text.lineHeight;
   const wrap = Boolean(container) || !text.autoResize;
-  const width = !container
-    ? text.width + (wrap ? 0 : text.fontSize)
-    : container.type === 'arrow'
-      ? arrowLabelRoom(container, text)
-      : roomInside(container.type, container.width);
+  const width = fieldWidth(text, container, wrap);
   // A field wider than its text grows away from the side the text is aligned to.
-  const side = text.textAlign === 'left' ? 1 : text.textAlign === 'right' ? -1 : 0;
+  const side = 1 - ACROSS[text.textAlign] * 2;
   const dx = container ? 0 : (side * (width - text.width)) / 2;
   // One spare line below, so that nothing is cut off while the shape catches up.
   const [ox, oy] = rotate([dx, line / 2], [0, 0], text.angle);

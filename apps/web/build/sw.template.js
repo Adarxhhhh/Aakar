@@ -25,6 +25,7 @@ self.addEventListener('activate', (event) => {
 
 // A new version waits until the user asks for it, so a session is never reloaded midway.
 self.addEventListener('message', (event) => {
+  if (event.origin !== self.location.origin) return;
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 

@@ -14,7 +14,7 @@ import { useCanvases } from './useCanvases';
 import { useClipboard } from './useClipboard';
 import { useUi } from './useUi';
 
-export function Board({ editor }: { editor: Editor }) {
+export function Board({ editor }: Readonly<{ editor: Editor }>) {
   const { t } = useTranslation();
   const ui = useUi(editor);
   const root = useRef<HTMLDivElement>(null);

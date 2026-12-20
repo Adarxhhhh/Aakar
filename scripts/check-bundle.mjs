@@ -20,7 +20,7 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
     console.error(`${path}: ${problem}`);
   }
 }
-console.log(`JavaScript: ${(javascript / 1024).toFixed(1)} KB gzip (budget 400 KB)`);
+console.log(`JavaScript size: ${(javascript / 1024).toFixed(1)} KB gzip (budget 400 KB)`);
 if (!javascript) throw new Error('No JavaScript found; was the app built?');
 if (failed || javascript > JS_BUDGET) process.exit(1);
 console.log('Bundle check passed.');

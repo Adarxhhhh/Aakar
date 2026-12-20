@@ -47,9 +47,21 @@ export function useClipboard(
     [editor, refuse],
   );
 
+  /**
+   * Pastes plain text, unless it is what this app's last copy put there. Then the copy itself is
+   * pasted, since some browsers drop the app's own type from the system clipboard.
+   */
+  const pasteWords = useCallback(
+    async (words: string) => {
+      const own = editor.copied;
+      if (own && (!words || words === own.words)) await pasteElements(own);
+      else editor.pasteText(words);
+    },
+    [editor, pasteElements],
+  );
+
   /** For the menu, where there is no paste event to read from. */
   const pasteFromMenu = useCallback(async () => {
-    const own = editor.copied;
     let words = '';
     try {
       for (const item of await navigator.clipboard.read()) {
@@ -60,9 +72,8 @@ export function useClipboard(
     } catch {
       // Reading may be refused; what was copied here is still to hand.
     }
-    if (own && (!words || words === own.words)) await pasteElements(own);
-    else editor.pasteText(words);
-  }, [editor, addPictures, pasteElements]);
+    await pasteWords(words);
+  }, [addPictures, pasteWords]);
 
   useEffect(() => {
     // Text selected elsewhere on the page is the browser's to copy.
@@ -86,7 +97,7 @@ export function useClipboard(
       const images = [...data.files].filter((file) => file.type.startsWith('image/'));
       if (elements) void pasteElements(elements);
       else if (images.length) void addPictures(images);
-      else editor.pasteText(data.getData('text/plain'));
+      else void pasteWords(data.getData('text/plain'));
     };
 
     const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
@@ -114,7 +125,7 @@ export function useClipboard(
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('drop', onDrop);
     };
-  }, [editor, root, addPictures, pasteElements]);
+  }, [editor, root, addPictures, pasteElements, pasteWords]);
 
   return { addPictures, pasteFromMenu };
 }

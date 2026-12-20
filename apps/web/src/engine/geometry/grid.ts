@@ -6,9 +6,9 @@ const MAX_CELLS = 256;
 
 /** Uniform grid index (section 4.10), so pointer moves stay fast on large boards. */
 export class SpatialGrid {
-  private cells = new Map<string, Set<string>>();
-  private keys = new Map<string, string[]>();
-  private large = new Set<string>();
+  private readonly cells = new Map<string, Set<string>>();
+  private readonly keys = new Map<string, string[]>();
+  private readonly large = new Set<string>();
 
   set(id: string, box: Box): void {
     this.remove(id);
@@ -19,9 +19,9 @@ export class SpatialGrid {
     }
     this.keys.set(id, keys);
     for (const key of keys) {
-      let cell = this.cells.get(key);
-      if (!cell) this.cells.set(key, (cell = new Set()));
-      cell.add(id);
+      const cell = this.cells.get(key);
+      if (cell) cell.add(id);
+      else this.cells.set(key, new Set([id]));
     }
   }
 
@@ -54,7 +54,8 @@ function cellKeys({ x, y, width, height }: Box): string[] | null {
   const y1 = Math.floor(y / CELL);
   const x2 = Math.floor((x + width) / CELL);
   const y2 = Math.floor((y + height) / CELL);
-  if (!((x2 - x1 + 1) * (y2 - y1 + 1) <= MAX_CELLS)) return null;
+  const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+  if (Number.isNaN(count) || count > MAX_CELLS) return null;
   const keys: string[] = [];
   for (let cx = x1; cx <= x2; cx++) for (let cy = y1; cy <= y2; cy++) keys.push(`${cx},${cy}`);
   return keys;

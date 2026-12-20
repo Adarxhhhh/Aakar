@@ -17,7 +17,7 @@ const PATHS: Record<Tool | 'keep', string> = {
   keep: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3',
 };
 
-export function Icon({ name }: { name: keyof typeof PATHS }) {
+export function Icon({ name }: Readonly<{ name: keyof typeof PATHS }>) {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
       <path

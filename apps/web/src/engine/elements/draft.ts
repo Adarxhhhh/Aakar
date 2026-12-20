@@ -4,7 +4,7 @@ import type { Element, ElementOf } from './types.ts';
 import { validatePatch } from './validate.ts';
 
 export class Draft {
-  private pending = new Map<string, Element>();
+  private readonly pending = new Map<string, Element>();
 
   constructor(private readonly scene: Scene) {}
 

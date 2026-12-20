@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { Editor, UiState } from '../../editor/editor';
 import styles from './board.module.css';
 
-export function BottomBar({ editor, ui }: { editor: Editor; ui: UiState }) {
+export function BottomBar({ editor, ui }: Readonly<{ editor: Editor; ui: UiState }>) {
   const { t } = useTranslation();
   return (
     <footer className={styles.bottomBar} aria-label={t('bar.label')}>
