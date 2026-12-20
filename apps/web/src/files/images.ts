@@ -26,7 +26,7 @@ const little = (bytes: Uint8Array, at: number, count: number): number => {
   for (let i = count - 1; i >= 0; i--) value = value * 256 + (bytes[at + i] ?? 0);
   return value;
 };
-const tag = (bytes: Uint8Array, at: number): string => String.fromCharCode(...bytes.subarray(at, at + 4));
+const tag = (bytes: Uint8Array, at: number): string => String.fromCodePoint(...bytes.subarray(at, at + 4));
 
 /** The frame header markers, which are the ones that give the size. */
 const startsFrame = (marker: number) =>

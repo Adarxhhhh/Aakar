@@ -131,14 +131,13 @@ export class Saver {
     );
   }
 
-  private collect(): { changes: Changes; undo: () => void } {
-    const { engine, now } = this.options;
+  /** The changed elements, as those to write and those to remove. */
+  private collectElements(ids: readonly string[]): { put: Element[]; remove: string[]; images: boolean } {
     const put: Element[] = [];
     const remove: string[] = [];
-    const ids = [...this.dirty];
     let images = false;
     for (const id of ids) {
-      const element = engine.get(id);
+      const element = this.options.engine.get(id);
       if (!element) continue;
       images ||= element.type === 'image';
       if (element.isDeleted) {
@@ -149,18 +148,29 @@ export class Saver {
         put.push(element);
       }
     }
-    this.dirty.clear();
+    return { put, remove, images };
+  }
 
+  /** The pictures now shown that are not stored, and the stored ones no longer shown. */
+  private collectPictures(): { addFiles: Picture[]; removeFiles: string[] } {
+    const { engine, now } = this.options;
     const addFiles: Picture[] = [];
     const removeFiles: string[] = [];
-    if (images) {
-      const shown = new Set(shownPictures(engine.elements()));
-      for (const id of shown) {
-        const file = this.pictures.has(id) ? undefined : engine.file(id);
-        if (file) addFiles.push({ ...file, created: now() });
-      }
-      for (const id of this.pictures.keys()) if (!shown.has(id)) removeFiles.push(id);
+    const shown = new Set(shownPictures(engine.elements()));
+    for (const id of shown) {
+      const file = this.pictures.has(id) ? undefined : engine.file(id);
+      if (file) addFiles.push({ ...file, created: now() });
     }
+    for (const id of this.pictures.keys()) if (!shown.has(id)) removeFiles.push(id);
+    return { addFiles, removeFiles };
+  }
+
+  private collect(): { changes: Changes; undo: () => void } {
+    const { now } = this.options;
+    const ids = [...this.dirty];
+    const { put, remove, images } = this.collectElements(ids);
+    this.dirty.clear();
+    const { addFiles, removeFiles } = images ? this.collectPictures() : { addFiles: [], removeFiles: [] };
     const dropped = removeFiles.map((id) => [id, this.pictures.get(id)!] as const);
     for (const file of addFiles) this.pictures.set(file.id, file.created);
     for (const id of removeFiles) this.pictures.delete(id);

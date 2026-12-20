@@ -155,6 +155,8 @@ test('saves an SVG that stands on its own', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+const keptNotice = (page: Page) => page.getByText('Your boards are kept in this browser');
+
 test('copies pictures from the menu, or saves them where copying is refused', async ({
   page,
   context,
@@ -163,11 +165,15 @@ test('copies pictures from the menu, or saves them where copying is refused', as
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page);
   await labelledBox(page);
+  // Said once, after the first save. Left to arrive late, it would take the place of the answer.
+  await expect(keptNotice(page)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Dismiss' }).click();
   for (const item of ['Copy as PNG', 'Copy as SVG']) {
     await canvas(page).click({ button: 'right', position: { x: 700, y: 450 } });
     await page.getByRole('menuitem', { name: item }).click();
     const notice = page.getByText(/^(Copied\.|Your browser would not copy it)/);
-    await expect(notice).toBeVisible();
+    // An SVG reads its fonts first, which can take a while on a busy machine.
+    await expect(notice).toBeVisible({ timeout: 20_000 });
     if (browserName === 'chromium') {
       await expect(notice).toHaveText('Copied.');
       const held = await page.evaluate(async () => {
@@ -192,6 +198,8 @@ test('exports one frame as a picture named after it', async ({ page }) => {
   await page.keyboard.press('f');
   await drag(page, [270, 160], [540, 340]);
   await expect(summary(page)).toContainText(shapes(3));
+  // The menu opens over this notice, and must be the one that takes the click.
+  await expect(keptNotice(page)).toBeVisible({ timeout: 20_000 });
   const bounds = (await canvas(page).boundingBox())!;
   await page.mouse.click(bounds.x + 270, bounds.y + 250, { button: 'right' });
   const waiting = page.waitForEvent('download');

@@ -55,7 +55,7 @@ export function addText(png: Uint8Array, key: string, text: string): Uint8Array<
   chunk.set(encoder.encode('iTXt'), 4);
   chunk.set(head, 8);
   chunk.set(body, 8 + head.length);
-  view(chunk).setUint32(chunk.length - 4, crc32(chunk.subarray(4, chunk.length - 4)));
+  view(chunk).setUint32(chunk.length - 4, crc32(chunk.subarray(4, -4)));
 
   const result = new Uint8Array(png.length + chunk.length);
   result.set(png.subarray(0, end.at));

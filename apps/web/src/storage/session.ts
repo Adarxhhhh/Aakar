@@ -221,8 +221,8 @@ export class Session {
     });
   }
 
-  async thumbnails(): Promise<ThumbnailRow[]> {
-    return this.db ? this.db.thumbnails.toArray() : [];
+  thumbnails(): Promise<ThumbnailRow[]> {
+    return this.db ? this.db.thumbnails.toArray() : Promise.resolve([]);
   }
 
   async keepThumbnail(row: ThumbnailRow): Promise<void> {

@@ -228,7 +228,7 @@ describe('folder sync', () => {
     const { open, folder } = await mirrored();
     await open.session.remove(state(open).boardId!);
     expect(folder.files.size).toBeGreaterThanOrEqual(1);
-    expect((await open.session.folderFiles()).length).toBe(1);
+    expect(await open.session.folderFiles()).toHaveLength(1);
   });
 
   it('waits to be allowed again, and says when a write fails', async () => {

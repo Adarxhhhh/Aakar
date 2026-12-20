@@ -100,6 +100,7 @@ test('refuses to run inside a frame', async ({ page }) => {
 });
 
 test('works offline after the first visit', async ({ page, context, browserName }) => {
+  // Skipped elsewhere because the test tool cannot do this reliably there.
   test.skip(
     browserName !== 'chromium',
     'Playwright offline mode with service workers is reliable in Chromium only',
@@ -127,6 +128,7 @@ test('the service worker caches nothing from elsewhere', async ({ page }) => {
 });
 
 test('offers a new version without reloading until asked', async ({ page, browserName }) => {
+  // Skipped elsewhere because three browsers would edit the same file at once.
   test.skip(browserName !== 'chromium', 'Edits the built worker on disk, so it runs once');
   const worker = 'apps/web/dist/sw.js';
   const original = readFileSync(worker, 'utf8');

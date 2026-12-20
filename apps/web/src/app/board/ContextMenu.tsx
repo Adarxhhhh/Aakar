@@ -31,9 +31,10 @@ export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink, onShar
   const add = (when: boolean, name: string, run: () => void, keys = '') => {
     if (when) items.push([name, keys, run]);
   };
-  // The browser fills the clipboard through the same event as the keyboard does.
-  add(some, 'cut', () => document.execCommand('cut'), `${MOD}X`);
-  add(some, 'copy', () => document.execCommand('copy'), `${MOD}C`);
+  // The browser fills the clipboard through the same event as the keyboard does. `execCommand`
+  // is deprecated, but nothing else raises that event from a menu.
+  add(some, 'cut', () => document.execCommand('cut'), `${MOD}X`); // NOSONAR
+  add(some, 'copy', () => document.execCommand('copy'), `${MOD}C`); // NOSONAR
   add(ui.count > 0, 'copyPng', () => onShare('copyPng'));
   add(ui.count > 0, 'copySvg', () => onShare('copySvg'));
   add(true, 'paste', onPaste, `${MOD}V`);

@@ -31,8 +31,8 @@ export function covers(range: string, letters: ReadonlySet<number>): boolean {
   if (!range.trim()) return true;
   return range.split(',').some((part) => {
     const [from = '', to] = part.trim().slice(2).split('-');
-    const low = parseInt(from.replaceAll('?', '0'), 16);
-    const high = parseInt(to ?? from.replaceAll('?', 'F'), 16);
+    const low = Number.parseInt(from.replaceAll('?', '0'), 16);
+    const high = Number.parseInt(to ?? from.replaceAll('?', 'F'), 16);
     return [...letters].some((letter) => letter >= low && letter <= high);
   });
 }
@@ -45,11 +45,12 @@ async function face(rule: CSSFontFaceRule, family: string, base: string): Promis
   if (!response.ok) throw new Error('Font unavailable');
   const data = toBase64(new Uint8Array(await response.arrayBuffer()));
   const range = property('unicode-range');
+  const limit = range ? `unicode-range:${range};` : '';
   return (
     `@font-face{font-family:'${family}';` +
     `font-weight:${property('font-weight') || 'normal'};` +
     `src:url(data:font/woff2;base64,${data}) format('woff2');` +
-    `${range ? `unicode-range:${range};` : ''}}`
+    `${limit}}`
   );
 }
 

@@ -50,7 +50,10 @@ const fileSchema = z.strictObject({
 
 /** The pictures the elements show, in a fixed order. */
 export const shownPictures = (elements: readonly Element[]): string[] =>
-  [...new Set(elements.flatMap((element) => (element.type === 'image' ? [element.fileId] : [])))].sort();
+  [...new Set(elements.flatMap((element) => (element.type === 'image' ? [element.fileId] : [])))].sort(
+    // By character code, so the order is the same whatever the language.
+    (a, b) => Number(a > b) - Number(a < b),
+  );
 
 /** The same board always gives the same text, apart from the time of export. */
 export function writeAakar(board: BoardData, exportedAt: Date): string {

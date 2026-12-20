@@ -112,6 +112,7 @@ test('keeps boards in a folder, and asks before replacing a file changed elsewhe
   page,
   browserName,
 }) => {
+  // Skipped elsewhere because the folder picker does not exist there.
   test.skip(browserName !== 'chromium', 'Only Chromium has folders.');
   test.slow();
   const errors = watch(page);

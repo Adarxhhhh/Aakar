@@ -5,7 +5,7 @@
  */
 import { LIMITS } from './schema.ts';
 import { canHold } from './settle.ts';
-import type { Element } from './types.ts';
+import type { Element, ElementOf } from './types.ts';
 
 type Bound = NonNullable<Element['boundElements']>[number];
 
@@ -24,6 +24,18 @@ function claims(): Claim {
   };
 }
 
+/** The arrow without the ends that are bound to nothing that can hold them. */
+function letGoEnds(arrow: ElementOf<'arrow'>, live: ReadonlyMap<string, Element>, claim: Claim): Element {
+  let next: Element = arrow;
+  for (const end of ['startBinding', 'endBinding'] as const) {
+    const binding = arrow[end];
+    if (!binding) continue;
+    const held = canHold(live.get(binding.elementId), arrow) && claim(binding.elementId, arrow.id);
+    if (!held) next = changed(next, { [end]: null });
+  }
+  return next;
+}
+
 /** The element without whatever it names that is not there to be named. */
 function letGo(element: Element, live: ReadonlyMap<string, Element>, claim: Claim): Element {
   let next = element;
@@ -33,15 +45,7 @@ function letGo(element: Element, live: ReadonlyMap<string, Element>, claim: Clai
     const held = canHold(holder, next) && holder?.type !== 'text' && claim(next.containerId, next.id);
     if (!held) next = changed(next, { containerId: null });
   }
-  if (next.type === 'arrow') {
-    const arrow = next;
-    for (const end of ['startBinding', 'endBinding'] as const) {
-      const binding = arrow[end];
-      if (!binding) continue;
-      const held = canHold(live.get(binding.elementId), arrow) && claim(binding.elementId, arrow.id);
-      if (!held) next = changed(next, { [end]: null });
-    }
-  }
+  if (next.type === 'arrow') next = letGoEnds(next, live, claim);
   if (next.frameId && (next.type === 'frame' || live.get(next.frameId)?.type !== 'frame')) {
     next = changed(next, { frameId: null });
   }

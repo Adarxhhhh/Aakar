@@ -118,14 +118,14 @@ function picture(element: ElementOf<'image'>, file: FileData | undefined, shade:
   const { width, height, scale } = element;
   if (!file) return tag('rect', { width, height, fill: 'none', stroke: shade('#868e96') });
   const [sx, sy] = scale;
-  const mirrored = sx < 0 || sy < 0;
+  const flip =
+    `translate(${sx < 0 ? width : 0} ${sy < 0 ? height : 0}) ` +
+    `scale(${sx < 0 ? -1 : 1} ${sy < 0 ? -1 : 1})`;
   return tag('image', {
     width,
     height,
     preserveAspectRatio: 'none',
-    transform: mirrored
-      ? `translate(${sx < 0 ? width : 0} ${sy < 0 ? height : 0}) scale(${sx < 0 ? -1 : 1} ${sy < 0 ? -1 : 1})`
-      : undefined,
+    transform: sx < 0 || sy < 0 ? flip : undefined,
     href: `data:${file.mimeType};base64,${toBase64(file.data)}`,
   });
 }

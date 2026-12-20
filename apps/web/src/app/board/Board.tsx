@@ -60,8 +60,17 @@ export function Board({
       <main className={styles.board} aria-label={t('board.label')}>
         {!ui.readOnly && <Toolbar editor={editor} ui={ui} />}
         <div ref={root} className={styles.canvases}>
-          <canvas ref={scene} className={styles.scene} aria-hidden="true" />
-          <canvas ref={overlay} className={styles.overlay} role="img" aria-label={t('board.canvas')} />
+          <canvas // NOSONAR: a canvas takes no focus, and this one has nothing to read out
+            ref={scene}
+            className={styles.scene}
+            aria-hidden="true"
+          />
+          <canvas // NOSONAR: it is drawn on, which an <img> cannot be
+            ref={overlay}
+            className={styles.overlay}
+            role="img"
+            aria-label={t('board.canvas')}
+          />
           <TextEditor editor={editor} />
         </div>
         <input
