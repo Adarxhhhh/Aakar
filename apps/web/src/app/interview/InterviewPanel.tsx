@@ -51,7 +51,7 @@ export function InterviewPanel({
       aria-label={t('interview.panel')}
       style={{ '--panel-width': `${panel.width}px` } as CSSProperties}
     >
-      <div
+      <div // NOSONAR: a splitter takes focus and arrow keys, as ARIA describes it; an <hr> takes neither
         className={styles.grip}
         role="separator"
         tabIndex={0}

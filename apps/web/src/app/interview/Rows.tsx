@@ -2,7 +2,7 @@
  * A list to type into (section 6.5): Enter adds a row, Alt with an arrow or a drag moves one, and
  * Tab indents where the list has levels. Tab still leaves the list when there is nothing to indent.
  */
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './interview.module.css';
 
@@ -25,6 +25,36 @@ const INDENT = '  ';
 
 const levelOf = (text: string) => Math.min(DEEPEST, Math.floor((text.length - text.trimStart().length) / 2));
 
+/** A copy with one entry taken from where it was and put somewhere else. */
+const moved = <T,>(list: readonly T[], from: number, to: number): T[] => {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+};
+
+/** A copy with one entry put in at a place. */
+const inserted = <T,>(list: readonly T[], at: number, entry: T): T[] => [
+  ...list.slice(0, at),
+  entry,
+  ...list.slice(at),
+];
+
+/**
+ * Rows are stored without any identity, so the list gives each an id to be drawn by, and moves the id
+ * when it moves the row. What belongs to a row's box, such as a height dragged onto it, goes with it.
+ */
+function useRowIds(count: number) {
+  const [held, setIds] = useState<readonly number[]>([]);
+  let last = Math.max(0, ...held);
+  // A row not seen before, as when another board is opened, takes a number not yet in use.
+  const ids = held.slice(0, count);
+  while (ids.length < count) {
+    last += 1;
+    ids.push(last);
+  }
+  return { ids, unused: last + 1, setIds };
+}
+
 export function Rows<T extends object>({
   name,
   items,
@@ -46,6 +76,7 @@ export function Rows<T extends object>({
   const dragged = useRef<number | null>(null);
   // An empty list still shows somewhere to type.
   const rows: readonly T[] = items.length ? items : [blank()];
+  const { ids, unused, setIds } = useRowIds(rows.length);
 
   useEffect(() => {
     if (wanted.current === null) return;
@@ -65,44 +96,52 @@ export function Rows<T extends object>({
   };
   const move = (from: number, to: number) => {
     if (to < 0 || to >= rows.length || to === from) return;
-    const next = [...rows];
-    next.splice(to, 0, ...next.splice(from, 1));
     wanted.current = to;
-    onChange(next);
+    setIds(moved(ids, from, to));
+    onChange(moved(rows, from, to));
   };
   const add = (after: number) => {
     if (rows.length >= MOST_ROWS) return;
     wanted.current = after + 1;
-    onChange([...rows.slice(0, after + 1), blank(), ...rows.slice(after + 1)]);
+    setIds(inserted(ids, after + 1, unused));
+    onChange(inserted(rows, after + 1, blank()));
   };
   const remove = (index: number) => {
     wanted.current = Math.max(0, index - 1);
+    setIds(ids.filter((_, i) => i !== index));
     onChange(rows.filter((_, i) => i !== index));
   };
 
-  const keys = (event: KeyboardEvent, index: number, field: Field) => {
+  const enter = (event: KeyboardEvent, index: number, field: Field) => {
+    if (event.nativeEvent.isComposing) return;
+    // In a field of several lines, plain Enter is a line of its own.
+    if (field.options || (field.multiline && !(event.ctrlKey || event.metaKey))) return;
+    event.preventDefault();
+    add(index);
+  };
+  /** Takes away a row with nothing in it, from its first field. */
+  const backspace = (event: KeyboardEvent, index: number, field: Field) => {
     const row = rows[index]!;
-    const first = field === fields[0];
-    const text = read(row, field);
+    if (field !== fields[0] || read(row, field) || rows.length === 1) return;
+    if (fields.some((other) => !other.options && read(row, other))) return;
+    event.preventDefault();
+    remove(index);
+  };
+  const tab = (event: KeyboardEvent, index: number, field: Field) => {
+    if (!indent || field !== fields[0]) return;
+    const text = read(rows[index]!, field);
+    const next = levelOf(text) + (event.shiftKey ? -1 : 1);
+    if (next < 0 || next > DEEPEST || (!event.shiftKey && !text.trim())) return;
+    event.preventDefault();
+    write(index, field, INDENT.repeat(next) + text.trimStart());
+  };
+  const onKey = (event: KeyboardEvent, index: number, field: Field) => {
     if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault();
       move(index, index + (event.key === 'ArrowUp' ? -1 : 1));
-    } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-      // In a field of several lines, plain Enter is a line of its own.
-      if (field.options || (field.multiline && !(event.ctrlKey || event.metaKey))) return;
-      event.preventDefault();
-      add(index);
-    } else if (event.key === 'Backspace' && first && !text && rows.length > 1) {
-      if (fields.some((other) => !other.options && read(row, other))) return;
-      event.preventDefault();
-      remove(index);
-    } else if (event.key === 'Tab' && indent && first) {
-      const level = levelOf(text);
-      const next = event.shiftKey ? level - 1 : level + 1;
-      if (next < 0 || next > DEEPEST || (!event.shiftKey && !text.trim())) return;
-      event.preventDefault();
-      write(index, field, INDENT.repeat(next) + text.trimStart());
-    }
+    } else if (event.key === 'Enter') enter(event, index, field);
+    else if (event.key === 'Backspace') backspace(event, index, field);
+    else if (event.key === 'Tab') tab(event, index, field);
   };
 
   return (
@@ -111,8 +150,7 @@ export function Rows<T extends object>({
       <ul ref={list}>
         {rows.map((row, index) => (
           <li
-            // Rows have no identity of their own; focus is moved by hand when they move.
-            key={index}
+            key={ids[index]}
             onDragOver={(event) => {
               if (dragged.current !== null) event.preventDefault();
             }}
@@ -146,7 +184,7 @@ export function Rows<T extends object>({
                 const shared = {
                   'aria-label': label,
                   className: styles.input,
-                  onKeyDown: (event: KeyboardEvent) => keys(event, index, field),
+                  onKeyDown: (event: KeyboardEvent) => onKey(event, index, field),
                 };
                 if (field.options) {
                   return (

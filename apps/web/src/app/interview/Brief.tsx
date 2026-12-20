@@ -15,20 +15,29 @@ export function briefOf(stored: unknown): ProblemBrief | null {
 export const isBlank = (brief: ProblemBrief): boolean =>
   !brief.whatItIs.trim() && LISTS.every((name) => brief[name].every((line) => !line.trim()));
 
+/** The lines that say something, each keyed by its words and by which time round they are. */
+const keyed = (lines: readonly string[]) => {
+  const said = lines.filter((line) => line.trim());
+  return said.map((line, at) => ({
+    line,
+    key: `${said.slice(0, at).filter((earlier) => earlier === line).length}:${line}`,
+  }));
+};
+
 export function BriefText({ brief }: Readonly<{ brief: ProblemBrief }>) {
   const { t } = useTranslation();
   return (
     <div className={styles.brief}>
       {brief.whatItIs && <p>{brief.whatItIs}</p>}
       {LISTS.map((name) => {
-        const lines = brief[name].filter((line) => line.trim());
+        const lines = keyed(brief[name]);
         if (!lines.length) return null;
         return (
           <section key={name}>
             <h4>{t(`brief.${name}`)}</h4>
             <ul>
-              {lines.map((line, index) => (
-                <li key={index}>{line}</li>
+              {lines.map(({ line, key }) => (
+                <li key={key}>{line}</li>
               ))}
             </ul>
           </section>

@@ -36,7 +36,7 @@ export function NewBoardDialog({
   const [edited, setEdited] = useState<ProblemBrief | null>(null);
   const [rewriting, setRewriting] = useState(false);
   const [level, setLevel] = useState<Level>('senior');
-  const [frameworkId, setFramework] = useState(DEFAULT_FRAMEWORK);
+  const [frameworkId, setFrameworkId] = useState(DEFAULT_FRAMEWORK);
   const [time, setTime] = useState<(typeof TIMES)[number]>('45');
   const [mode, setMode] = useState<BoardSetup['mode']>('practice');
 
@@ -181,7 +181,7 @@ export function NewBoardDialog({
             <select
               className={styles.input}
               value={frameworkId}
-              onChange={(event) => setFramework(event.target.value)}
+              onChange={(event) => setFrameworkId(event.target.value)}
             >
               {FRAMEWORKS.map((one) => (
                 <option key={one.id} value={one.id}>

@@ -311,8 +311,9 @@ export class Session {
   }
 
   async saveEstimates(estimates: Estimates): Promise<void> {
-    // Through JSON, which leaves out whatever is not set.
-    const kept = JSON.parse(JSON.stringify(estimates)) as Record<string, never>;
+    // Whatever is not set is left out, rather than kept as undefined.
+    const set = Object.entries(estimates).filter(([, value]) => value !== undefined);
+    const kept = Object.fromEntries(set) as Record<string, never>;
     await this.updateNotes((notes) => {
       const requirements = notes.requirements ?? {
         functional: [],
@@ -855,29 +856,33 @@ export class Session {
     if (!db) throw new ImportError('storage');
     if (file.size > ARCHIVE_LIMITS.bytes) throw new ImportError('size');
     const { boards, settings, templates } = readArchive(new Uint8Array(await file.arrayBuffer()));
-    const { env, preferences } = this.options;
+    const { preferences } = this.options;
     await this.flush();
     const count = { added: 0, same: 0, refused: 0 };
-    for (const entry of boards) {
-      try {
-        const data = await readAakar(entry.text, env.now());
-        const taken = entry.id !== null && (await db.boards.get(entry.id)) !== undefined;
-        if (taken && (await this.holds(entry.id!, data))) {
-          count.same += 1;
-          continue;
-        }
-        await createBoard(db, entry.id === null || taken ? env.id() : entry.id, data);
-        count.added += 1;
-      } catch (error) {
-        if (!(error instanceof ImportError)) throw error;
-        count.refused += 1;
-      }
-    }
+    for (const entry of boards) count[await this.restoreBoard(db, entry)] += 1;
     // As with boards, nothing already here is written over.
     for (const row of templates) if (!(await db.templates.get(row.id))) await db.templates.add(row);
     preferences.apply(settings);
     this.boardsChanged();
     this.set({ notice: { key: count.refused ? 'file.restoredSome' : 'file.restored', values: count } });
+  }
+
+  /** Brings back one board of an archive, and says what became of it. */
+  private async restoreBoard(
+    db: AakarDB,
+    entry: ReturnType<typeof readArchive>['boards'][number],
+  ): Promise<'added' | 'same' | 'refused'> {
+    const { env } = this.options;
+    try {
+      const data = await readAakar(entry.text, env.now());
+      const taken = entry.id !== null && (await db.boards.get(entry.id)) !== undefined;
+      if (taken && (await this.holds(entry.id!, data))) return 'same';
+      await createBoard(db, entry.id === null || taken ? env.id() : entry.id, data);
+      return 'added';
+    } catch (error) {
+      if (!(error instanceof ImportError)) throw error;
+      return 'refused';
+    }
   }
 
   private async holds(id: string, data: BoardData): Promise<boolean> {

@@ -148,7 +148,7 @@ export function StepBar({
         {t('interview.panel')}
       </button>
       {nudge && (
-        <div className={styles.nudge} role="status">
+        <output className={styles.nudge}>
           <span>{t('interview.nudge', { name: active.title })}</span>
           <button
             type="button"
@@ -160,7 +160,7 @@ export function StepBar({
           <button type="button" className={styles.action} onClick={silence}>
             {t('interview.noNudges')}
           </button>
-        </div>
+        </output>
       )}
     </div>
   );

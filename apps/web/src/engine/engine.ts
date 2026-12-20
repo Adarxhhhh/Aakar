@@ -116,7 +116,6 @@ export class Engine {
     return () => this.listeners.delete(listener);
   }
 
-  /** Applies one action, all or nothing. Returns the ids it changed or created. */
   /** The interview step that new elements belong to, if any. */
   stepId: string | null = null;
 
@@ -128,7 +127,10 @@ export class Engine {
     if (this.stepId === null) return;
     const all = [...added].flatMap((id) => draft.get(id) ?? []);
     // Frames first and labels last, so that each finds what it takes after already named.
-    const rank = (e: Element) => (e.type === 'frame' ? 0 : e.type === 'text' && e.containerId ? 2 : 1);
+    const rank = (e: Element) => {
+      if (e.type === 'frame') return 0;
+      return e.type === 'text' && e.containerId ? 2 : 1;
+    };
     for (const element of all.sort((a, b) => rank(a) - rank(b))) {
       // A new element may come with its step named, as a deep-dive frame does; a copy starts afresh.
       if (keep && element.customData?.stepId) continue;
@@ -138,6 +140,7 @@ export class Engine {
     }
   }
 
+  /** Applies one action, all or nothing. Returns the ids it changed or created. */
   dispatch(action: Action): string[] {
     const change = plan(action, this.scene, this.env);
     if (this.scene.size + change.add.length > LIMITS.elements) throw new EngineError('Too many elements');

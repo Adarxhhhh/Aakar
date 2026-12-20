@@ -1672,11 +1672,7 @@ export class Editor {
     const { code, shift, alt, mod } = input;
     const key = input.key.toLowerCase();
 
-    if (this.editing) {
-      if (key !== 'escape') return false;
-      this.finishText();
-      return true;
-    }
+    if (this.editing) return this.editingKey(key);
     if (code === 'Space' && !mod && !alt) {
       this.space = true;
       this.emit(false);
@@ -1690,13 +1686,23 @@ export class Editor {
     if (this.readOnly) return this.viewKey(input, key);
     if (mod && alt) return this.styleKey(code);
     if (key === 'enter' && this.enterKey(!mod && !shift && !alt)) return true;
-    if (mod && !shift && key.startsWith('arrow')) {
-      const way = NUDGES[key];
-      return way ? this.connectTowards(way) : false;
-    }
-    if (mod) return this.commandKey(input, key);
+    if (mod) return this.modKey(input, key);
     if (alt) return this.snapKey(code, shift);
     return this.plainKey(input, key);
+  }
+
+  /** While text is being written, only Escape is the board's; the rest is typing. */
+  private editingKey(key: string): boolean {
+    if (key !== 'escape') return false;
+    this.finishText();
+    return true;
+  }
+
+  /** Ctrl or Cmd with a key: an arrow joins on a new shape that way, and the rest are commands. */
+  private modKey(input: KeyInput, key: string): boolean {
+    if (input.shift || !key.startsWith('arrow')) return this.commandKey(input, key);
+    const way = NUDGES[key];
+    return way ? this.connectTowards(way) : false;
   }
 
   /** The keys that only move the view, which are all a read-only board takes. */

@@ -36,7 +36,8 @@ const SCALES: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 };
 
 /** A number as typed, where "10m" means ten million. Undefined if it is not one. */
 export function parseAmount(text: string): number | undefined {
-  const match = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*([kmb]?)\s*$/i.exec(text.replaceAll(',', ''));
+  // Trimmed first: blanks on both sides of an optional letter make a slow pattern.
+  const match = /^(\d+(?:\.\d+)?|\.\d+)\s*([kmb]?)$/i.exec(text.replaceAll(',', '').trim());
   if (!match) return undefined;
   const value = Number(match[1]) * (SCALES[match[2]!.toLowerCase()] ?? 1);
   return value <= 1e18 ? value : undefined;

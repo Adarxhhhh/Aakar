@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
+import { strToU8, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setup } from '../editor/testing.ts';
 import { browserEnvironment } from '../engine/index.ts';
@@ -347,6 +348,23 @@ describe('files', () => {
     await open.session.importFile(blob);
     expect(state(open).notice).toEqual({ key: 'file.restored', values: { added: 1, same: 1, refused: 0 } });
     expect(await open.session.boards()).toHaveLength(3);
+  });
+
+  it('restores the boards it can read, and counts the ones it cannot', async () => {
+    const open = await tab(fresh());
+    open.draw('r', [100, 100], [200, 180]);
+    const { blob } = await open.session.exportBoard();
+    const zip = zipSync({
+      'good.aakar': new Uint8Array(await blob.arrayBuffer()),
+      'bad.aakar': strToU8('not a board'),
+    });
+
+    const other = await tab(fresh());
+    await other.session.importFile(new Blob([zip.slice()]));
+    expect(state(other).notice).toEqual({
+      key: 'file.restoredSome',
+      values: { added: 1, same: 0, refused: 1 },
+    });
   });
 });
 
