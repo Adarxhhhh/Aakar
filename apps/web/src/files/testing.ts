@@ -102,3 +102,13 @@ export async function fullBoard(): Promise<BoardData> {
     },
   };
 }
+
+/** A PNG with nothing but its first and last chunks, for reading and writing the ones between. */
+export function emptyPng(): Uint8Array<ArrayBuffer> {
+  const end = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
+  const head = png(1, 1);
+  const bytes = new Uint8Array(head.length + end.length);
+  bytes.set(head);
+  bytes.set(end, head.length);
+  return bytes;
+}

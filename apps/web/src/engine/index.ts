@@ -4,7 +4,13 @@ export { Scene } from './elements/scene.ts';
 export { idSchema } from './elements/schema.ts';
 export { parseFile } from './elements/files.ts';
 export type { Action, Alignment, ArrowKind, Arrowheads, ElementBox, TextStyle } from './elements/actions.ts';
-export { copyOf, readClipboard, type Clipboard } from './elements/clipboard.ts';
+export {
+  copyOf,
+  exportElements,
+  readClipboard,
+  withDependants,
+  type Clipboard,
+} from './elements/clipboard.ts';
 export { IMAGE_LIMITS, type FileData, type ImageType } from './elements/files.ts';
 export { createElement, DEFAULT_STYLE, type NewElement } from './elements/create.ts';
 export { browserEnvironment, type Environment } from './elements/random.ts';

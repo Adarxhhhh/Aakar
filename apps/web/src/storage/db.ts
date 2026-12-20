@@ -32,6 +32,23 @@ export interface ElementRow {
 
 export type FileRow = Picture & { boardId: string };
 
+/** A small picture of a board for the home screen, kept as a `data:` address. Made again when stale. */
+export interface ThumbnailRow {
+  boardId: string;
+  /** The board's `updatedAt` when this was drawn. */
+  at: number;
+  url: string;
+}
+
+/** What this device last wrote to, or read from, the folder for a board. */
+export interface MirroredRow {
+  boardId: string;
+  name: string;
+  /** The file's time then; a different one means that something else has changed it. */
+  modified: number;
+  updatedAt: number;
+}
+
 export class AakarDB extends Dexie {
   boards!: Table<BoardRow, string>;
   scenes!: Table<SceneRow, string>;
@@ -39,6 +56,8 @@ export class AakarDB extends Dexie {
   files!: Table<FileRow, [string, string]>;
   notes!: Table<{ boardId: string; notes: Notes }, string>;
   settings!: Table<{ key: string; value: unknown }, string>;
+  thumbnails!: Table<ThumbnailRow, string>;
+  mirrored!: Table<MirroredRow, string>;
 
   constructor(name = 'aakar') {
     super(name);
@@ -52,5 +71,7 @@ export class AakarDB extends Dexie {
       templates: 'id',
       settings: 'key',
     });
+    // Two new tables, so there is nothing to carry over.
+    this.version(2).stores({ thumbnails: 'boardId', mirrored: 'boardId' });
   }
 }

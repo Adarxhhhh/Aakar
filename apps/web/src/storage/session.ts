@@ -3,7 +3,7 @@
  * import and export. No React, so it can be tested without a browser.
  */
 import type { Editor } from '../editor/editor.ts';
-import { GRID, type Environment } from '../engine/index.ts';
+import { exportElements, GRID, Scene, type Environment } from '../engine/index.ts';
 import { FILE_LIMIT, ImportError, readAakar, shownPictures, writeAakar } from '../files/aakar.ts';
 import {
   ARCHIVE_LIMITS,
@@ -14,18 +14,23 @@ import {
   type Settings,
 } from '../files/archive.ts';
 import { emptyBoard, type BoardData } from '../files/board.ts';
+import type { Drawing } from '../files/drawing.ts';
+import { isPng, readText, SCENE_KEY } from '../files/png.ts';
 import { logError } from '../shared/logger.ts';
 import {
   claimBoard,
   createBoard,
+  deleteBoard,
   listBoards,
   readBoard,
   renameBoard,
+  replaceBoard,
   type BoardSummary,
   type StoredBoard,
 } from './boards.ts';
 import { openChannel, type Channel, type Message } from './channel.ts';
-import { AakarDB } from './db.ts';
+import { AakarDB, type ThumbnailRow } from './db.ts';
+import { FolderSync, type FolderFile, type FolderState, type FolderSystem } from './folder.ts';
 import { Saver, type View } from './saver.ts';
 import { holdBoard, type Held } from './tabLock.ts';
 
@@ -50,6 +55,9 @@ export interface SessionState {
   notice: Notice | null;
   /** Counts changes to the list of boards, so that anything showing it can look again. */
   listed: number;
+  folder: FolderState;
+  /** The board whose file in the folder says something else, until the user chooses. */
+  conflict: { boardId: string; title: string } | null;
 }
 
 export interface SessionOptions {
@@ -59,6 +67,9 @@ export interface SessionOptions {
   untitled: string;
   preferences: { read(): Settings; apply(settings: Settings): void };
   database?: string;
+  /** The browser's folders, where it has them. */
+  folders?: FolderSystem;
+  folderDelay?: number;
   storage?: Pick<StorageManager, 'estimate' | 'persist' | 'persisted'>;
   /** Told which board is open, so that a reload opens it again. */
   opened?: (id: string) => void;
@@ -78,11 +89,14 @@ export class Session {
     usage: null,
     notice: null,
     listed: 0,
+    folder: { status: 'unsupported', name: '', failed: false },
+    conflict: null,
   };
   private readonly listeners = new Set<() => void>();
   private db: AakarDB | null = null;
   private channel: Channel | null = null;
   private saver: Saver | null = null;
+  private folder: FolderSync | null = null;
   private lock: Held | null = null;
   /** The parts of the open board that the editor does not hold. */
   private board: BoardData;
@@ -118,6 +132,19 @@ export class Session {
         return;
       }
       this.channel = openChannel(this.db.name, (message) => this.receive(message));
+      this.folder = new FolderSync({
+        db: this.db,
+        system: this.options.folders,
+        now: () => this.options.env.now(),
+        id: () => this.options.env.id(),
+        delay: this.options.folderDelay,
+        changed: (folder) => this.set({ folder }),
+        conflict: (boardId) => {
+          if (boardId === this.state.boardId && this.state.status === 'ready') {
+            this.set({ conflict: { boardId, title: this.board.meta.title } });
+          }
+        },
+      });
       try {
         await this.openBoard(await this.boardToStartWith(wanted));
       } catch (error) {
@@ -128,6 +155,9 @@ export class Session {
         this.show(emptyBoard(this.options.untitled, this.options.env.now()), null);
         this.set({ status: 'ready', boardId: this.options.env.id() });
       }
+    }).then(() => {
+      // Not waited for: the board is usable while the folder is read.
+      void this.folder?.restore().catch((error: unknown) => logError('folder not restored', error));
     });
     return this.starting;
   }
@@ -167,6 +197,121 @@ export class Session {
     if (!this.db) return;
     await renameBoard(this.db, boardId, name, updatedAt);
     this.boardsChanged();
+    this.folder?.touch(boardId);
+  }
+
+  /** Removes a board for good. A copy of it in the folder stays there. */
+  remove(id: string): Promise<void> {
+    return this.inTurn(async () => {
+      const db = this.db;
+      if (!db) return;
+      const open = id === this.state.boardId;
+      if (open) {
+        this.options.editor.finish();
+        this.options.editor.setReadOnly(true);
+        await this.close();
+      }
+      const held = await holdBoard(id);
+      if (held) {
+        await deleteBoard(db, id);
+        held.release();
+        this.boardsChanged();
+      } else this.set({ notice: { key: 'boards.inUse' } });
+      if (open) await this.openBoard(await this.boardToStartWith());
+    });
+  }
+
+  async thumbnails(): Promise<ThumbnailRow[]> {
+    return this.db ? this.db.thumbnails.toArray() : [];
+  }
+
+  async keepThumbnail(row: ThumbnailRow): Promise<void> {
+    await this.db?.thumbnails.put(row);
+  }
+
+  /** A board as a picture of it needs it, whether or not it is the one open. */
+  async drawingOf(id: string): Promise<Drawing | null> {
+    if (id === this.state.boardId && this.state.status === 'ready') return this.drawing(null);
+    const data = this.db && (await readBoard(this.db, id));
+    if (!data) return null;
+    const { meta, elements, files, appState } = data;
+    return { title: meta.title, elements, files, appState };
+  }
+
+  chooseFolder(): Promise<void> {
+    return this.folder?.choose() ?? Promise.resolve();
+  }
+
+  reconnectFolder(): Promise<void> {
+    return this.folder?.reconnect() ?? Promise.resolve();
+  }
+
+  forgetFolder(): Promise<void> {
+    this.set({ conflict: null });
+    return this.folder?.forget() ?? Promise.resolve();
+  }
+
+  async folderFiles(): Promise<FolderFile[]> {
+    return this.folder ? this.folder.others() : [];
+  }
+
+  openFromFolder(name: string): Promise<void> {
+    return this.inTurn(async () => {
+      this.set({ notice: null });
+      let id: string | null;
+      try {
+        id = (await this.folder?.take(name)) ?? null;
+      } catch (error) {
+        if (!(error instanceof ImportError)) throw error;
+        this.set({ notice: { key: `file.refused.${error.problem}` } });
+        return;
+      }
+      if (!id) return;
+      this.boardsChanged();
+      await this.openBoard(id);
+    });
+  }
+
+  /** `file` takes the folder's copy in place of this one; `keep` writes this one over it. */
+  settleConflict(choice: 'file' | 'keep'): Promise<void> {
+    return this.inTurn(async () => {
+      const { conflict } = this.state;
+      const { folder, db } = this;
+      if (!conflict || !folder || !db) return;
+      const { boardId } = conflict;
+      this.set({ conflict: null });
+      if (boardId !== this.state.boardId || this.state.status !== 'ready') return;
+      this.options.editor.finish();
+      await this.flush();
+      if (choice === 'keep') return folder.keep(boardId);
+      let closed = false;
+      try {
+        await folder.adopt(boardId, async (data) => {
+          this.options.editor.setReadOnly(true);
+          await this.close();
+          closed = true;
+          await replaceBoard(db, boardId, data);
+        });
+      } catch (error) {
+        if (!(error instanceof ImportError)) throw error;
+        this.set({ notice: { key: `file.refused.${error.problem}` } });
+      } finally {
+        // Whether or not the replacing worked, the board is opened again from what is stored.
+        if (closed) {
+          this.boardsChanged();
+          await this.openBoard(boardId);
+        }
+      }
+    });
+  }
+
+  /** The open board, or the chosen part of it, as it goes into a picture. */
+  drawing(ids: readonly string[] | null): Drawing {
+    this.options.editor.finish();
+    const { meta, elements, files, appState } = this.snapshot();
+    const chosen = Scene.from(exportElements(elements, ids)).all();
+    const shown = new Set(shownPictures(chosen));
+    return { title: meta.title, elements: chosen, files: files.filter(({ id }) => shown.has(id)), appState };
   }
 
   /** The open board as a `.aakar` file. */
@@ -205,14 +350,17 @@ export class Session {
     };
   }
 
-  /** Takes in a `.aakar` file as a new board, or a `.zip` of everything. Nothing is overwritten. */
+  /**
+   * Takes in a `.aakar` file or a PNG that holds a drawing as a new board, or a `.zip` of everything.
+   * Nothing is overwritten.
+   */
   importFile(file: Blob): Promise<void> {
     return this.inTurn(async () => {
       this.set({ notice: null });
       try {
-        const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+        const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
         if (isArchive(head)) await this.importArchive(file);
-        else await this.importBoard(file);
+        else await this.importBoard(isPng(head) ? await this.sceneInside(file) : file);
       } catch (error) {
         if (!(error instanceof ImportError)) logError('import failed', error);
         const problem = error instanceof ImportError ? error.problem : 'failed';
@@ -240,6 +388,10 @@ export class Session {
     });
   }
 
+  notify(notice: Notice): void {
+    this.set({ notice });
+  }
+
   dismissNotice(): void {
     this.set({ notice: null });
   }
@@ -247,6 +399,12 @@ export class Session {
   /** Saves anything outstanding now. */
   flush(): Promise<void> {
     return this.saver?.flush() ?? Promise.resolve();
+  }
+
+  /** The tab has been put out of sight: save, and write the folder's files without waiting. */
+  async hidden(): Promise<void> {
+    await this.flush();
+    await this.folder?.flush();
   }
 
   /** Saves as the page closes, when there is no time to wait for anything. */
@@ -257,6 +415,7 @@ export class Session {
   async dispose(): Promise<void> {
     await this.queue;
     await this.close();
+    this.folder?.stop();
     this.channel?.close();
     this.db?.close();
   }
@@ -319,7 +478,7 @@ export class Session {
       return;
     }
     editor.setReadOnly(true);
-    this.set({ status: 'opening' });
+    this.set({ status: 'opening', conflict: null });
     await this.close();
     const held = await holdBoard(id);
     if (held) {
@@ -376,6 +535,7 @@ export class Session {
     this.saver = saver;
     this.stopWatching = editor.subscribe(() => saver.viewChanged());
     this.arrived(id, 'ready');
+    void this.folder?.sync(id);
     await db.settings.put({ key: 'lastBoard', value: id });
     void this.measure();
   }
@@ -434,6 +594,7 @@ export class Session {
       this.board = { ...this.board, updatedAt: at };
       this.set({ savedAt: at, failed: false });
       this.boardsChanged();
+      this.folder?.touch(boardId);
       void this.askToPersist();
       void this.measure();
     } else if (this.state.failed) this.set({ failed: false });
@@ -478,6 +639,7 @@ export class Session {
   private receive(message: Message): void {
     if (message.type === 'boards') {
       this.set({ listed: this.state.listed + 1 });
+      void this.inTurn(() => this.leaveIfRemoved());
       return;
     }
     if (message.boardId !== this.state.boardId) return;
@@ -491,6 +653,20 @@ export class Session {
     } else if (this.state.status === 'readonly') {
       void this.inTurn(() => this.look(message.boardId, true));
     }
+  }
+
+  /** A board being looked at may be removed by the tab that has it. */
+  private async leaveIfRemoved(): Promise<void> {
+    const { boardId, status } = this.state;
+    if (!this.db || !boardId || (status !== 'blocked' && status !== 'readonly')) return;
+    if (!(await this.db.boards.get(boardId))) await this.openBoard(await this.boardToStartWith());
+  }
+
+  private async sceneInside(picture: Blob): Promise<Blob> {
+    if (picture.size > FILE_LIMIT) throw new ImportError('size');
+    const text = readText(new Uint8Array(await picture.arrayBuffer()), SCENE_KEY);
+    if (text === null) throw new ImportError('type');
+    return new Blob([text]);
   }
 
   private async importBoard(file: Blob): Promise<void> {

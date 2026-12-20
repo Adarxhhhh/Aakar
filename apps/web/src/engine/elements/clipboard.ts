@@ -36,10 +36,9 @@ const wordsOf = (element: Element): string | string[] => {
   return element.type === 'frame' ? element.name : [];
 };
 
-/** The selection with its labels and whatever its frames hold, bottom first. */
-export function copyOf(engine: Engine, ids: readonly string[]): Clipboard | null {
+/** The chosen elements with their labels and whatever chosen frames hold, in the order given. */
+export function withDependants(all: readonly Element[], ids: readonly string[]): Element[] {
   const chosen = new Set(ids);
-  const all = engine.elements();
   for (const element of all) {
     if (element.frameId && chosen.has(element.frameId)) chosen.add(element.id);
   }
@@ -48,7 +47,22 @@ export function copyOf(engine: Engine, ids: readonly string[]): Clipboard | null
       chosen.add(element.id);
     }
   }
-  const elements = all.filter((element) => chosen.has(element.id));
+  return all.filter((element) => chosen.has(element.id));
+}
+
+/** What goes into a picture: the whole board, or the chosen elements with all that belongs to them. */
+export function exportElements(all: readonly Element[], ids: readonly string[] | null): Element[] {
+  const chosen = ids ? withDependants(all, ids) : [...all];
+  const frames = new Set(chosen.flatMap((element) => (element.type === 'frame' ? element.id : [])));
+  // What is taken out of its frame must not go on being clipped by it.
+  return chosen.map((element) =>
+    element.frameId && !frames.has(element.frameId) ? { ...element, frameId: null } : element,
+  );
+}
+
+/** The selection with its labels and whatever its frames hold, bottom first. */
+export function copyOf(engine: Engine, ids: readonly string[]): Clipboard | null {
+  const elements = withDependants(engine.elements(), ids);
   if (!elements.length) return null;
   const files = [...new Set(elements.flatMap((e) => (e.type === 'image' ? e.fileId : [])))].flatMap((id) => {
     const file = engine.file(id);

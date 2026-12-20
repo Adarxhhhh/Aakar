@@ -3,8 +3,8 @@
 A local-first whiteboard for practising system design interviews. Free and open source (MIT).
 
 **Status:** early development. You can draw and join shapes with arrows that follow them, group and frame
-them, copy and paste, and add pictures and links. Boards are saved in your browser as you work, and can be
-exported as `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
+them, copy and paste, and add pictures and links. Boards are saved in your browser as you work, kept on a
+home screen, and can be exported as PNG, SVG or `.aakar` files. See [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
@@ -32,13 +32,23 @@ pnpm audit                     # known vulnerabilities
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
 
+## Demo: M3b
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Draw something and press **Export**. Save a PNG or SVG, with or without background, light or dark.
+3. Drop the PNG back on the canvas: it opens as a board you can edit.
+4. Right-click for **Copy as PNG** and **Copy as SVG**. Right-click a frame for **Export frame as image**.
+5. Press **Boards** for every board with its picture. Search, sort, open or delete them.
+6. In Chrome or Edge, open **Advanced: folder sync** there and choose a folder. Each board is written to it
+   as a `.aakar` file. Change a file outside the app and open its board: you are asked which to keep.
+
 ## Demo: M3a
 
 1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
 2. Draw something and name the board at the top. Reload: it is still there.
 3. Open the same address in a second tab. Choose **Open read-only**, or **Take over**.
-4. From **Boards**, export this board or everything, and import the file again. You can also drop a
-   `.aakar` file on the canvas.
+4. Export this board from **Export**, or everything from **Boards**, and import the file again there. You
+   can also drop a `.aakar` file on the canvas.
 
 ## Demo: M2b
 

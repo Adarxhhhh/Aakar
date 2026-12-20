@@ -32,7 +32,23 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 6px 12px;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+/* On a narrow screen the board's name matters more than the app's. */
+@media (max-width: 560px) {
+  .topBar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+  .name {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 
 .title {
@@ -56,55 +72,119 @@
   flex: 1;
 }
 
-.menuHolder {
+/* The home screen. */
+.home {
   position: relative;
+  flex: 1;
+  overflow: auto;
 }
-.menu {
-  position: absolute;
-  z-index: 3;
-  top: calc(100% + 6px);
-  left: 0;
-  margin: 0;
-  width: 260px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 120px);
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 6px;
+.homeInner {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 24px 16px 96px;
+}
+.homeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.homeBar h2 {
+  margin: 0 12px 0 0;
+  font-size: 1.2rem;
+}
+.last {
+  margin-inline-start: auto;
+}
+.primary,
+.danger {
+  font: inherit;
+  color: var(--surface);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.primary:disabled,
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.search,
+.field select {
+  font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  padding: 6px 10px;
 }
-.item {
+.search {
+  flex: 1;
+  min-width: 12rem;
+}
+.field {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  width: 100%;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 16px;
+  margin: 8px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.card:has([aria-current='true']) {
+  border-color: var(--accent);
+}
+.open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
   font: inherit;
   text-align: left;
   color: var(--text);
   background: transparent;
   border: 0;
-  border-radius: 7px;
-  padding: 6px 8px;
   cursor: pointer;
 }
-.item:hover:enabled,
-.item[aria-current='true'] {
-  background: var(--accent-soft);
-}
-.item:disabled {
+.thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 8 / 5;
+  margin-bottom: 6px;
+  overflow: hidden;
   color: var(--muted);
-  cursor: default;
+  font-size: 12px;
+  background: var(--bg);
+  border-radius: 7px;
 }
-.list {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  max-height: 14rem;
-  overflow-y: auto;
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--canvas-filter);
 }
 .boardTitle {
   overflow: hidden;
@@ -116,15 +196,83 @@
   font-size: 12px;
   color: var(--muted);
 }
-.when {
-  flex: none;
-}
-.usage {
-  margin: 6px 8px 2px;
-}
-.rule {
+.quiet {
+  align-self: flex-end;
+  min-height: 24px;
+  margin-top: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.quiet:hover {
+  color: var(--danger);
+}
+.confirm p {
+  margin: 8px 0;
+}
+.advanced {
+  margin-bottom: 16px;
+}
+.advanced summary {
+  cursor: pointer;
+}
+.advanced h3 {
+  font-size: 1rem;
+}
+.files {
+  padding: 0;
+  list-style: none;
+}
+.files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+/* The export dialog. */
+.dialog {
+  width: min(360px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 16px 20px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .stopped {

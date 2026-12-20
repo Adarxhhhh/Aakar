@@ -43,6 +43,10 @@ export function fromDisplayed(hex: string): string {
 }
 
 const dimmed = new WeakMap<Element, Element>();
+const dimCopies = new WeakSet<Element>();
+
+/** Whether this is an element as the dark theme draws it, for colours that are not its own. */
+export const isDimmed = (element: Element): boolean => dimCopies.has(element);
 
 /** The element as the dark theme draws it. Records never change, so each is worked out once. */
 export function inTheDark(element: Element): Element {
@@ -54,6 +58,7 @@ export function inTheDark(element: Element): Element {
       backgroundColor: toDisplayed(element.backgroundColor),
     };
     dimmed.set(element, result);
+    dimCopies.add(result);
   }
   return result;
 }

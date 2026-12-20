@@ -1,5 +1,13 @@
 /** The static canvas: grid, elements and whatever is being drawn. A pure function of its input. */
-import { boundsOf, boxContains, boxesOverlap, GRID, type Element } from '../engine/index.ts';
+import {
+  boundsOf,
+  boxContains,
+  boxesOverlap,
+  GRID,
+  type Box,
+  type Element,
+  type ElementOf,
+} from '../engine/index.ts';
 import type { BitmapCache } from './cache.ts';
 import { inTheDark, toDisplayed } from './darkMode.ts';
 import { paintShape, shapeOf } from './shapes.ts';
@@ -24,6 +32,8 @@ export interface Frame extends Surface {
   editing: string | null;
   /** The page colour as shown, for the patch behind an arrow's label. */
   background: string;
+  /** Clear the line under an arrow's label instead, for a picture whose background comes after. */
+  punch?: boolean;
   dark?: boolean;
   /** What the eraser has passed over. */
   erasing?: ReadonlySet<string>;
@@ -56,8 +66,17 @@ function paintGrid(ctx: CanvasRenderingContext2D, frame: Frame): void {
   ctx.stroke();
 }
 
+/**
+ * The part of an arrow's line that its label covers, measured from the label's corner. Only as tall
+ * as the letters, so a parallel arrow beside it stays whole.
+ */
+export function labelGap(label: ElementOf<'text'>): Box {
+  const lead = (label.fontSize * (label.lineHeight - 1)) / 2;
+  return { x: -4, y: lead, width: label.width + 8, height: label.height - lead * 2 };
+}
+
 /** A label is drawn straight after what it is bound to, whatever its own place in the order. */
-function labelsAmong(elements: readonly Element[]) {
+export function labelsAmong(elements: readonly Element[]) {
   const containers = new Set(elements.map((element) => element.id));
   const labels = new Map<string, Element>();
   const bound = new Set<Element>();
@@ -69,8 +88,11 @@ function labelsAmong(elements: readonly Element[]) {
   return { labels, bound };
 }
 
-/** Returns true when another repaint is wanted to sharpen bitmaps left over from another zoom. */
-export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: BitmapCache): boolean {
+/**
+ * Returns true when another repaint is wanted to sharpen bitmaps left over from another zoom.
+ * Without a cache everything is drawn in full, as an exported picture needs.
+ */
+export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: BitmapCache | null): boolean {
   const { viewport, width, height, dpr, elements, draft } = frame;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -85,7 +107,7 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
     height: view.height + margin * 2,
   };
   const scale = viewport.zoom * dpr;
-  cache.beginFrame(scale);
+  cache?.beginFrame(scale);
 
   const place = (element: Element, paint: () => void) => {
     const [x, y] = toScreen(viewport, [element.x + element.width / 2, element.y + element.height / 2]);
@@ -131,14 +153,15 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
   const { labels, bound } = labelsAmong(elements);
   const draw = (element: Element) => {
     if (element.id === frame.editing || !boxesOverlap(wide, boundsOf(element))) return;
-    const tiny = Math.max(element.width, element.height) * viewport.zoom < TINY;
+    const tiny = cache !== null && Math.max(element.width, element.height) * viewport.zoom < TINY;
     within(element, () =>
       place(element, () => {
         // Pictures are bitmaps already, and a frame's name may run past its box.
         if (element.type === 'image') paintPicture(element);
         else if (element.type === 'frame' || (tiny && element.type !== 'text')) {
           paintShape(ctx, look(element), { kind: 'plain' }, shade);
-        } else cache.draw(ctx, look(element), scale);
+        } else if (cache) cache.draw(ctx, look(element), scale);
+        else paintShape(ctx, look(element), shapeOf(look(element)), shade);
       }),
     );
   };
@@ -153,10 +176,11 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
       within(label, () =>
         place(label, () => {
           ctx.globalAlpha = 1;
-          ctx.fillStyle = frame.background;
-          // Only as tall as the letters, so a parallel arrow beside it stays whole.
-          const lead = (label.fontSize * (label.lineHeight - 1)) / 2;
-          ctx.fillRect(-4, lead, label.width + 8, label.height - lead * 2);
+          ctx.fillStyle = frame.punch ? '#000' : frame.background;
+          if (frame.punch) ctx.globalCompositeOperation = 'destination-out';
+          const gap = labelGap(label);
+          ctx.fillRect(gap.x, gap.y, gap.width, gap.height);
+          ctx.globalCompositeOperation = 'source-over';
         }),
       );
     }
@@ -166,5 +190,5 @@ export function paintScene(ctx: CanvasRenderingContext2D, frame: Frame, cache: B
   if (draft) place(draft, () => paintShape(ctx, look(draft), shapeOf(look(draft)), shade));
 
   ctx.globalAlpha = 1;
-  return cache.stale;
+  return cache?.stale ?? false;
 }

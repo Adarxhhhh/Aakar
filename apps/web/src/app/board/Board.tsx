@@ -4,7 +4,7 @@ import type { Editor } from '../../editor/editor';
 import styles from './board.module.css';
 import { BottomBar } from './BottomBar';
 import { ConnectMenu } from './ConnectMenu';
-import { ContextMenu } from './ContextMenu';
+import { ContextMenu, type ShareAction } from './ContextMenu';
 import { LinkDialog } from './LinkDialog';
 import type { Refusal } from './pictures';
 import { StylePanel } from './StylePanel';
@@ -18,6 +18,7 @@ export function Board({
   editor,
   status,
   onBoardFile,
+  onShare,
   children,
 }: Readonly<{
   editor: Editor;
@@ -25,6 +26,7 @@ export function Board({
   status: ReactNode;
   /** A `.aakar` or `.zip` file was dropped on the board. */
   onBoardFile: (file: File) => void;
+  onShare: (action: ShareAction) => void;
   children: ReactNode;
 }>) {
   const { t } = useTranslation();
@@ -112,6 +114,7 @@ export function Board({
             onClose={closeMenu}
             onPaste={() => void pasteFromMenu()}
             onLink={link}
+            onShare={onShare}
           />
         )}
         {ui.connect && <ConnectMenu editor={editor} x={ui.connect.x} y={ui.connect.y} />}

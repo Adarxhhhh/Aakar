@@ -196,7 +196,10 @@
     "link": "Link",
     "copyStyle": "Copy style",
     "pasteStyle": "Paste style",
-    "selectAll": "Select all"
+    "selectAll": "Select all",
+    "copyPng": "Copy as PNG",
+    "copySvg": "Copy as SVG",
+    "exportFrame": "Export frame as image"
   },
   "connect": {
     "label": "Add a component",
@@ -227,7 +230,23 @@
     "exportAll": "Export everything",
     "import": "Import a file",
     "choose": "Choose a file to import",
-    "usage": "Using {{used}} of {{quota}}"
+    "usage": "Using {{used}} of {{quota}}",
+    "home": "Your boards",
+    "back": "Back to the board",
+    "search": "Search boards",
+    "sort": "Sort by",
+    "order": {
+      "updated": "Last changed",
+      "created": "Newest",
+      "name": "Name"
+    },
+    "none": "No board has that in its name.",
+    "blank": "Nothing drawn yet",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{title}}",
+    "confirm": "Delete “{{title}}” for good? A copy in your folder, if there is one, stays there.",
+    "keep": "Keep it",
+    "inUse": "That board is open in another tab. Close it there first."
   },
   "save": {
     "saved": "Saved {{time}}",
@@ -265,5 +284,40 @@
     "restoredSome": "Boards restored: {{added}}. Already here: {{same}}. Could not be read: {{refused}}.",
     "leftOut": "Boards that could not be read and were left out: {{count}}.",
     "tooBigToImport": "This file is over 50 MB, so it cannot be imported again. Remove some pictures and export once more."
+  },
+  "export": {
+    "open": "Export",
+    "title": "Export",
+    "picture": "Picture",
+    "format": "Format",
+    "scale": "Scale",
+    "background": "With background",
+    "dark": "Dark colours",
+    "selection": "Only what is selected",
+    "reopens": "A PNG saved here holds the drawing, so you can drop it back on the board to open it again.",
+    "save": "Save picture",
+    "copy": "Copy picture",
+    "close": "Close",
+    "copied": "Copied.",
+    "saved": "Your browser would not copy it, so it was saved as a file instead.",
+    "smaller": "The board is very large, so the picture was saved at a smaller scale.",
+    "failed": "The picture could not be made. Your board is unchanged."
+  },
+  "folder": {
+    "title": "Advanced: folder sync",
+    "explain": "Keep a copy of every board as a file in a folder you choose, for example one that git or a synced drive looks after.",
+    "unsupported": "This browser cannot write to a folder. Chrome and Edge can. Here, use Export and Import.",
+    "choose": "Choose a folder",
+    "reconnect": "Reconnect folder",
+    "forget": "Stop using this folder",
+    "on": "Boards are also saved to the folder “{{name}}”.",
+    "paused": "The folder “{{name}}” is not connected until you allow it again.",
+    "failed": "The last write to your folder did not work. Your boards are still saved in this browser.",
+    "others": "Files in your folder",
+    "open": "Open",
+    "conflictTitle": "This board differs from its file",
+    "conflict": "The file for “{{title}}” in your folder is not the same as this copy. Use the file version or keep this one? The other is replaced.",
+    "useFile": "Use the file version",
+    "keepThis": "Keep this one"
   }
 }

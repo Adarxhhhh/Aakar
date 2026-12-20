@@ -26,7 +26,8 @@ function watch(page: Page) {
 const canvas = (page: Page) => page.getByRole('img', { name: 'Drawing canvas' });
 const summary = (page: Page) => page.getByTestId('board-summary');
 const saved = (page: Page) => page.getByTestId('save-status');
-const menu = (page: Page) => page.getByRole('button', { name: 'Boards', exact: true });
+const boards = (page: Page) => page.getByRole('button', { name: 'Boards', exact: true });
+const cards = (page: Page) => page.getByRole('list', { name: 'Your boards' }).getByRole('listitem');
 const boardName = (page: Page) => page.getByRole('textbox', { name: 'Board name' });
 const shapes = (count: number) => `Shapes on the board: ${count}.`;
 
@@ -44,15 +45,20 @@ async function box(page: Page, x: number, y: number) {
   await page.mouse.up();
 }
 
-async function download(page: Page, item: string) {
-  await menu(page).click();
+async function download(page: Page, item: 'Export this board' | 'Export everything') {
+  // One is in the export dialog, the other on the home screen.
+  const opener =
+    item === 'Export this board' ? page.getByRole('button', { name: 'Export', exact: true }) : boards(page);
+  await opener.click();
   const waiting = page.waitForEvent('download');
   await page.getByRole('button', { name: item }).click();
   const file = await waiting;
+  if (item === 'Export everything') await page.getByRole('button', { name: 'Back to the board' }).click();
   return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
 }
 
 async function upload(page: Page, name: string, bytes: Buffer) {
+  if (!(await page.getByRole('heading', { name: 'Your boards' }).isVisible())) await boards(page).click();
   await page.getByLabel('Choose a file to import').setInputFiles({
     name,
     mimeType: 'application/octet-stream',
@@ -148,20 +154,20 @@ test('takes boards out as files and brings them back', async ({ page, browser })
   await boardName(page).press('Enter');
   const one = await download(page, 'Export this board');
 
-  await menu(page).click();
+  await boards(page).click();
   await page.getByRole('button', { name: 'New board' }).click();
   await expect(summary(page)).toContainText(shapes(0));
   await upload(page, one.name, one.bytes);
   await expect(summary(page)).toContainText(shapes(1));
   await expect(boardName(page)).toHaveValue('One');
 
-  await menu(page).click();
-  await expect(page.getByRole('list', { name: 'Your boards' }).getByRole('listitem')).toHaveCount(3);
+  await boards(page).click();
+  await expect(cards(page)).toHaveCount(3);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations).toEqual([]);
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Back to the board' }).click();
 
   const all = await download(page, 'Export everything');
   expect(all.name).toMatch(/^aakar-\d{4}-\d{2}-\d{2}\.zip$/);
@@ -189,6 +195,6 @@ test('imports a board dropped on the canvas', async ({ page }) => {
     return transfer;
   }, file.bytes.toString('utf8'));
   await canvas(page).dispatchEvent('drop', { dataTransfer: data });
-  await menu(page).click();
-  await expect(page.getByRole('list', { name: 'Your boards' }).getByRole('listitem')).toHaveCount(2);
+  await boards(page).click();
+  await expect(cards(page)).toHaveCount(2);
 });

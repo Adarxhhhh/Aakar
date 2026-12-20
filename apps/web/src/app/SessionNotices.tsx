@@ -41,15 +41,51 @@ function Stopped({ session, state }: Props) {
   );
 }
 
+/** The folder's copy of this board says something else. */
+function Conflict({ session, title }: Readonly<{ session: Session; title: string }>) {
+  const { t } = useTranslation();
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  return (
+    <dialog open className={styles.stopped} aria-labelledby="conflict-title">
+      <h2 id="conflict-title">{t('folder.conflictTitle')}</h2>
+      <p>{t('folder.conflict', { title })}</p>
+      <div className={styles.actions}>
+        <button
+          ref={first}
+          type="button"
+          className={styles.button}
+          onClick={() => void session.settleConflict('file')}
+        >
+          {t('folder.useFile')}
+        </button>
+        <button type="button" className={styles.button} onClick={() => void session.settleConflict('keep')}>
+          {t('folder.keepThis')}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export function SessionNotices({ session, state }: Props) {
   const { t } = useTranslation();
-  const { usage, notice, status } = state;
+  const { usage, notice, status, conflict, folder } = state;
   const full = usage && usage.used / usage.quota >= NEARLY_FULL ? usage : null;
 
   return (
     <>
       {(status === 'blocked' || status === 'damaged') && <Stopped session={session} state={state} />}
+      {conflict && <Conflict session={session} title={conflict.title} />}
       <div className={styles.notices}>
+        {folder.status === 'paused' && (
+          <output className={styles.notice}>
+            <span>{t('folder.paused', { name: folder.name })}</span>
+            <button type="button" className={styles.button} onClick={() => void session.reconnectFolder()}>
+              {t('folder.reconnect')}
+            </button>
+          </output>
+        )}
+        {folder.failed && <output className={styles.notice}>{t('folder.failed')}</output>}
         {status === 'readonly' && (
           <output className={styles.notice}>
             <span>{t('tab.looking')}</span>

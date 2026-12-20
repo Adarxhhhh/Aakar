@@ -11,12 +11,16 @@ interface Props {
   onClose: () => void;
   onPaste: () => void;
   onLink: () => void;
+  onShare: (action: ShareAction) => void;
 }
+
+/** The selection, or the whole board when nothing is selected. */
+export type ShareAction = 'copyPng' | 'copySvg' | 'exportFrame';
 
 /** `⌘` on Apple keyboards, `Ctrl` elsewhere. */
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl ';
 
-export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink }: Readonly<Props>) {
+export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink, onShare }: Readonly<Props>) {
   const { t } = useTranslation();
   const menu = useRef<HTMLDivElement>(null);
   const some = ui.selected > 0;
@@ -30,6 +34,8 @@ export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink }: Read
   // The browser fills the clipboard through the same event as the keyboard does.
   add(some, 'cut', () => document.execCommand('cut'), `${MOD}X`);
   add(some, 'copy', () => document.execCommand('copy'), `${MOD}C`);
+  add(ui.count > 0, 'copyPng', () => onShare('copyPng'));
+  add(ui.count > 0, 'copySvg', () => onShare('copySvg'));
   add(true, 'paste', onPaste, `${MOD}V`);
   add(some, 'duplicate', () => editor.duplicate(), `${MOD}D`);
   add(some, 'delete', () => editor.deleteSelection());
@@ -45,6 +51,9 @@ export function ContextMenu({ editor, ui, x, y, onClose, onPaste, onLink }: Read
   add(some, 'copyStyle', () => editor.copyStyle(), `${MOD}Alt C`);
   add(some, 'pasteStyle', () => editor.pasteStyle(), `${MOD}Alt V`);
   add(!some, 'selectAll', () => editor.selectAll(), `${MOD}A`);
+
+  const chosen = editor.selectedElements();
+  add(chosen.length === 1 && chosen[0]!.type === 'frame', 'exportFrame', () => onShare('exportFrame'));
 
   const buttons = () => [...menu.current!.querySelectorAll('button')];
 

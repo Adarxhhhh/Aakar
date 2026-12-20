@@ -19,6 +19,7 @@ export function arrowhead(
   [dx, dy]: Point,
   size: number,
   base: Options,
+  canvas: string = CANVAS,
 ): Drawable[] {
   const at = (back: number, across = 0): [number, number] => [
     tip[0] - dx * back - dy * across,
@@ -28,7 +29,7 @@ export function arrowhead(
   const stroke = (from: [number, number], to: [number, number]) => generator.line(...from, ...to, line);
   const paint = (filled: boolean): Options => ({
     ...line,
-    fill: filled ? base.stroke : CANVAS,
+    fill: filled ? base.stroke : canvas,
     fillStyle: 'solid',
   });
   const half = size / 2;

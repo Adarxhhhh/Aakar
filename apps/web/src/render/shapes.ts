@@ -14,7 +14,8 @@ import {
   type ElementOf,
   type Point,
 } from '../engine/index.ts';
-import { arrowhead } from './arrowheads.ts';
+import { arrowhead, CANVAS } from './arrowheads.ts';
+import { isDimmed, toDisplayed } from './darkMode.ts';
 import { fontOf } from './fonts.ts';
 
 const HEAD = 16;
@@ -85,7 +86,9 @@ function heads(element: ElementOf<'arrow'>): Drawable[] {
     // A short arrow gets a smaller head, so the head never swallows it.
     const reach = Math.hypot(tip[0] - next[0], tip[1] - next[1]);
     const size = Math.max(6, Math.min(HEAD, reach / 2)) + element.strokeWidth;
-    return arrowhead(generator, kind, tip, endDirection(points, curved, end), size, base);
+    // An open head is filled with the page's colour, to hide the line running into it.
+    const canvas = isDimmed(element) ? toDisplayed(CANVAS) : CANVAS;
+    return arrowhead(generator, kind, tip, endDirection(points, curved, end), size, base, canvas);
   });
 }
 
@@ -170,6 +173,32 @@ export function shapeOf(element: Element): Shape {
 /** Room needed around the element's box for stroke width, wobble and arrowheads. */
 export function overhang(element: Element): number {
   return 14 + element.strokeWidth * 4 + bulge(element);
+}
+
+/** One stroke or fill of a sketched shape, as SVG describes it. */
+export interface Outline {
+  d: string;
+  stroke?: { colour: string; width: number; dash?: number[] };
+  fill?: string;
+  /** How overlapping parts of a fill count, chosen as the canvas painter chooses it. */
+  evenOdd?: boolean;
+}
+
+/** A sketched shape as path data, matching what the canvas paints. */
+export function outlinesOf(drawables: readonly Drawable[]): Outline[] {
+  return drawables.flatMap(({ shape, sets, options: o }) =>
+    sets.map((set): Outline => {
+      const d = generator.opsToPath(set);
+      if (set.type === 'fillPath') {
+        return { d, fill: o.fill, evenOdd: shape === 'curve' || shape === 'polygon' || shape === 'path' };
+      }
+      if (set.type === 'fillSketch') {
+        const width = o.fillWeight < 0 ? o.strokeWidth / 2 : o.fillWeight;
+        return { d, stroke: { colour: o.fill!, width } };
+      }
+      return { d, stroke: { colour: o.stroke, width: o.strokeWidth, dash: o.strokeLineDash } };
+    }),
+  );
 }
 
 const painters = new WeakMap<object, RoughCanvas>();

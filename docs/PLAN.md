@@ -111,15 +111,16 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       a `.zip` of everything (`files/`), and a board menu. 250 unit and property tests and the browser tests
       in three engines pass. With 2,000 elements, pan, zoom and one-element drag still hold 60 fps. Section
       15.4 item 4 is met. M3 finishes in phase 7.
-- Phase 7 notes: add "Copy as PNG", "Copy as SVG" and a frame's "Export frame as image" to the context
-  menu. The home screen replaces the board menu's list, and adds thumbnails (not stored yet) and deleting a
-  board. For folder sync, `writeAakar`, `readAakar` and `fileName` are ready.
+- [x] Phase 7 (M3b): PNG and SVG export and copying, a drawing carried inside each PNG, folder sync and a home
+      screen (D42 to D46). 293 unit and property tests and the browser tests in three engines pass. M3 is
+      complete.
+- Phase 9 and 10 notes: the home screen still needs its cards for problems (section 13.9).
 - Phase 8 notes: quick connect reads a short list (`apps/web/src/data/components.json`); replace it with
   the component library, and give zone frames their dashed border and tint.
 - Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
-  Settings, "Delete all my data" (section 12.7). From the second database version on, offer "Export
-  everything" before upgrading (section 12.1).
+  Settings, "Delete all my data" (section 12.7). Move folder sync from the home screen into Settings (D44).
+  Before any database version that rewrites stored data, offer "Export everything" (section 12.1).
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.

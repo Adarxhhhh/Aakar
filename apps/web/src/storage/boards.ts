@@ -20,13 +20,14 @@ export interface StoredBoard extends BoardData {
 export interface BoardSummary {
   id: string;
   title: string;
+  createdAt: number;
   updatedAt: number;
 }
 
 /** Most recently changed first. */
 export async function listBoards(db: AakarDB): Promise<BoardSummary[]> {
   const rows = await db.boards.orderBy('updatedAt').reverse().toArray();
-  return rows.map(({ id, meta, updatedAt }) => ({ id, title: meta.title, updatedAt }));
+  return rows.map(({ id, meta, createdAt, updatedAt }) => ({ id, title: meta.title, createdAt, updatedAt }));
 }
 
 const tables = (db: AakarDB) => [db.boards, db.scenes, db.elements, db.files, db.notes];
@@ -39,6 +40,29 @@ export async function createBoard(db: AakarDB, id: string, data: BoardData): Pro
     await db.elements.bulkAdd(elements.map((element) => ({ boardId: id, id: element.id, element })));
     await db.files.bulkAdd(files.map((file) => ({ ...file, boardId: id })));
     await db.notes.add({ boardId: id, notes });
+  });
+}
+
+const everything = (db: AakarDB) => [...tables(db), db.thumbnails, db.mirrored];
+
+/** The caller must hold the board's lock. */
+export async function deleteBoard(db: AakarDB, id: string): Promise<void> {
+  await db.transaction('rw', everything(db), async () => {
+    await db.elements.where('boardId').equals(id).delete();
+    await db.files.where('boardId').equals(id).delete();
+    for (const table of [db.boards, db.scenes, db.notes, db.thumbnails, db.mirrored]) {
+      await table.delete(id);
+    }
+  });
+}
+
+/** Puts other contents in place of a board's own. The caller must hold the board's lock. */
+export async function replaceBoard(db: AakarDB, id: string, data: BoardData): Promise<void> {
+  await db.transaction('rw', everything(db), async () => {
+    const record = await db.mirrored.get(id);
+    await deleteBoard(db, id);
+    await createBoard(db, id, data);
+    if (record) await db.mirrored.put(record);
   });
 }
 

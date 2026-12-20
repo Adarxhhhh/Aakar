@@ -2,6 +2,7 @@
 import { useCallback, useEffect, type RefObject } from 'react';
 import type { Editor } from '../../editor/editor';
 import { fromBase64, readClipboard, type Clipboard } from '../../engine';
+import { drawingIn } from '../../files/drawing';
 import { logError } from '../../shared/logger';
 import { readPicture, type Refusal } from './pictures';
 
@@ -113,10 +114,14 @@ export function useClipboard(
       const bounds = root.current?.getBoundingClientRect();
       if (!bounds) return;
       const files = [...event.dataTransfer!.files];
-      const boards = files.filter((file) => /\.(aakar|zip)$/i.test(file.name));
-      boards.forEach(takeBoard);
-      const pictures = files.filter((file) => !boards.includes(file));
-      void addPictures(pictures, [event.clientX - bounds.left, event.clientY - bounds.top]);
+      const at: [number, number] = [event.clientX - bounds.left, event.clientY - bounds.top];
+      void (async () => {
+        for (const file of files) {
+          // A PNG exported from here carries its drawing, and is opened rather than placed.
+          if (/\.(aakar|zip)$/i.test(file.name) || (await drawingIn(file)) !== null) takeBoard(file);
+          else await addPictures([file], at);
+        }
+      })();
     };
 
     window.addEventListener('copy', onCopy);

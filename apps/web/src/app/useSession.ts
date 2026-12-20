@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Editor } from '../editor/editor';
 import { browserEnvironment } from '../engine';
 import { Session, type SessionState } from '../storage/session';
+import { folderSystem } from './folders';
 import i18n from './i18n';
 import { loadTheme, type ThemeChoice } from './theme';
 
@@ -17,6 +18,7 @@ function createSession(editor: Editor, setTheme: (theme: ThemeChoice) => void): 
       apply: ({ theme }) => theme && setTheme(theme),
     },
     storage: navigator.storage,
+    folders: folderSystem(),
     // The address names the board, so that reloading a tab opens the same one.
     opened: (id) => history.replaceState(history.state, '', `#board=${id}`),
   });
@@ -30,7 +32,7 @@ export function useSession(editor: Editor, setTheme: (theme: ThemeChoice) => voi
   useEffect(() => {
     void session.start(ADDRESS.exec(location.hash)?.[1]);
     const onHidden = () => {
-      if (document.visibilityState === 'hidden') void session.flush();
+      if (document.visibilityState === 'hidden') void session.hidden();
     };
     const onClose = () => session.closing();
     document.addEventListener('visibilitychange', onHidden);
