@@ -74,6 +74,13 @@
         "hint": "Say that users control what reaches them."
       },
       {
+        "id": "later",
+        "label": "sending later and checking delivery",
+        "aliases": ["schedule", "send later", "delivery status", "track delivery", "whether delivered"],
+        "criterion": "functional_scope",
+        "hint": "Say whether a sender can pick a time and learn what happened."
+      },
+      {
         "id": "urgent",
         "label": "urgent messages going quickly",
         "aliases": ["within a few second", "latency", "priority", "urgent", "time critical"],

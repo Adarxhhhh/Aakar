@@ -72,6 +72,13 @@
         "hint": "Say what watchers see and how soon."
       },
       {
+        "id": "close",
+        "label": "closing on time and naming the winner",
+        "aliases": ["winner", "highest bid wins", "auction closes", "close auction", "auction ends"],
+        "criterion": "functional_scope",
+        "hint": "Say what happens when the time runs out."
+      },
+      {
         "id": "consistency",
         "label": "accepting bids correctly",
         "aliases": ["strong consistency", "correct order", "consistent", "no lost bid", "fairness"],
@@ -194,7 +201,7 @@
         "id": "queue",
         "label": "an ordered log of bids",
         "anyOf": ["queue", "stream_log", "kafka", "sqs"],
-        "required": true,
+        "required": false,
         "hint": "A log takes a burst and keeps bids in order."
       },
       {

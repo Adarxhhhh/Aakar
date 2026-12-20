@@ -34,7 +34,7 @@
   "referenceNotes": {
     "scaleHints": [
       "100 TB with three copies is 300 TB, over a hundred machines at a few terabytes each.",
-      "Writes spread evenly are under a thousand a second per machine."
+      "Spread evenly, even with three copies that is only a few thousand operations a second for each machine."
     ],
     "keyChallenges": [
       "Partitioning and rebalancing.",

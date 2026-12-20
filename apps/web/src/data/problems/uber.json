@@ -243,13 +243,13 @@
       {
         "id": "positions",
         "label": "updating a driver’s position",
-        "path": ["client_mobile", "service|api_gateway|load_balancer", "service", "cache|db_key_value"],
+        "path": ["client_mobile", "service|api_gateway|load_balancer", "cache|db_key_value"],
         "hint": "Trace a position report into the index."
       },
       {
         "id": "request",
         "label": "matching a ride",
-        "path": ["client_mobile|client_web", "service|api_gateway", "service", "cache|db_key_value"],
+        "path": ["client_mobile|client_web", "service|api_gateway|load_balancer", "cache|db_key_value"],
         "hint": "Trace a ride request to the search for nearby drivers."
       }
     ],

@@ -57,7 +57,10 @@
           "search by location",
           "search by category",
           "search by name",
-          "nearby"
+          "nearby",
+          "sort result",
+          "filter result",
+          "sort and filter"
         ],
         "weight": 2,
         "criterion": "functional_scope",

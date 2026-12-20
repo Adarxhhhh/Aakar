@@ -69,6 +69,13 @@
         "hint": "Decide whether files and folders can be shared."
       },
       {
+        "id": "versions",
+        "label": "going back to an earlier version",
+        "aliases": ["earlier version", "old version", "version history", "restore", "previous version"],
+        "criterion": "functional_scope",
+        "hint": "People can go back to an older copy of a file, so say so."
+      },
+      {
         "id": "large_files",
         "label": "how large a file may be",
         "aliases": ["large file", "file size", "50 gb", "50gb", "resumable"],
@@ -90,7 +97,7 @@
           "not in scope",
           "collaborative editing",
           "real time editing",
-          "version history"
+          "file preview"
         ],
         "criterion": "clarification_and_scope",
         "hint": "Name at least one thing you will not design."
@@ -108,7 +115,7 @@
       {
         "id": "chunk",
         "label": "the pieces of a file",
-        "aliases": ["chunk", "block", "part", "file chunk"],
+        "aliases": ["chunk", "block", "file chunk", "file piece"],
         "criterion": "coverage",
         "hint": "A large file is easier to handle in pieces."
       },

@@ -193,7 +193,7 @@
         "id": "metrics",
         "label": "monitoring of allowed and refused requests",
         "anyOf": ["monitoring", "logging", "metrics", "prometheus"],
-        "required": true,
+        "required": false,
         "hint": "Without numbers you cannot tell a good limit from a bad one."
       },
       {

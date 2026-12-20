@@ -73,6 +73,13 @@
         "hint": "Decide whether people may pick the ending of a link."
       },
       {
+        "id": "expiry",
+        "label": "links that stop working after a date",
+        "aliases": ["expiry", "expire", "expiration", "time to live", "ttl"],
+        "criterion": "functional_scope",
+        "hint": "The brief lets a link stop working on a date, so say how."
+      },
+      {
         "id": "latency",
         "label": "a target for how fast redirects are",
         "aliases": ["latency", "fast redirect", "redirect time", "p99", "millisecond"],
@@ -89,7 +96,7 @@
       {
         "id": "excluded",
         "label": "what is left out, such as counts or accounts",
-        "aliases": ["out of scope", "not in scope", "analytics", "expiry", "user account"],
+        "aliases": ["out of scope", "not in scope", "analytics", "user account", "custom domain"],
         "criterion": "clarification_and_scope",
         "hint": "Name at least one thing you will not design."
       }

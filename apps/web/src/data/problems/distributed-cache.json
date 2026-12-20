@@ -206,7 +206,7 @@
         "id": "monitoring",
         "label": "monitoring of hit rate and memory",
         "anyOf": ["monitoring", "metrics", "hit rate", "prometheus"],
-        "required": true,
+        "required": false,
         "hint": "A cache that is not measured may not be helping."
       },
       {
@@ -221,7 +221,7 @@
       {
         "id": "read",
         "label": "reading a key",
-        "path": ["client_third_party|client_web|client_mobile|service", "cache|reverse_proxy", "cache"],
+        "path": ["client_third_party|client_web|client_mobile|service", "cache|reverse_proxy"],
         "hint": "Trace a read to the server that owns the key."
       },
       {

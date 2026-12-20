@@ -192,7 +192,7 @@
       {
         "id": "phone",
         "label": "storage on the phone",
-        "anyOf": ["client_mobile", "local database", "on device storage", "sqlite", "local buffer"],
+        "anyOf": ["local database", "on device storage", "sqlite", "local buffer"],
         "required": true,
         "hint": "The phone must hold points until they can be sent."
       },

@@ -60,7 +60,17 @@
       {
         "id": "query",
         "label": "advertisers querying clicks over time",
-        "aliases": ["advertiser query", "per minute", "metrics", "report", "click over time", "dashboard"],
+        "aliases": [
+          "advertiser query",
+          "per minute",
+          "metrics",
+          "report",
+          "click over time",
+          "dashboard",
+          "historical",
+          "over months",
+          "compare campaign"
+        ],
         "weight": 2,
         "criterion": "functional_scope",
         "hint": "Say what advertisers can ask and at what time step."
@@ -178,7 +188,7 @@
       {
         "id": "signed",
         "label": "proving a click came from a real showing",
-        "aliases": ["signature", "signed impression", "hmac", "impression_id", "token"],
+        "aliases": ["signature", "signed impression", "hmac", "impression_id", "signed token"],
         "criterion": "requirement_coverage",
         "hint": "Say how a made-up click is told from a real one."
       }

@@ -79,6 +79,19 @@
         "hint": "Decide what a shopper can do after ordering."
       },
       {
+        "id": "search",
+        "label": "searching the items on offer",
+        "aliases": [
+          "search item",
+          "search for item",
+          "search product",
+          "search the catalogue",
+          "browse item"
+        ],
+        "criterion": "functional_scope",
+        "hint": "Say how a shopper finds an item."
+      },
+      {
         "id": "no_oversell",
         "label": "never selling the same item twice",
         "aliases": ["oversell", "double sell", "sold twice", "strong consistency", "consistent order"],

@@ -73,6 +73,13 @@
         "hint": "Say that people scroll through recent posts."
       },
       {
+        "id": "react",
+        "label": "liking and commenting on posts",
+        "aliases": ["like and comment", "like a post", "comment on", "reaction", "likes"],
+        "criterion": "functional_scope",
+        "hint": "Say what readers can do with a post."
+      },
+      {
         "id": "latency",
         "label": "a target for loading the feed",
         "aliases": ["latency", "500ms", "fast feed", "load time", "millisecond"],

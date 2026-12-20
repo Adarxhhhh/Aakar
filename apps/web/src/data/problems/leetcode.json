@@ -33,7 +33,7 @@
   ],
   "referenceNotes": {
     "scaleHints": [
-      "100,000 entrants submitting a few times each can peak at thousands of runs a second.",
+      "100,000 entrants submitting a few times each is a few hundred thousand runs, bunched into bursts of hundreds or more a second.",
       "Problem pages are small and change rarely."
     ],
     "keyChallenges": [

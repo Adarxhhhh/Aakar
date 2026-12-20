@@ -98,7 +98,7 @@
       {
         "id": "event",
         "label": "the event",
-        "aliases": ["event", "concert", "show", "match"],
+        "aliases": ["event", "concert", "game", "performance"],
         "criterion": "coverage",
         "hint": "Name the thing tickets are for."
       },
