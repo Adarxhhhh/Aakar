@@ -8,7 +8,8 @@ templates and a capacity calculator, is built in. Boards are saved in your brows
 home screen, and can be exported as PNG, SVG or `.aakar` files.
 
 Since 1.0: a new board can be an interview, with a problem and its starting point, steps, a timer and notes
-for each step. 52 practice problems are built in. Feedback on your design is not built yet. See
+for each step. 52 practice problems are built in. An outline lists the board as a tree, from which it can be
+renamed and joined up by keyboard. Feedback on your design is not built yet. See
 [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
@@ -37,6 +38,15 @@ pnpm audit                     # known vulnerabilities
 pnpm check:problems            # the 52 problem files (also part of the unit tests)
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M6
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Press `Ctrl/Cmd K`, type `outline` and press `Enter`, or press **Outline** in the bottom bar.
+3. Add a few components with `/`. In the outline, move with the arrow keys and press `Enter` to select one.
+   `F2` renames it; **Connect to…** joins it to another.
+4. Each row shows the id a check will know it by. `fixtures/boards/` holds sample boards and, beside each,
+   the input a check would be given for it.
 
 ## Demo: M5b
 

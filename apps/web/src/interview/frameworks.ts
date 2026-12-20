@@ -50,6 +50,12 @@ export const frameworkSchema = z
     name: words,
     version: z.number().int().min(1),
     description: words,
+    /** The step that an element with no step of its own counts towards. */
+    untaggedStepId: id,
+    /** The step that whatever is inside a deep-dive frame counts towards. */
+    deepDiveStepId: id,
+    /** The steps expected to have notes, or words on the board. */
+    notedSteps: z.array(id).max(9),
     steps: z.array(stepSchema).min(1).max(9),
   })
   .refine((framework) => sumsToOne(framework.steps.map((step) => step.timeShare)), {
@@ -57,7 +63,12 @@ export const frameworkSchema = z
   })
   .refine((framework) => new Set(framework.steps.map((step) => step.id)).size === framework.steps.length, {
     message: 'step ids must differ',
-  });
+  })
+  .refine(
+    ({ steps, untaggedStepId, deepDiveStepId, notedSteps }) =>
+      [untaggedStepId, deepDiveStepId, ...notedSteps].every((id) => steps.some((step) => step.id === id)),
+    { message: 'the steps named must be among the steps' },
+  );
 
 export type Framework = z.infer<typeof frameworkSchema>;
 export type Step = Framework['steps'][number];

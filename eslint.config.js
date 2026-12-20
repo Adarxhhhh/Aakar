@@ -37,8 +37,13 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.serviceworker, __PRECACHE__: 'readonly' } },
   },
   {
-    // Architecture rule 1: the engine, renderer and editor never import from React or the app shell.
-    files: ['apps/web/src/engine/**', 'apps/web/src/render/**', 'apps/web/src/editor/**'],
+    // Architecture rule 1: the engine, renderer, editor and serializer never import from React or the app shell.
+    files: [
+      'apps/web/src/engine/**',
+      'apps/web/src/render/**',
+      'apps/web/src/editor/**',
+      'apps/web/src/serialize/**',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

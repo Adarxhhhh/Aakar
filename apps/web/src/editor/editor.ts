@@ -26,6 +26,7 @@ import {
   linkSchema,
   locate,
   outlineExit,
+  pathGeometry,
   snapBox,
   snapToGrid,
   worldPoints,
@@ -1059,7 +1060,11 @@ export class Editor {
   /** The words on an arrow, as typed in the inspector. None takes the label off. */
   setArrowLabel(id: string, words: string): void {
     const arrow = this.engine.get(id);
-    if (arrow?.type !== 'arrow' || arrow.locked) return;
+    if (arrow?.type === 'arrow' && !arrow.locked) this.setBoundWords(arrow, words);
+  }
+
+  private setBoundWords(holder: Element, words: string): void {
+    const { id } = holder;
     const label = this.engine.labelOf(id);
     const text = words.trim().slice(0, LIMITS.text);
     if (label) {
@@ -1068,7 +1073,7 @@ export class Editor {
       return;
     }
     if (!text) return;
-    const { strokeColor, opacity, x, y } = arrow;
+    const { strokeColor, opacity, x, y } = holder;
     const element = this.newText(x, y, {
       strokeColor,
       opacity,
@@ -1079,6 +1084,71 @@ export class Editor {
       text,
     });
     this.run({ type: 'addElements', elements: [element] });
+  }
+
+  // What the Outline view does, which needs no pointer.
+
+  /** Selects one element and brings it into view. */
+  show(id: string): void {
+    const element = this.engine.get(id);
+    if (!element || element.isDeleted) return;
+    this.finish();
+    this.setTool('select');
+    this.engine.select([id]);
+    this.reveal(boundsOf(element));
+    this.emit(false);
+  }
+
+  /** Gives an element new words: a frame's name, a free text's words, or anything else's label. */
+  rename(id: string, words: string): void {
+    if (this.readOnly) return;
+    this.finish();
+    const element = this.engine.get(id);
+    if (!element || element.isDeleted || element.locked) return;
+    const text = words.trim().slice(0, LIMITS.text);
+    // A frame keeps its name, and a free text is not emptied away.
+    if (element.type === 'frame') {
+      const name = text.replace(/\s+/g, ' ').slice(0, 200);
+      if (name && name !== element.name) this.run({ type: 'renameFrame', id, name });
+    } else if (element.type === 'text') {
+      if (text && text !== element.originalText) this.run({ type: 'editText', id, text });
+    } else this.setBoundWords(element, text);
+  }
+
+  /** Draws a bound arrow from one shape to another. Returns its id, or null if they cannot be joined. */
+  connect(
+    from: string,
+    to: string,
+    { label = '', mode = 'sync' }: { label?: string; mode?: EdgeMeta['mode'] } = {},
+  ): string | null {
+    if (this.readOnly || from === to) return null;
+    this.finish();
+    const [source, target] = [this.engine.get(from), this.engine.get(to)];
+    if (!source || !target || source.isDeleted || target.isDeleted) return null;
+    if (!isBindable(source) || !isBindable(target)) return null;
+    const bound = (elementId: string) => ({ elementId, focus: 0, gap: BIND_GAP });
+    const looks = this.looks();
+    const arrow = createElement(
+      {
+        ...looks.shape,
+        ...pathGeometry([centre(source), centre(target)]),
+        type: 'arrow',
+        roundness: null,
+        backgroundColor: 'transparent',
+        strokeStyle: mode === 'async' ? 'dashed' : 'solid',
+        startBinding: bound(from),
+        endBinding: bound(to),
+        customData: { sd: { mode } },
+      },
+      this.env,
+    );
+    const words = label.trim().slice(0, LIMITS.text);
+    const held = { textAlign: 'center', verticalAlign: 'middle', containerId: arrow.id };
+    const text = words ? [looseText(words, centre(source), { env: this.env, looks }, held)] : [];
+    this.run({ type: 'addElements', elements: [arrow, ...text] });
+    if (!this.engine.get(arrow.id)) return null;
+    this.show(arrow.id);
+    return arrow.id;
   }
 
   // Quick connect.

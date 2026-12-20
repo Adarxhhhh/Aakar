@@ -3,6 +3,9 @@
   "name": "Six steps",
   "version": 1,
   "description": "Requirements, entities, API, data flow, high-level design and deep dives.",
+  "untaggedStepId": "high_level_design",
+  "deepDiveStepId": "deep_dives",
+  "notedSteps": ["requirements", "core_entities", "api"],
   "steps": [
     {
       "id": "requirements",

@@ -1,0 +1,31 @@
+{
+  "type": "aakar",
+  "version": 1,
+  "generator": "aakar",
+  "exportedAt": "2026-12-20T00:00:00.000Z",
+  "board": {
+    "title": "Nothing yet",
+    "problem": {
+      "title": "",
+      "summary": ""
+    },
+    "level": "senior",
+    "frameworkId": "standard-v1",
+    "mode": "practice",
+    "activeStepId": "requirements",
+    "timer": {
+      "elapsedByStepSec": {},
+      "startedAt": null,
+      "pausedAt": null
+    },
+    "createdAt": 1000,
+    "updatedAt": 1000
+  },
+  "elements": [],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": null
+  },
+  "files": {},
+  "notes": {}
+}

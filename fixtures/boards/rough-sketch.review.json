@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "problem": {
+    "title": "Ride matching",
+    "summary": ""
+  },
+  "level": "mid",
+  "framework": {
+    "id": "classic-4",
+    "steps": [
+      {
+        "id": "scope",
+        "title": "Understand and scope",
+        "timeShare": 0.2
+      },
+      {
+        "id": "design",
+        "title": "High-level design",
+        "timeShare": 0.35
+      },
+      {
+        "id": "deep_dives",
+        "title": "Deep dive",
+        "timeShare": 0.35
+      },
+      {
+        "id": "wrap_up",
+        "title": "Wrap-up",
+        "timeShare": 0.1
+      }
+    ]
+  },
+  "timing": {
+    "totalSec": 0,
+    "perStepSec": {}
+  },
+  "notes": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "kind": "client_mobile",
+        "kindSource": "inferred",
+        "label": "Mobile app",
+        "stepId": "design",
+        "pos": {
+          "col": 0,
+          "row": 0
+        }
+      },
+      {
+        "id": "n2",
+        "kind": "service",
+        "kindSource": "inferred",
+        "label": "API server",
+        "stepId": "design",
+        "pos": {
+          "col": 1,
+          "row": 0
+        }
+      },
+      {
+        "id": "n3",
+        "kind": "cache",
+        "kindSource": "inferred",
+        "label": "redis",
+        "stepId": "design",
+        "pos": {
+          "col": 2,
+          "row": 0
+        }
+      },
+      {
+        "id": "n4",
+        "kind": "db_sql",
+        "kindSource": "inferred",
+        "label": "Postgres",
+        "stepId": "design",
+        "pos": {
+          "col": 1,
+          "row": 1
+        }
+      },
+      {
+        "id": "n5",
+        "kind": "generic_box",
+        "kindSource": "unknown",
+        "label": "Matcher",
+        "stepId": "design",
+        "pos": {
+          "col": 2,
+          "row": 1
+        }
+      },
+      {
+        "id": "n6",
+        "kind": "generic_box",
+        "kindSource": "unknown",
+        "label": "",
+        "stepId": "design",
+        "pos": {
+          "col": 3,
+          "row": 1
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "n1",
+        "to": "n2",
+        "bidirectional": true,
+        "mode": "sync",
+        "stepId": "design",
+        "bindingSource": "bound"
+      },
+      {
+        "id": "e2",
+        "from": "n2",
+        "to": "n4",
+        "bidirectional": false,
+        "mode": "sync",
+        "stepId": "design",
+        "bindingSource": "bound"
+      },
+      {
+        "id": "e3",
+        "from": "n2",
+        "to": "n5",
+        "bidirectional": false,
+        "label": "match",
+        "mode": "sync",
+        "stepId": "design",
+        "bindingSource": "bound"
+      },
+      {
+        "id": "e4",
+        "from": "n2",
+        "to": "n3",
+        "bidirectional": false,
+        "mode": "sync",
+        "stepId": "design",
+        "bindingSource": "snapped"
+      }
+    ],
+    "zones": [],
+    "annotations": [
+      {
+        "id": "a1",
+        "text": "Ask about peak load"
+      }
+    ],
+    "flowSummary": "client_mobile -> service -> cache, db_sql, \"Matcher\"",
+    "stats": {
+      "nodeCount": 6,
+      "edgeCount": 4,
+      "unknownKindCount": 2
+    }
+  },
+  "lints": [
+    {
+      "id": "unlabelled_node",
+      "severity": "warn",
+      "message": "One component has no label.",
+      "targets": [
+        "n6"
+      ]
+    },
+    {
+      "id": "dangling_arrow",
+      "severity": "warn",
+      "message": "The arrow near “Matcher” is not connected at one end.",
+      "targets": [
+        "d1",
+        "n5"
+      ],
+      "stepId": "design"
+    },
+    {
+      "id": "orphan_node",
+      "severity": "info",
+      "message": "The component is not connected to anything.",
+      "targets": [
+        "n6"
+      ],
+      "stepId": "design"
+    },
+    {
+      "id": "no_entry_point",
+      "severity": "info",
+      "message": "No load balancer, gateway, proxy or CDN stands between the clients and the services.",
+      "targets": [
+        "n2"
+      ]
+    },
+    {
+      "id": "single_instance_datastore",
+      "severity": "info",
+      "message": "“redis” has a single copy and no replica.",
+      "targets": [
+        "n3"
+      ],
+      "stepId": "design"
+    },
+    {
+      "id": "single_instance_datastore",
+      "severity": "info",
+      "message": "“Postgres” has a single copy and no replica.",
+      "targets": [
+        "n4"
+      ],
+      "stepId": "design"
+    },
+    {
+      "id": "unlabelled_edges_ratio",
+      "severity": "info",
+      "message": "More than half of the arrows do not say what they carry.",
+      "targets": [
+        "e1",
+        "e2",
+        "e4"
+      ]
+    },
+    {
+      "id": "step_notes_empty",
+      "severity": "warn",
+      "message": "Nothing is written yet for Understand and scope.",
+      "targets": [],
+      "stepId": "scope"
+    },
+    {
+      "id": "estimates_missing",
+      "severity": "info",
+      "message": "No capacity estimates are recorded.",
+      "targets": []
+    }
+  ],
+  "images": [],
+  "rubric": {
+    "scope": {
+      "title": "Understand and scope",
+      "goal": "Agree the problem and its size.",
+      "pitfalls": [
+        "Starting to draw at once."
+      ],
+      "expectation": "Covers it clearly, with reasons.",
+      "criteria": [
+        {
+          "id": "scope_set",
+          "label": "The scope is clear",
+          "weight": 0.6,
+          "anchors": {
+            "0": "Nothing agreed.",
+            "2": "Features listed, limits unclear.",
+            "4": "A short list of features and exclusions."
+          }
+        },
+        {
+          "id": "scale_stated",
+          "label": "The scale is stated",
+          "weight": 0.4,
+          "anchors": {
+            "0": "No numbers.",
+            "2": "A few numbers.",
+            "4": "Numbers that the design later uses."
+          }
+        }
+      ]
+    },
+    "design": {
+      "title": "High-level design",
+      "goal": "Draw the parts and how data moves.",
+      "pitfalls": [
+        "Parts with no purpose."
+      ],
+      "expectation": "Covers it clearly, with reasons.",
+      "criteria": [
+        {
+          "id": "design_complete",
+          "label": "The design does the job",
+          "weight": 0.6,
+          "anchors": {
+            "0": "No design.",
+            "2": "Gaps in the main path.",
+            "4": "Every feature has a path."
+          }
+        },
+        {
+          "id": "choices_reasoned",
+          "label": "Choices have reasons",
+          "weight": 0.4,
+          "anchors": {
+            "0": "None given.",
+            "2": "Some given.",
+            "4": "Important choices are justified."
+          }
+        }
+      ]
+    },
+    "deep_dives": {
+      "title": "Deep dive",
+      "goal": "Take the hardest part further.",
+      "pitfalls": [
+        "Buzzwords with no detail."
+      ],
+      "expectation": "Covers it clearly, with reasons.",
+      "criteria": [
+        {
+          "id": "depth",
+          "label": "It goes deep",
+          "weight": 0.6,
+          "anchors": {
+            "0": "Not attempted.",
+            "2": "Described but not weighed.",
+            "4": "Mechanism and trade-offs are clear."
+          }
+        },
+        {
+          "id": "relevance",
+          "label": "It matters to the goals",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Unrelated.",
+            "2": "Loosely related.",
+            "4": "Answers a stated need."
+          }
+        }
+      ]
+    },
+    "wrap_up": {
+      "title": "Wrap-up",
+      "goal": "Say what could go wrong and what comes next.",
+      "pitfalls": [
+        "Ending without looking back."
+      ],
+      "expectation": "Covers it clearly, with reasons.",
+      "criteria": [
+        {
+          "id": "risks",
+          "label": "Risks are named",
+          "weight": 0.6,
+          "anchors": {
+            "0": "None.",
+            "2": "One or two.",
+            "4": "Bottlenecks and failures, with responses."
+          }
+        },
+        {
+          "id": "next_steps",
+          "label": "Next steps are sensible",
+          "weight": 0.4,
+          "anchors": {
+            "0": "None.",
+            "2": "Vague.",
+            "4": "Specific and ordered."
+          }
+        }
+      ]
+    }
+  }
+}

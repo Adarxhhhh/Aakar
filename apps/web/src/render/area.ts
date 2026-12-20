@@ -29,7 +29,7 @@ function seen(element: Element, frames: ReadonlyMap<string, Element>): Box | nul
   return holder ? overlap(own, holder) : own;
 }
 
-export function exportBox(elements: readonly Element[]): Box {
+export function exportBox(elements: readonly Element[], padding: number = PADDING): Box {
   const frames = new Map(
     elements.flatMap((element) => (element.type === 'frame' ? [[element.id, element]] : [])),
   );
@@ -38,11 +38,11 @@ export function exportBox(elements: readonly Element[]): Box {
   const top = boxes.reduce((least, box) => Math.min(least, box.y), Infinity);
   const right = boxes.reduce((most, box) => Math.max(most, box.x + box.width), -Infinity);
   const bottom = boxes.reduce((most, box) => Math.max(most, box.y + box.height), -Infinity);
-  if (!boxes.length) return { x: 0, y: 0, width: PADDING * 2, height: PADDING * 2 };
+  if (!boxes.length) return { x: 0, y: 0, width: padding * 2, height: padding * 2 };
   return {
-    x: left - PADDING,
-    y: top - PADDING,
-    width: right - left + PADDING * 2,
-    height: bottom - top + PADDING * 2,
+    x: left - padding,
+    y: top - padding,
+    width: right - left + padding * 2,
+    height: bottom - top + padding * 2,
   };
 }

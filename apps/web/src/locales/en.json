@@ -177,7 +177,8 @@
     "undo": "Undo",
     "redo": "Redo",
     "grid": "Grid",
-    "snap": "Snap"
+    "snap": "Snap",
+    "outline": "Outline"
   },
   "menu": {
     "label": "Actions",
@@ -314,7 +315,8 @@
     "timerPause": "Pause the timer",
     "panel": "Show or hide the interview notes",
     "colours": "Show or hide step colours",
-    "problem": "New board: {{name}}"
+    "problem": "New board: {{name}}",
+    "outline": "Show or hide the outline"
   },
   "connect": {
     "label": "Add a component",
@@ -610,5 +612,59 @@
       "futureWork": "Serving from several regions",
       "custom": "A note about this step"
     }
+  },
+  "lints": {
+    "empty_board": "There is nothing on the board yet.",
+    "unlabelled_node": "One component has no label.",
+    "dangling_arrow": "The arrow near {{name}} is not connected at one end.",
+    "orphan_node": "{{name}} is not connected to anything.",
+    "no_client": "No client is shown, so it is not clear where requests start.",
+    "no_entry_point": "No load balancer, gateway, proxy or CDN stands between the clients and the services.",
+    "datastore_without_writer": "Nothing is shown writing to {{name}}.",
+    "single_instance_datastore": "{{name}} has a single copy and no replica.",
+    "single_instance_entry": "{{name}} has a single copy.",
+    "unlabelled_edges_ratio": "More than half of the arrows do not say what they carry.",
+    "sync_chain_depth": "A request waits through {{count}} calls in a row before it reaches {{name}}.",
+    "async_without_consumer": "Nothing is shown reading from {{name}}.",
+    "step_notes_empty": "Nothing is written yet for {{step}}.",
+    "estimates_missing": "No capacity estimates are recorded.",
+    "time_overrun": "{{step}} took {{percent}}% of its time.",
+    "unknown_kind_ratio": "Many shapes do not say what kind of component they are."
+  },
+  "lintVariants": {
+    "unlabelled_nodes": "{{count}} components have no label.",
+    "dangling_both": "An arrow is not connected at either end.",
+    "no_producer": "Nothing is shown writing to {{name}}.",
+    "no_producer_or_consumer": "Nothing is shown writing to or reading from {{name}}."
+  },
+  "outline": {
+    "title": "Outline",
+    "close": "Close",
+    "tree": "Everything on the board",
+    "help": "Arrows move. Enter selects on the board. F2 renames. Delete removes.",
+    "empty": "Nothing on the board yet. Press / to find a component.",
+    "connections": "Connections",
+    "loose": "Loose arrows",
+    "annotations": "Remarks",
+    "frame": "Frame: {{name}}",
+    "edge": "{{from}} to {{to}}",
+    "both": "{{from}} and {{to}}, both ways",
+    "labelled": "{{joined}}: {{label}}",
+    "looseNear": "Arrow from or to {{name}}",
+    "looseAlone": "Arrow joined to nothing",
+    "unnamed": "Unnamed",
+    "rename": "Rename",
+    "connect": "Connect to…",
+    "renameTitle": "Rename",
+    "name": "Name",
+    "connectTitle": "Connect {{name}}",
+    "target": "To",
+    "label": "Label (optional)",
+    "mode": "The caller",
+    "sync": "Waits for the answer (sync)",
+    "async": "Does not wait (async)",
+    "save": "Save",
+    "join": "Connect",
+    "cancel": "Cancel"
   }
 }

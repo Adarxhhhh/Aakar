@@ -1,0 +1,53 @@
+[
+  { "kind": "client_web", "words": ["client", "browser", "web client", "web app", "frontend", "user"] },
+  { "kind": "client_mobile", "words": ["mobile", "mobile client", "mobile app", "phone", "ios", "android"] },
+  { "kind": "client_iot", "words": ["iot", "sensor"] },
+  { "kind": "client_third_party", "words": ["third party", "partner api"] },
+  { "kind": "dns", "words": ["dns", "route 53"] },
+  { "kind": "cdn", "words": ["cdn", "cloudfront", "cloudflare", "akamai"] },
+  { "kind": "load_balancer", "words": ["load balancer", "lb", "alb", "nginx", "haproxy", "envoy"] },
+  { "kind": "api_gateway", "words": ["api gateway", "gateway"] },
+  { "kind": "reverse_proxy", "words": ["reverse proxy", "proxy"] },
+  { "kind": "waf", "words": ["waf", "firewall"] },
+  { "kind": "rate_limiter", "words": ["rate limiter", "limiter", "throttler"] },
+  {
+    "kind": "service",
+    "words": ["service", "server", "svc", "api", "microservice", "backend", "app server"]
+  },
+  { "kind": "monolith", "words": ["monolith"] },
+  { "kind": "serverless_fn", "words": ["lambda", "serverless", "cloud function"] },
+  { "kind": "worker", "words": ["worker", "consumer", "processor"] },
+  { "kind": "scheduler", "words": ["scheduler", "cron"] },
+  { "kind": "ml_service", "words": ["ml model", "ml service", "inference", "ranking model"] },
+  {
+    "kind": "db_sql",
+    "words": ["db", "database", "table", "sql", "postgres", "postgresql", "mysql", "mariadb", "aurora", "rds"]
+  },
+  { "kind": "db_document", "words": ["mongo", "mongodb", "couchbase", "document store"] },
+  { "kind": "db_wide_column", "words": ["cassandra", "scylla", "scylladb", "hbase", "bigtable"] },
+  { "kind": "db_key_value", "words": ["dynamo", "dynamodb", "key value store", "kv store"] },
+  { "kind": "db_graph", "words": ["graph db", "graph database", "neo4j"] },
+  { "kind": "db_timeseries", "words": ["time series db", "time series database", "influxdb", "timescale"] },
+  { "kind": "db_search", "words": ["elasticsearch", "opensearch", "solr", "search index"] },
+  { "kind": "db_vector", "words": ["vector db", "vector database"] },
+  {
+    "kind": "object_store",
+    "words": ["s3", "object store", "object storage", "blob store", "blob storage", "gcs"]
+  },
+  { "kind": "data_warehouse", "words": ["warehouse", "data lake", "snowflake", "bigquery", "redshift"] },
+  { "kind": "file_system", "words": ["file system", "hdfs", "nfs"] },
+  { "kind": "cache", "words": ["cache", "redis", "memcache", "memcached"] },
+  { "kind": "queue", "words": ["queue", "kafka", "sqs", "rabbit", "rabbitmq", "mq"] },
+  { "kind": "pubsub_topic", "words": ["pubsub", "pub sub", "topic", "sns"] },
+  { "kind": "stream_log", "words": ["stream", "kinesis", "commit log"] },
+  { "kind": "event_bus", "words": ["event bus"] },
+  { "kind": "dead_letter_queue", "words": ["dead letter queue", "dlq"] },
+  { "kind": "notification_service", "words": ["notification service", "push service", "apns", "fcm"] },
+  { "kind": "auth_service", "words": ["auth", "auth service", "oauth", "identity service"] },
+  { "kind": "service_discovery", "words": ["service discovery", "consul"] },
+  { "kind": "config_store", "words": ["config store", "config service"] },
+  { "kind": "coordination", "words": ["zookeeper", "etcd", "coordinator"] },
+  { "kind": "monitoring", "words": ["monitoring", "metrics", "prometheus", "grafana"] },
+  { "kind": "logging", "words": ["logging", "log collector"] },
+  { "kind": "secrets", "words": ["secrets", "vault"] }
+]

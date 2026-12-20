@@ -3,6 +3,9 @@
   "name": "RADIO",
   "version": 1,
   "description": "Requirements, architecture, data model, interface and optimisations.",
+  "untaggedStepId": "architecture",
+  "deepDiveStepId": "optimisations",
+  "notedSteps": ["requirements", "data_model", "interface"],
   "steps": [
     {
       "id": "requirements",

@@ -1,5 +1,5 @@
 /** A PNG of some elements, drawn in full rather than from the screen's bitmaps. */
-import type { Element, FileData } from '../engine/index.ts';
+import type { Box, Element, FileData } from '../engine/index.ts';
 import { exportBox } from './area.ts';
 import { toDisplayed } from './darkMode.ts';
 import { paintScene } from './scene.ts';
@@ -14,6 +14,8 @@ export interface PictureOptions {
   /** The colour behind the drawing, as stored; null leaves it clear. */
   background: string | null;
   dark: boolean;
+  /** The part of the board to show; the whole drawing if not said. */
+  box?: Box;
 }
 
 /** The scale asked for, or as near to it as a canvas allows. */
@@ -37,9 +39,8 @@ async function decode(files: readonly FileData[]): Promise<Map<string, ImageBitm
 export async function drawPicture(
   elements: readonly Element[],
   files: readonly FileData[],
-  { scale: wanted, background, dark }: PictureOptions,
+  { scale: wanted, background, dark, box = exportBox(elements) }: PictureOptions,
 ): Promise<{ canvas: HTMLCanvasElement; scale: number }> {
-  const box = exportBox(elements);
   const scale = usableScale(box.width, box.height, wanted);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.floor(box.width * scale));

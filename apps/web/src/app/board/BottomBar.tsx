@@ -7,7 +7,13 @@ export function BottomBar({
   editor,
   ui,
   status,
-}: Readonly<{ editor: Editor; ui: UiState; status: ReactNode }>) {
+  outline,
+}: Readonly<{
+  editor: Editor;
+  ui: UiState;
+  status: ReactNode;
+  outline: { open: boolean; toggle: () => void };
+}>) {
   const { t } = useTranslation();
   return (
     <footer className={styles.bottomBar} aria-label={t('bar.label')}>
@@ -65,6 +71,9 @@ export function BottomBar({
           onClick={() => editor.toggleSnap()}
         >
           {t('bar.snap')}
+        </button>
+        <button type="button" className={styles.small} aria-pressed={outline.open} onClick={outline.toggle}>
+          {t('bar.outline')}
         </button>
       </div>
     </footer>

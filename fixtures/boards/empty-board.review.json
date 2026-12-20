@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "problem": {
+    "title": "Nothing yet",
+    "summary": ""
+  },
+  "level": "senior",
+  "framework": {
+    "id": "standard-v1",
+    "steps": [
+      {
+        "id": "requirements",
+        "title": "Requirements",
+        "timeShare": 0.12
+      },
+      {
+        "id": "core_entities",
+        "title": "Core entities",
+        "timeShare": 0.05
+      },
+      {
+        "id": "api",
+        "title": "API",
+        "timeShare": 0.12
+      },
+      {
+        "id": "data_flow",
+        "title": "Data flow",
+        "timeShare": 0.08
+      },
+      {
+        "id": "high_level_design",
+        "title": "High-level design",
+        "timeShare": 0.28
+      },
+      {
+        "id": "deep_dives",
+        "title": "Deep dives",
+        "timeShare": 0.35
+      }
+    ]
+  },
+  "timing": {
+    "totalSec": 0,
+    "perStepSec": {}
+  },
+  "notes": {},
+  "graph": {
+    "nodes": [],
+    "edges": [],
+    "zones": [],
+    "annotations": [],
+    "flowSummary": "",
+    "stats": {
+      "nodeCount": 0,
+      "edgeCount": 0,
+      "unknownKindCount": 0
+    }
+  },
+  "lints": [
+    {
+      "id": "empty_board",
+      "severity": "error",
+      "message": "There is nothing on the board yet.",
+      "targets": []
+    },
+    {
+      "id": "step_notes_empty",
+      "severity": "warn",
+      "message": "Nothing is written yet for Requirements.",
+      "targets": [],
+      "stepId": "requirements"
+    },
+    {
+      "id": "step_notes_empty",
+      "severity": "warn",
+      "message": "Nothing is written yet for Core entities.",
+      "targets": [],
+      "stepId": "core_entities"
+    },
+    {
+      "id": "step_notes_empty",
+      "severity": "warn",
+      "message": "Nothing is written yet for API.",
+      "targets": [],
+      "stepId": "api"
+    },
+    {
+      "id": "estimates_missing",
+      "severity": "info",
+      "message": "No capacity estimates are recorded.",
+      "targets": []
+    }
+  ],
+  "images": [],
+  "rubric": {
+    "requirements": {
+      "title": "Requirements",
+      "goal": "Agree what to build and how well it must work.",
+      "pitfalls": [
+        "Drawing boxes before agreeing what they are for.",
+        "A list of fifteen features.",
+        "Calling it fast and scalable with no numbers.",
+        "Estimates that never change the design.",
+        "Ignoring how many reads there are for each write."
+      ],
+      "expectation": "Quantifies scale early and picks the targets that will shape the design.",
+      "criteria": [
+        {
+          "id": "functional_scope",
+          "label": "The main features are chosen and ordered",
+          "weight": 0.3,
+          "anchors": {
+            "0": "No features stated.",
+            "2": "Features listed, but too many or in no order of importance.",
+            "4": "A short, ordered list of the features that matter most."
+          }
+        },
+        {
+          "id": "nonfunctional_quantified",
+          "label": "Non-functional targets are quantified",
+          "weight": 0.3,
+          "anchors": {
+            "0": "No non-functional requirements stated.",
+            "2": "Qualities named (low latency, high availability) but few or no numbers.",
+            "4": "Latency, availability and consistency stated with numbers and tied to design choices later."
+          }
+        },
+        {
+          "id": "estimation_used",
+          "label": "Estimates are made and used",
+          "weight": 0.2,
+          "anchors": {
+            "0": "No estimate of load or storage.",
+            "2": "Numbers worked out but not used.",
+            "4": "Read, write and storage estimates that decide something in the design."
+          }
+        },
+        {
+          "id": "clarification_and_scope",
+          "label": "Unclear points are asked and scope is set",
+          "weight": 0.2,
+          "anchors": {
+            "0": "Assumptions are silent and nothing is excluded.",
+            "2": "Some questions or exclusions, but gaps remain.",
+            "4": "Good questions, stated assumptions and a clear list of what is left out."
+          }
+        }
+      ]
+    },
+    "core_entities": {
+      "title": "Core entities",
+      "goal": "Name the main nouns and how they relate.",
+      "pitfalls": [
+        "Writing a full schema too early.",
+        "Leaving out a central one, such as a follow or a booking.",
+        "Entities that no endpoint ever uses."
+      ],
+      "expectation": "Keeps the list small and picks identifiers that will scale.",
+      "criteria": [
+        {
+          "id": "coverage",
+          "label": "The important entities are there",
+          "weight": 0.4,
+          "anchors": {
+            "0": "No entities named.",
+            "2": "Most are named, but a central one is missing.",
+            "4": "Every entity the features need, and no padding."
+          }
+        },
+        {
+          "id": "relationships",
+          "label": "How they relate is clear",
+          "weight": 0.3,
+          "anchors": {
+            "0": "Nothing says how they connect.",
+            "2": "Some relationships, loosely put.",
+            "4": "Ownership and the important one-to-many and many-to-many links are stated."
+          }
+        },
+        {
+          "id": "identifiers_and_ownership",
+          "label": "Identifiers and owners are clear",
+          "weight": 0.3,
+          "anchors": {
+            "0": "No identifiers.",
+            "2": "Identifiers for some entities only.",
+            "4": "Each entity has an identifier, and it is clear which service owns it."
+          }
+        }
+      ]
+    },
+    "api": {
+      "title": "API",
+      "goal": "Define the contract between clients and the system.",
+      "pitfalls": [
+        "Verbs in paths.",
+        "No pagination.",
+        "Trusting a user id sent by the client.",
+        "Endpoints that do not cover a requirement.",
+        "Complexity with no reason."
+      ],
+      "expectation": "Handles paging, identity and retries without being asked.",
+      "criteria": [
+        {
+          "id": "requirement_coverage",
+          "label": "Every requirement has an endpoint",
+          "weight": 0.4,
+          "anchors": {
+            "0": "No endpoints.",
+            "2": "Some requirements have no way to be carried out.",
+            "4": "Each functional requirement maps to an endpoint, with nothing spare."
+          }
+        },
+        {
+          "id": "resource_design",
+          "label": "Resources and verbs are well chosen",
+          "weight": 0.3,
+          "anchors": {
+            "0": "No recognisable design.",
+            "2": "Mostly sensible, with verbs in paths or wrong methods.",
+            "4": "Clear resources, correct methods and useful request and response shapes."
+          }
+        },
+        {
+          "id": "safety_and_contracts",
+          "label": "The contract is safe to rely on",
+          "weight": 0.3,
+          "anchors": {
+            "0": "Nothing about identity, paging or retries.",
+            "2": "One or two of identity, paging and retries handled.",
+            "4": "Identity from the token, pagination on lists and idempotency where retries matter."
+          }
+        }
+      ]
+    },
+    "data_flow": {
+      "title": "Data flow",
+      "goal": "Walk a request through the system.",
+      "pitfalls": [
+        "A flow that contradicts the diagram.",
+        "Skipping the asynchronous hops.",
+        "No failure path."
+      ],
+      "expectation": "Shows where work is queued and what happens on failure.",
+      "criteria": [
+        {
+          "id": "matches_diagram",
+          "label": "The flow agrees with the diagram",
+          "weight": 0.6,
+          "anchors": {
+            "0": "No flow described.",
+            "2": "A flow with gaps or steps the diagram does not show.",
+            "4": "The main read and write can each be followed, step by step, on the diagram."
+          }
+        },
+        {
+          "id": "async_and_failure_paths",
+          "label": "Asynchronous and failing steps are shown",
+          "weight": 0.4,
+          "anchors": {
+            "0": "Everything is assumed to succeed at once.",
+            "2": "Some asynchronous hops or one failure mentioned.",
+            "4": "Says what happens later, and what happens when a step fails."
+          }
+        }
+      ]
+    },
+    "high_level_design": {
+      "title": "High-level design",
+      "goal": "Draw a simple design that meets the functional requirements.",
+      "pitfalls": [
+        "Many small services from the start.",
+        "Boxes with no purpose.",
+        "A data store chosen without a reason.",
+        "No client, load balancer or entry point.",
+        "Single points of failure left unnoticed.",
+        "Unlabelled arrows."
+      ],
+      "expectation": "Justifies the choices and removes single points of failure.",
+      "criteria": [
+        {
+          "id": "requirement_coverage",
+          "label": "The design meets the requirements",
+          "weight": 0.3,
+          "anchors": {
+            "0": "No design.",
+            "2": "Some requirements cannot be carried out by what is drawn.",
+            "4": "Each functional requirement has a visible path through the design."
+          }
+        },
+        {
+          "id": "component_fit_and_justification",
+          "label": "Parts are well chosen, with reasons",
+          "weight": 0.25,
+          "anchors": {
+            "0": "Parts are missing or unexplained.",
+            "2": "Reasonable parts with few reasons given.",
+            "4": "Each part suits its job and the important choices are justified."
+          }
+        },
+        {
+          "id": "data_path_clarity",
+          "label": "The path of data can be followed",
+          "weight": 0.15,
+          "anchors": {
+            "0": "Boxes are not connected.",
+            "2": "Connected, but some arrows are unclear.",
+            "4": "Labelled arrows show what moves where, and whether the sender waits."
+          }
+        },
+        {
+          "id": "simplicity",
+          "label": "It is as simple as it can be",
+          "weight": 0.15,
+          "anchors": {
+            "0": "No design, or one too tangled to follow.",
+            "2": "Some parts that nothing needs yet.",
+            "4": "Nothing that the requirements do not ask for."
+          }
+        },
+        {
+          "id": "spofs_and_resilience",
+          "label": "Single points of failure are dealt with",
+          "weight": 0.15,
+          "anchors": {
+            "0": "Not considered.",
+            "2": "Noticed for some parts.",
+            "4": "Each critical part has redundancy or a stated fallback."
+          }
+        }
+      ]
+    },
+    "deep_dives": {
+      "title": "Deep dives",
+      "goal": "Make the design meet its quality goals and handle the hard parts.",
+      "pitfalls": [
+        "Buzzwords with no trade-offs.",
+        "Solving problems the requirements do not have.",
+        "Ignoring the stated scale.",
+        "No failure modes.",
+        "No monitoring."
+      ],
+      "expectation": "Two or three dives with trade-offs, covering failure and operations.",
+      "criteria": [
+        {
+          "id": "depth_and_tradeoffs",
+          "label": "The dives go deep and weigh alternatives",
+          "weight": 0.35,
+          "anchors": {
+            "0": "No deep dive.",
+            "2": "A topic described, with no alternative weighed.",
+            "4": "Detailed mechanisms with trade-offs against named alternatives."
+          }
+        },
+        {
+          "id": "relevance_to_nfrs",
+          "label": "The dives serve the stated goals",
+          "weight": 0.25,
+          "anchors": {
+            "0": "No link to any requirement.",
+            "2": "Loosely related to the goals.",
+            "4": "Each dive answers a stated non-functional requirement or scale problem."
+          }
+        },
+        {
+          "id": "quantification",
+          "label": "Numbers support the choices",
+          "weight": 0.2,
+          "anchors": {
+            "0": "No numbers.",
+            "2": "Some numbers, not tied to the estimates.",
+            "4": "Capacity and latency figures that follow from the estimates."
+          }
+        },
+        {
+          "id": "failure_and_operations",
+          "label": "Failure and running it are covered",
+          "weight": 0.2,
+          "anchors": {
+            "0": "Not mentioned.",
+            "2": "A few failure cases.",
+            "4": "Bottlenecks, failure modes, recovery and what to monitor."
+          }
+        }
+      ]
+    }
+  }
+}

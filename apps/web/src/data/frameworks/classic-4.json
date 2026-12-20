@@ -3,6 +3,9 @@
   "name": "Classic four",
   "version": 1,
   "description": "Understand and scope, high-level design, deep dive and wrap-up.",
+  "untaggedStepId": "design",
+  "deepDiveStepId": "deep_dives",
+  "notedSteps": ["scope"],
   "steps": [
     {
       "id": "scope",

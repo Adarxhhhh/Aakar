@@ -25,6 +25,7 @@ export function Board({
   sidebar,
   tools,
   panel,
+  outline,
   steps,
   children,
 }: Readonly<{
@@ -40,6 +41,8 @@ export function Board({
   tools: ReactNode;
   /** The problem and notes, beside the board. */
   panel: ReactNode;
+  /** The board as a tree, beside it when open. */
+  outline: { open: boolean; toggle: () => void; view: ReactNode };
   steps: readonly { id: string; title: string }[];
   children: ReactNode;
 }>) {
@@ -186,9 +189,10 @@ export function Board({
             {t('board.summary', { count: ui.count, selected: ui.selected })}
           </p>
         </main>
+        {outline.open && outline.view}
         {panel}
       </div>
-      <BottomBar editor={editor} ui={ui} status={status} />
+      <BottomBar editor={editor} ui={ui} status={status} outline={outline} />
     </>
   );
 }

@@ -30,6 +30,7 @@ export interface AppActions {
   /** Opens the New board dialog, with a problem already chosen if one is given. */
   newBoard: (problem?: Problem) => void;
   togglePanel: () => void;
+  toggleOutline: () => void;
   setStep: (stepId: string) => void;
   toggleTimer: () => void;
   setTheme: (theme: ThemeChoice) => void;
@@ -151,6 +152,7 @@ function viewCommands({ t, editor, app }: CommandSources): Command[] {
     { id: 'zoom', label: t('commands.zoom'), run: () => editor.resetZoom() },
     { id: 'grid', label: t('commands.grid'), run: () => editor.toggleGrid() },
     { id: 'snap', label: t('commands.snap'), run: () => editor.toggleSnap() },
+    { id: 'outline', label: t('commands.outline'), run: app.toggleOutline },
     { id: 'export', label: t('export.open'), run: app.openExport },
   ];
 }

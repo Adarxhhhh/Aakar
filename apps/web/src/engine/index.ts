@@ -29,3 +29,4 @@ export * from './geometry/path.ts';
 export * from './geometry/text.ts';
 export * from './geometry/elbow.ts';
 export * from './geometry/frame.ts';
+export { SpatialGrid } from './geometry/grid.ts';

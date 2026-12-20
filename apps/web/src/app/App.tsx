@@ -21,6 +21,7 @@ import { InterviewPanel } from './interview/InterviewPanel';
 import { NewBoardDialog } from './interview/NewBoardDialog';
 import { StepBar } from './interview/StepBar';
 import { usePanel } from './interview/useInterview';
+import { Outline } from './outline/Outline';
 import { Calculator } from './palette/Calculator';
 import { Sidebar } from './palette/Sidebar';
 import { SaveStatus } from './SaveStatus';
@@ -34,7 +35,10 @@ import { useSidebar } from './useSidebar';
 function createEditor(): Editor {
   const editor = new Editor(new Engine(browserEnvironment, canvasMeasure()), browserEnvironment);
   // Only the benchmark build exposes the editor; `pnpm check:bundle` fails if a release does.
-  if (import.meta.env.MODE === 'bench') Object.assign(window, { aakarBench: editor });
+  if (import.meta.env.MODE === 'bench') {
+    // Nothing in the app sends a board anywhere yet, so the benchmark asks for its pictures itself.
+    Object.assign(window, { aakarBench: editor, aakarBenchReview: () => import('./benchReview') });
+  }
   return editor;
 }
 
@@ -48,6 +52,7 @@ export function App() {
   const [exporting, setExporting] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [commanding, setCommanding] = useState(false);
+  const [outlining, setOutlining] = useState(false);
   /** Set while the New board dialog is open, with the problem it was opened for. */
   const [starting, setStarting] = useState<{ problem?: Problem } | null>(null);
   const sidebar = useSidebar(editor);
@@ -140,6 +145,7 @@ export function App() {
       setStarting({ problem });
     },
     togglePanel: panel.toggle,
+    toggleOutline: () => setOutlining((open) => !open),
     setStep: (stepId: string) => void session.setStep(stepId),
     toggleTimer: () => void (isRunning(state.meta.timer) ? session.pauseTimer() : session.startTimer()),
     setTheme,
@@ -226,6 +232,19 @@ export function App() {
           onBoardFile={(file) => void session.importFile(file)}
           onShare={share}
           steps={framework.steps}
+          outline={{
+            open: outlining,
+            toggle: actions.toggleOutline,
+            view: (
+              <Outline
+                editor={editor}
+                framework={framework}
+                notes={state.notes}
+                readOnly={ui.readOnly}
+                onClose={() => setOutlining(false)}
+              />
+            ),
+          }}
           panel={
             panel.open && <InterviewPanel editor={editor} session={session} state={state} panel={panel} />
           }

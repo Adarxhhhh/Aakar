@@ -130,10 +130,19 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       reference notes written for this app, and `pnpm check:problems`. 418 unit and property tests and the
       browser tests in three engines pass. Section 15.4 item 18 is met. The text and its rough numbers have
       not been reviewed by a person.
+- [x] Phase 11 (M6): the scene graph, lints, rubric and `ReviewInput` in `serialize/`, pictures of the board
+      with each id written on them (`render/snapshot.ts`), and the Outline view (D65 to D71). Golden inputs for
+      the boards in `fixtures/boards/`, 497 unit and property tests and the browser tests in three engines
+      pass. For 500 elements the input is built well inside 50 ms and the pictures in about 0.3 s. M6 is
+      complete. No section 15.4 item is due yet. Nothing in the app sends or shows a review yet.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
 - Phase 13 and 14 notes: add a `checks` block to each file in `apps/web/src/data/problems/`, in the order of
   the titles in `apps/web/src/interview/problemFiles.test.ts`, and add it to `problemSchema`.
+- Phase 12 notes: `buildReview(board)` gives the input and which element each id stands for; store both
+  (section 8.2, step 6). The **Gentle checks** list is `input.lints`.
+- Phase 15 notes: pictures come from `planImages` and `reviewImages`; pass `compactTo: COMPACT_TOKENS` for a
+  pasted prompt. `previousReview` is typed and left empty until phase 16.
 - Phase 17 notes: add **Describe this product for me** to the Starting point card (section 6.2).
 - Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists. Give
   each problem in the lists its status circle (section 6.2), which needs submissions.
