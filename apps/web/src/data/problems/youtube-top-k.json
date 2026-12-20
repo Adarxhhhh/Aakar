@@ -33,7 +33,7 @@
   ],
   "referenceNotes": {
     "scaleHints": [
-      "About 700,000 views a second on average.",
+      "About 800,000 views a second on average.",
       "A count for every video is tens of gigabytes, too much to sort on each request."
     ],
     "keyChallenges": [

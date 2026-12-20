@@ -163,12 +163,6 @@ export function commandsFor(sources: CommandSources): Command[] {
     ...changes,
     ...onBoard,
     { id: 'newBoard', label: t('boards.new'), run: () => app.newBoard() },
-    ...sources.problems.map((problem) => ({
-      id: `problem:${problem.id}`,
-      label: t('commands.problem', { name: problem.title }),
-      words: problem.aliases,
-      run: () => app.newBoard(problem),
-    })),
     { id: 'home', label: t('boards.home'), run: app.openHome },
     ...THEME_CHOICES.map((choice) => ({
       id: `theme:${choice}`,
@@ -182,5 +176,12 @@ export function commandsFor(sources: CommandSources): Command[] {
         label: t('commands.open', { name: board.title }),
         run: () => app.openBoard(board.id),
       })),
+    // Last, so that fifty of them do not stand between an empty search and everything else.
+    ...sources.problems.map((problem) => ({
+      id: `problem:${problem.id}`,
+      label: t('commands.problem', { name: problem.title }),
+      words: problem.aliases,
+      run: () => app.newBoard(problem),
+    })),
   ];
 }

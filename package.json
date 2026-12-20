@@ -21,6 +21,7 @@
     "bench": "playwright test --config bench/playwright.config.ts",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:problems": "vitest run problemFiles",
     "audit": "pnpm audit --audit-level low",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:licenses && pnpm build && pnpm check:bundle && pnpm e2e"
   },

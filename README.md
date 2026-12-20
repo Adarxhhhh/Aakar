@@ -8,8 +8,8 @@ templates and a capacity calculator, is built in. Boards are saved in your brows
 home screen, and can be exported as PNG, SVG or `.aakar` files.
 
 Since 1.0: a new board can be an interview, with a problem and its starting point, steps, a timer and notes
-for each step. One practice problem is built in so far. The other 51 and feedback on your design are not built
-yet. See [docs/PLAN.md](docs/PLAN.md).
+for each step. 52 practice problems are built in. Feedback on your design is not built yet. See
+[docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
@@ -34,13 +34,20 @@ Always open it at that address: a browser keeps boards separately for each one. 
 pnpm exec playwright install   # once
 pnpm verify                    # types, lint, format, unit, licences, build, bundle, browser tests
 pnpm audit                     # known vulnerabilities
+pnpm check:problems            # the 52 problem files (also part of the unit tests)
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M5b
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173 and press **Boards**.
+2. Under **Start from a problem**, search, or filter by difficulty and tag, and pick one.
+3. Type part of a name in **Problem** to narrow the list, or a name of your own to fill in the card yourself.
 
 ## Demo: M5a
 
 1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
-2. Press **Boards**, then **New board**. Type `url shortner`, take the suggestion and press **Start**.
+2. Press **Boards**, then **New board**. Type `url shortner`, take the suggestion (Bitly) and press **Start**.
 3. The panel shows the starting point. Press **Start timer**, open **Notes** and add requirements: `Enter`
    adds a line, `Tab` indents it, `Alt` with an arrow moves it.
 4. Press `Alt+5` (or the **HLD** step) and draw. Turn on **Step colours**, then `Alt`-click a step to select

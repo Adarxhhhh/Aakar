@@ -33,8 +33,8 @@
   ],
   "referenceNotes": {
     "scaleHints": [
-      "About 17 activities a second on average, each a few hundred kilobytes of points.",
-      "Roughly 150 GB of new route data a week."
+      "About 17 activities a second on average, each around a thousand points.",
+      "Roughly 500 GB of new route data a week."
     ],
     "keyChallenges": [
       "Keeping every point through poor connections.",

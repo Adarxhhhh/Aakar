@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_FRAMEWORK, FRAMEWORKS, LEVELS, type Level } from '../../interview/frameworks';
 import { PROBLEMS } from '../../interview/library';
-import { emptyBrief, matchProblem, type Problem, type ProblemBrief } from '../../interview/problems';
+import {
+  emptyBrief,
+  filterProblems,
+  matchProblem,
+  type Problem,
+  type ProblemBrief,
+} from '../../interview/problems';
 import type { BoardSetup } from '../../storage/session';
 import app from '../App.module.css';
 import { BriefFields, BriefText, isBlank } from './Brief';
@@ -39,6 +45,8 @@ export function NewBoardDialog({
   const match = matchProblem(typed, PROBLEMS);
   const found = !own && match.kind === 'exact' ? match.problem : null;
   const named = typed.trim().length > 0;
+  // Part of a name narrows the list; a name nothing has leaves all of it to choose from.
+  const narrowed = filterProblems(PROBLEMS, { query: typed }).length > 0;
   const brief = edited ?? found?.brief ?? emptyBrief();
 
   const name = (text: string) => {
@@ -106,7 +114,7 @@ export function NewBoardDialog({
         )}
         {!own && !found && (
           <>
-            {match.kind === 'none' && named && (
+            {match.kind === 'none' && named && !narrowed && (
               <p className={styles.suggestions}>
                 {t('newBoard.closest')}
                 {match.suggestions.map((problem) => (
@@ -121,7 +129,8 @@ export function NewBoardDialog({
                 ))}
               </p>
             )}
-            <ProblemList problems={PROBLEMS} query={match.kind === 'none' ? '' : typed} onPick={pick} />
+            {/* With a name of one's own, the card comes next, not the whole list. */}
+            {(!named || narrowed) && <ProblemList problems={PROBLEMS} query={typed} onPick={pick} />}
           </>
         )}
         {(own || named) && (

@@ -62,6 +62,7 @@ export function BriefFields({
           className={styles.input}
           rows={3}
           maxLength={2000}
+          placeholder={t('brief.ask.whatItIs')}
           value={brief.whatItIs}
           onChange={(event) => change({ whatItIs: event.target.value })}
         />
@@ -72,6 +73,7 @@ export function BriefFields({
           <textarea
             className={styles.input}
             rows={4}
+            placeholder={t(`brief.ask.${name}`)}
             value={brief[name].join('\n')}
             onChange={(event) =>
               change({

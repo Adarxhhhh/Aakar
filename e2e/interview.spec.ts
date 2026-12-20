@@ -217,3 +217,36 @@ test('fits a narrow screen, with the notes along the foot', async ({ page }) => 
   await expect(panel(page).getByRole('heading', { name: 'API' })).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
 });
+
+test('shows a starting point within a second of a name being typed', async ({ page }) => {
+  await open(page);
+  const dialog = await newBoard(page);
+  const name = dialog.getByRole('textbox', { name: 'Problem', exact: true });
+  const card = dialog.getByRole('region', { name: 'Starting point' });
+  const list = dialog.getByRole('list', { name: 'Built-in problems' });
+  await expect(list.getByRole('button')).toHaveCount(52);
+
+  await name.fill('rate limiter');
+  await expect(card).toContainText('protects an API', { timeout: 1000 });
+
+  await name.fill('online');
+  await expect(list.getByRole('button')).toContainText(['Online Auction', 'Online Chess']);
+
+  // A name of the user's own gets the same card, with a prompt in each empty field.
+  await name.fill('Parking garage');
+  await expect(card.getByPlaceholder('In a sentence, what is this product?')).toBeVisible({ timeout: 1000 });
+  await expect(dialog.getByText('Closest:')).toBeVisible();
+  await expect(list).toBeHidden();
+  await expect(card.getByPlaceholder('In a sentence, what is this product?')).toBeInViewport();
+});
+
+test('searches the problems on the home screen without touching the boards', async ({ page }) => {
+  await open(page);
+  await button(page, 'Boards').click();
+  const list = page.getByRole('list', { name: 'Built-in problems' });
+  await expect(list.getByRole('button')).toHaveCount(52);
+  await page.getByRole('searchbox', { name: 'Search problems' }).fill('chess');
+  await expect(list.getByRole('button')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Your boards' }).getByRole('listitem')).toHaveCount(1);
+  expect((await axe(page)).violations).toEqual([]);
+});

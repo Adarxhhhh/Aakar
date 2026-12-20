@@ -126,13 +126,17 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       problems on the home screen and in the command palette (D56 to D61). 364 unit and property tests and the
       browser tests in three engines pass. With 2,000 elements, pan, zoom and one-element drag hold 60 fps.
       Dragging all of 10,000 at once runs at 8 fps, as it did before this phase. No section 15.4 item is due.
+- [x] Phase 10 (M5b): all 52 problems of section 6.2, each with a Starting point brief, clarifying hints and
+      reference notes written for this app, and `pnpm check:problems`. 418 unit and property tests and the
+      browser tests in three engines pass. Section 15.4 item 18 is met. The text and its rough numbers have
+      not been reviewed by a person.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
-- Phase 10 notes: write the other 51 problem files in `apps/web/src/data/problems/`, under the titles of
-  section 6; a test checks every file there. The home screen lists problems without their status circle,
-  which needs submissions (phase 12).
+- Phase 13 and 14 notes: add a `checks` block to each file in `apps/web/src/data/problems/`, in the order of
+  the titles in `apps/web/src/interview/problemFiles.test.ts`, and add it to `problemSchema`.
 - Phase 17 notes: add **Describe this product for me** to the Starting point card (section 6.2).
-- Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists.
+- Phase 12 notes: add `reviews` to the `.aakar` schema and the archive (D39); the table already exists. Give
+  each problem in the lists its status circle (section 6.2), which needs submissions.
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
   Settings, "Delete all my data" (section 12.7). Move folder sync from the home screen into Settings (D44).

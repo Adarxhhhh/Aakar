@@ -1,7 +1,13 @@
 /** The built-in problems, to search and filter, for the New board dialog and the home screen. */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DIFFICULTIES, filterProblems, type Difficulty, type Problem } from '../../interview/problems';
+import {
+  DIFFICULTIES,
+  filterProblems,
+  firstSentence,
+  type Difficulty,
+  type Problem,
+} from '../../interview/problems';
 import styles from './interview.module.css';
 
 export function ProblemList({
@@ -11,20 +17,32 @@ export function ProblemList({
   onPick,
 }: Readonly<{
   problems: readonly Problem[];
-  /** What has been typed elsewhere; the list has its own filters. */
-  query: string;
+  /** What has been typed elsewhere. Without it, the list has a search box of its own. */
+  query?: string;
   chosen?: string;
   onPick: (problem: Problem) => void;
 }>) {
   const { t } = useTranslation();
   const [difficulty, setDifficulty] = useState<Difficulty | ''>('');
   const [tag, setTag] = useState('');
+  const [search, setSearch] = useState('');
   const tags = [...new Set(problems.flatMap((problem) => problem.tags))].sort();
-  const shown = filterProblems(problems, { query, difficulty, tag });
+  const shown = filterProblems(problems, { query: query ?? search, difficulty, tag });
 
   return (
     <>
       <div className={styles.filters}>
+        {query === undefined && (
+          <label>
+            {t('problems.search')}
+            <input
+              type="search"
+              className={styles.input}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+        )}
         <label>
           {t('problems.difficulty')}
           <select
@@ -60,7 +78,7 @@ export function ProblemList({
               onClick={() => onPick(problem)}
             >
               <strong>{problem.title}</strong>
-              <span>{problem.summary}</span>
+              <span>{firstSentence(problem.brief.whatItIs)}</span>
               <span className={styles.note}>
                 {[t(`problems.level.${problem.difficulty}`), ...problem.tags].join(' · ')}
               </span>

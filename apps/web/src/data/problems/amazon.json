@@ -34,7 +34,7 @@
   "referenceNotes": {
     "scaleHints": [
       "About 115 orders a second on average, many times that in sale seasons.",
-      "Product pages are read tens of thousands of times a second."
+      "Product pages are read over 10,000 times a second."
     ],
     "keyChallenges": [
       "Stock that is never oversold.",

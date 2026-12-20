@@ -1,15 +1,7 @@
-/** The framework and problem files, and the rules that read them (sections 6 and 7). */
+/** The framework files and the session clock (sections 6 and 7). */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { newMeta } from '../files/board.ts';
-import {
-  BRIEF_WORDS,
-  filterProblems,
-  firstSentence,
-  matchProblem,
-  problemSchema,
-  readProblems,
-} from './problems.ts';
 import { frameworkOf, frameworkSchema, FRAMEWORKS, stepOf } from './frameworks.ts';
 import { budget, clock, leaveStep, pause, reopened, spent, start, stateOf, total } from './timer.ts';
 
@@ -54,48 +46,6 @@ describe('framework files', () => {
   it('falls back to the usual framework and the first step', () => {
     expect(frameworkOf('nothing').id).toBe('standard-v1');
     expect(stepOf(frameworkOf('radio'), 'api').id).toBe('requirements');
-  });
-});
-
-describe('problem files', () => {
-  const problems = readProblems(Object.fromEntries(files('problems')));
-
-  it.each(files('problems'))('%s holds to the schema, briefly', (name, data) => {
-    const problem = problemSchema.parse(data);
-    expect(name).toBe(`${problem.id}.json`);
-    const { whatItIs, keyActions, scaleNotes, askTheInterviewer } = problem.brief;
-    for (const field of [whatItIs, ...[keyActions, scaleNotes, askTheInterviewer].map((l) => l.join(' '))]) {
-      expect(field.split(/\s+/).length).toBeLessThanOrEqual(BRIEF_WORDS);
-    }
-  });
-
-  it('knows a name however it is typed, and suggests where it does not', () => {
-    for (const typed of ['Bitly', '  bitly ', 'URL Shortener', 'tiny-url']) {
-      expect(matchProblem(typed.replace('tiny-url', 'TinyURL'), problems)).toMatchObject({ kind: 'exact' });
-    }
-    expect(matchProblem('url shortner', problems)).toMatchObject({ kind: 'close', problem: { id: 'bitly' } });
-    expect(matchProblem('a queue for print jobs', problems).kind).toBe('none');
-    expect(matchProblem('', problems).kind).toBe('none');
-  });
-
-  it('searches titles, other names and tags, and filters', () => {
-    expect(filterProblems(problems, { query: 'short' }).map(({ id }) => id)).toContain('bitly');
-    expect(filterProblems(problems, { tag: 'caching' }).map(({ id }) => id)).toContain('bitly');
-    expect(filterProblems(problems, { difficulty: 'hard' }).map(({ id }) => id)).not.toContain('bitly');
-  });
-
-  it('leaves out a broken file and keeps the rest', () => {
-    const silent = console.error;
-    console.error = () => undefined;
-    expect(readProblems({ bad: { id: 'x' }, ...Object.fromEntries(files('problems')) })).toHaveLength(
-      problems.length,
-    );
-    console.error = silent;
-  });
-
-  it('takes the first sentence', () => {
-    expect(firstSentence('One thing. Another.')).toBe('One thing.');
-    expect(firstSentence('No stop here')).toBe('No stop here');
   });
 });
 

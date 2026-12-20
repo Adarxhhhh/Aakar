@@ -33,7 +33,7 @@
   ],
   "referenceNotes": {
     "scaleHints": [
-      "About 20,000 event writes a second if each user adds three a day.",
+      "About 17,000 event writes a second if each user adds three a day.",
       "A week's view touches only tens of events."
     ],
     "keyChallenges": [

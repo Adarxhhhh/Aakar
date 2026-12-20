@@ -34,7 +34,7 @@
   "referenceNotes": {
     "scaleHints": [
       "Perhaps 100,000 new articles a day, about one a second.",
-      "Reads can reach hundreds of thousands a second at peaks."
+      "Reads can reach tens of thousands a second at peaks."
     ],
     "keyChallenges": [
       "Gathering from many sources promptly.",

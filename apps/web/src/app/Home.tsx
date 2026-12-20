@@ -222,7 +222,7 @@ export function Home({
         )}
         <section aria-labelledby="home-problems">
           <h3 id="home-problems">{t('boards.problems')}</h3>
-          <ProblemList problems={PROBLEMS} query={search} onPick={onNewBoard} />
+          <ProblemList problems={PROBLEMS} onPick={onNewBoard} />
         </section>
       </div>
       {children}

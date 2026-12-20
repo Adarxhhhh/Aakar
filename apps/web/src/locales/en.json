@@ -498,6 +498,7 @@
   },
   "problems": {
     "title": "Problems",
+    "search": "Search problems",
     "difficulty": "Difficulty",
     "tag": "Tag",
     "any": "Any",
@@ -520,6 +521,12 @@
     "done": "Done editing",
     "none": "Nothing written yet.",
     "perLine": "{{name}}, one to a line",
+    "ask": {
+      "whatItIs": "In a sentence, what is this product?",
+      "keyActions": "What are the main things someone does with it?",
+      "scaleNotes": "How many people use it, and how often?",
+      "askTheInterviewer": "What would you want to know before starting?"
+    },
     "source": {
       "built_in": "Built in",
       "drafted_by_model": "Drafted by a model; check it",
