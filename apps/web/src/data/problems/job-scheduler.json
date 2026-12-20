@@ -1,0 +1,49 @@
+{
+  "id": "job-scheduler",
+  "title": "Job Scheduler",
+  "aliases": ["task scheduler", "cron service", "distributed cron", "workflow scheduler"],
+  "summary": "Run tasks at chosen times, once or repeatedly, without missing any.",
+  "difficulty": "hard",
+  "tags": ["infrastructure", "consistency"],
+  "brief": {
+    "whatItIs": "A service that runs other people's tasks at the time they ask for, either once or on a repeating schedule, and records how each run went.",
+    "keyActions": [
+      "Schedule a task for now or later",
+      "Repeat it on a timetable",
+      "Cancel or change it",
+      "See the status and history of runs",
+      "Have failed runs tried again"
+    ],
+    "scaleNotes": [
+      "About 10,000 runs starting each second",
+      "A run should start within 2 seconds of its time",
+      "Keep run history for a month"
+    ],
+    "askTheInterviewer": [
+      "Is running a task twice acceptable, or only missing it unacceptable?",
+      "How long may a task run?",
+      "Are there dependencies between tasks?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what happens if a worker dies part way through.",
+    "Think about finding the tasks due in the next minute among millions.",
+    "Decide what \"exactly once\" can honestly mean here."
+  ],
+  "referenceNotes": {
+    "scaleHints": ["About 860 million runs a day.", "A month of history is around 26 billion records."],
+    "keyChallenges": [
+      "Starting on time at a high rate.",
+      "No lost runs when machines fail.",
+      "Harm from running twice."
+    ],
+    "commonDeepDives": [
+      "Storing runs ordered by time, with a queue for those due soon.",
+      "Leases with heartbeats and retries.",
+      "Idempotent tasks."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

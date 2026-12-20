@@ -1,0 +1,52 @@
+{
+  "id": "news-aggregator",
+  "title": "News Aggregator",
+  "aliases": ["news app", "news reader", "google news"],
+  "summary": "Collect headlines from many publishers into one feed.",
+  "difficulty": "medium",
+  "tags": ["feed", "search", "read heavy"],
+  "brief": {
+    "whatItIs": "An app that gathers articles from thousands of publishers and shows readers the latest headlines, grouped by topic. Opening one leads to the publisher's site.",
+    "keyActions": [
+      "Scroll the latest headlines",
+      "Choose topics or a region",
+      "Open an article at its source",
+      "See several reports of the same story together",
+      "Load more without repeats"
+    ],
+    "scaleNotes": [
+      "About 100 million daily readers",
+      "Thousands of publishers",
+      "A new article should appear within a few minutes"
+    ],
+    "askTheInterviewer": [
+      "Is the feed the same for everyone or personal?",
+      "Do publishers offer a feed, or must pages be read?",
+      "Are we showing whole articles or only headlines?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how new articles are noticed.",
+    "Think about how rarely the headlines change compared with how often they are read.",
+    "Consider how two reports of one event might be recognised."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Perhaps 100,000 new articles a day, about one a second.",
+      "Reads can reach hundreds of thousands a second at peaks."
+    ],
+    "keyChallenges": [
+      "Gathering from many sources promptly.",
+      "Serving a very popular feed.",
+      "Grouping duplicates and ranking."
+    ],
+    "commonDeepDives": [
+      "Polling publisher feeds at suitable intervals.",
+      "Cached feeds for each region and topic.",
+      "Cursor paging that stays stable as news arrives."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

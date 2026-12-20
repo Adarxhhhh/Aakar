@@ -1,0 +1,52 @@
+{
+  "id": "strava",
+  "title": "Strava",
+  "aliases": ["fitness tracking", "running app", "activity tracker", "workout tracking"],
+  "summary": "Record runs and rides by GPS and compare them with friends.",
+  "difficulty": "medium",
+  "tags": ["location", "social", "write heavy"],
+  "brief": {
+    "whatItIs": "An app for people who run and cycle. It records a route with GPS, shows distance and pace, and lets friends see and compare activities.",
+    "keyActions": [
+      "Start, pause and stop recording an activity",
+      "See distance, time and pace while moving",
+      "Record without a connection",
+      "View friends' activities",
+      "Compare times on a popular stretch of road"
+    ],
+    "scaleNotes": [
+      "About 10 million activities a week",
+      "A GPS point every few seconds",
+      "An activity often lasts an hour or more"
+    ],
+    "askTheInterviewer": [
+      "Must others see an activity live, or only afterwards?",
+      "Does recording need to work with no signal?",
+      "Who may see a person's routes?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask where the work of measuring distance is best done.",
+    "Think about an hour with no signal.",
+    "Consider how a time on one stretch of road is found inside a whole route."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 17 activities a second on average, each a few hundred kilobytes of points.",
+      "Roughly 150 GB of new route data a week."
+    ],
+    "keyChallenges": [
+      "Keeping every point through poor connections.",
+      "Matching routes against known stretches.",
+      "Ranking many athletes on each stretch."
+    ],
+    "commonDeepDives": [
+      "Buffering on the phone and uploading in batches.",
+      "Geographic matching of routes to stretches in the background.",
+      "Sorted leaderboards, and privacy of home locations."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

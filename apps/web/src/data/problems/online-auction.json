@@ -1,0 +1,52 @@
+{
+  "id": "online-auction",
+  "title": "Online Auction",
+  "aliases": ["auction site", "bidding system", "ebay"],
+  "summary": "Sell items to the highest bidder before time runs out.",
+  "difficulty": "medium",
+  "tags": ["consistency", "real time", "booking"],
+  "brief": {
+    "whatItIs": "A site where sellers list items and buyers bid for them until a closing time. The highest bid at the close wins.",
+    "keyActions": [
+      "List an item with a starting price and end time",
+      "View an item and its current highest bid",
+      "Place a higher bid",
+      "See the price change as others bid",
+      "Win the item when the auction closes"
+    ],
+    "scaleNotes": [
+      "About 10 million auctions open at once",
+      "Bids may pile up on one item in its last seconds",
+      "Viewing is far more common than bidding"
+    ],
+    "askTheInterviewer": [
+      "Does a late bid extend the closing time?",
+      "Is payment part of this design?",
+      "How quickly must watchers see a new bid?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Think about two bids that arrive at the same moment.",
+    "Ask what decides that an auction has ended.",
+    "Consider how watchers learn of a new price without asking repeatedly."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A few hundred bids a second on average, many times more near closing times.",
+      "Ten million auction records fit in a modest database."
+    ],
+    "keyChallenges": [
+      "Accepting only bids higher than the current one.",
+      "Bursts just before closing.",
+      "Keeping many watchers up to date."
+    ],
+    "commonDeepDives": [
+      "Conditional updates or ordering bids through a log.",
+      "Pushing price changes to watchers.",
+      "Closing auctions reliably at the right time."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

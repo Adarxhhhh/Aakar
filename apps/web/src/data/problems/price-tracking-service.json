@@ -1,0 +1,52 @@
+{
+  "id": "price-tracking-service",
+  "title": "Price Tracking Service",
+  "aliases": ["price tracker", "price drop alerts", "price history"],
+  "summary": "Watch product prices and tell people when they drop.",
+  "difficulty": "medium",
+  "tags": ["analytics", "infrastructure", "write heavy"],
+  "brief": {
+    "whatItIs": "A service that records how the prices of products in online shops change over time, shows the history, and alerts people when a price falls far enough.",
+    "keyActions": [
+      "Look up a product's price history",
+      "Follow a product",
+      "Set the price that should trigger an alert",
+      "Be told when it is reached",
+      "Stop following"
+    ],
+    "scaleNotes": [
+      "About 500 million products",
+      "About 10 million people with alerts",
+      "A shop limits how often its pages may be fetched"
+    ],
+    "askTheInterviewer": [
+      "Do the shops offer an interface, or must pages be read?",
+      "How quickly must an alert follow a price drop?",
+      "May people who browse help report prices?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Work out whether every product can be checked often.",
+    "Ask which products deserve the most frequent checks.",
+    "Think about how a change is matched to the people waiting for it."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Checking 500 million products once a day is about 6,000 fetches a second.",
+      "Storing only changes keeps history far smaller than storing every check."
+    ],
+    "keyChallenges": [
+      "Limited fetching budget.",
+      "Trustworthy price data.",
+      "Matching price changes to many alerts."
+    ],
+    "commonDeepDives": [
+      "Scheduling checks by popularity and volatility.",
+      "A time-series store of changes.",
+      "An event stream from price changes to notifications."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

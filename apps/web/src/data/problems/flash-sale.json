@@ -1,0 +1,52 @@
+{
+  "id": "flash-sale",
+  "title": "Flash Sale",
+  "aliases": ["flash sale system", "limited time sale", "lightning deal", "product drop"],
+  "summary": "Sell a small stock to a huge crowd in minutes, without overselling.",
+  "difficulty": "medium",
+  "tags": ["booking", "consistency", "payments"],
+  "brief": {
+    "whatItIs": "A sale where a limited number of items goes on offer at an announced time, and far more people want them than can be served.",
+    "keyActions": [
+      "See the item and a countdown to the sale",
+      "Try to buy when it opens",
+      "Be told quickly whether an item was secured",
+      "Pay within a time limit",
+      "Have unpaid items offered to others"
+    ],
+    "scaleNotes": [
+      "About 10,000 items",
+      "Around 1 million people arriving at the opening second",
+      "Each person may buy only one"
+    ],
+    "askTheInterviewer": [
+      "Is it fairness, speed or simply no overselling that matters most?",
+      "How long is there to pay?",
+      "How are automated buyers discouraged?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how many requests actually need to reach the database.",
+    "Think about turning most people away early and cheaply.",
+    "Consider the stock of someone who never pays."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "A million requests in seconds for only 10,000 successes.",
+      "The static page can be served entirely from caches."
+    ],
+    "keyChallenges": [
+      "Never selling more than the stock.",
+      "Surviving the opening spike.",
+      "One per person."
+    ],
+    "commonDeepDives": [
+      "Reserving from a counter in memory before writing orders.",
+      "Admission control and queues.",
+      "Releasing expired reservations."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

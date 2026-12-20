@@ -1,0 +1,52 @@
+{
+  "id": "instagram",
+  "title": "Instagram",
+  "aliases": ["photo sharing", "photo sharing app", "picture feed"],
+  "summary": "Share photos and short videos with followers, who see them in a feed.",
+  "difficulty": "hard",
+  "tags": ["media", "feed", "social"],
+  "brief": {
+    "whatItIs": "A social app built around pictures. People post photos and short videos, follow others, and scroll through what those they follow have shared.",
+    "keyActions": [
+      "Upload a photo or short video",
+      "Follow other people",
+      "Scroll a feed of recent posts",
+      "Like and comment",
+      "View someone's profile and their posts"
+    ],
+    "scaleNotes": [
+      "About 500 million daily users",
+      "About 100 million new posts a day",
+      "Feeds are read about 100 times more often than posts are made"
+    ],
+    "askTheInterviewer": [
+      "Is the feed ordered by time or ranked?",
+      "Are stories or direct messages in scope?",
+      "How large may a video be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Separate the handling of the pictures from the handling of the post details.",
+    "Ask what happens when a very famous account posts.",
+    "Think about which picture sizes a phone actually needs."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 1,200 new posts a second on average.",
+      "At 2 MB a post that is roughly 200 TB of new media a day."
+    ],
+    "keyChallenges": [
+      "Feeds that load quickly with many large images.",
+      "Delivering posts from accounts with huge followings.",
+      "Storing and serving media cheaply."
+    ],
+    "commonDeepDives": [
+      "Direct upload to object storage, then resizing in the background.",
+      "Feed building on write, on read or both.",
+      "A content delivery network for media."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

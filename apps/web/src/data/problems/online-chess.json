@@ -1,0 +1,49 @@
+{
+  "id": "online-chess",
+  "title": "Online Chess",
+  "aliases": ["chess platform", "multiplayer chess", "chess game", "chess"],
+  "summary": "Play timed chess against someone of similar strength.",
+  "difficulty": "medium",
+  "tags": ["real time", "consistency", "social"],
+  "brief": {
+    "whatItIs": "A site where people play chess against each other in real time. It finds an opponent of similar skill, checks each move and runs both clocks.",
+    "keyActions": [
+      "Ask for a game with a chosen time limit",
+      "Be matched with a similar player",
+      "Make moves and see the reply at once",
+      "Rejoin a game after disconnecting",
+      "View past games and a rating"
+    ],
+    "scaleNotes": [
+      "About 1 million games going on at once",
+      "A move every few seconds in each game",
+      "Moves should reach the opponent in under a quarter of a second"
+    ],
+    "askTheInterviewer": [
+      "Are spectators needed?",
+      "What happens to the clock when a player disconnects?",
+      "How close in rating must opponents be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Decide who is trusted to judge a move and keep time.",
+    "Ask where the state of a game in progress lives.",
+    "Think about the server holding a game failing."
+  ],
+  "referenceNotes": {
+    "scaleHints": ["A few hundred thousand moves a second.", "A finished game is only a few kilobytes."],
+    "keyChallenges": [
+      "Fair clocks despite network delay.",
+      "Matching quickly and well.",
+      "Recovering games after a server failure."
+    ],
+    "commonDeepDives": [
+      "Two-way connections routed to the server owning the game.",
+      "A matchmaking queue by rating and time limit.",
+      "Logging moves so that a game can be rebuilt."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

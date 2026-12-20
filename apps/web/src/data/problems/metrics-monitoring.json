@@ -1,0 +1,52 @@
+{
+  "id": "metrics-monitoring",
+  "title": "Metrics Monitoring",
+  "aliases": ["monitoring system", "metrics platform", "observability platform", "datadog"],
+  "summary": "Collect measurements from many servers, chart them and raise alerts.",
+  "difficulty": "hard",
+  "tags": ["analytics", "infrastructure", "write heavy"],
+  "brief": {
+    "whatItIs": "A system that gathers measurements such as processor load and error counts from many servers, shows them as charts, and warns engineers when something is wrong.",
+    "keyActions": [
+      "Send metrics from a service",
+      "Chart a metric over a chosen period",
+      "Filter and group by labels",
+      "Set an alert with a threshold",
+      "Receive a warning when it is crossed"
+    ],
+    "scaleNotes": [
+      "About 500,000 servers, each sending 100 measurements every 10 seconds",
+      "Alerts within a minute of a problem",
+      "Keep a year of history, with less detail as it ages"
+    ],
+    "askTheInterviewer": [
+      "How much detail is needed for old data?",
+      "Is it acceptable to lose a few points?",
+      "Who receives alerts, and how?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Work out the number of points written each second.",
+    "Ask what a chart of one year needs compared with one hour.",
+    "Think about who watches the monitoring system."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 5 million points a second.",
+      "Around 1 to 2 bytes a point after compression is several hundred terabytes a year before roll-ups."
+    ],
+    "keyChallenges": [
+      "Very high write rate.",
+      "Fast queries across many series.",
+      "Alerts that stay timely during incidents."
+    ],
+    "commonDeepDives": [
+      "A time-series store partitioned by series and time.",
+      "Downsampling older data.",
+      "A queue for ingestion and a separate alert evaluator."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "notification-system",
+  "title": "Notification System",
+  "aliases": ["notification service", "push notifications", "alerting service"],
+  "summary": "Send push, email and text messages for other services, reliably.",
+  "difficulty": "medium",
+  "tags": ["messaging", "infrastructure", "write heavy"],
+  "brief": {
+    "whatItIs": "A shared service that other teams call to tell users something, by push message, email or text, while respecting what each user has chosen to receive.",
+    "keyActions": [
+      "Send a message to one user or a large group",
+      "Choose push, email or text",
+      "Let users set what they receive",
+      "Schedule a message for later",
+      "Check whether it was delivered"
+    ],
+    "scaleNotes": [
+      "About 100 million notifications a day",
+      "Bursts of millions within minutes for announcements",
+      "Urgent messages should leave within a few seconds"
+    ],
+    "askTheInterviewer": [
+      "Which channels are needed?",
+      "Is an occasional duplicate acceptable?",
+      "Do some messages matter more than others?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what happens when an outside email or text provider is slow.",
+    "Think about an announcement delaying a password reset.",
+    "Consider how a retry could send the same message twice."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 1,200 a second on average, and tens of thousands in a burst.",
+      "Delivery logs of 100 million rows a day need an expiry policy."
+    ],
+    "keyChallenges": [
+      "Unreliable outside providers.",
+      "Fairness between urgent and bulk messages.",
+      "Not sending twice."
+    ],
+    "commonDeepDives": [
+      "Queues for each channel and priority.",
+      "Retries with backoff and idempotency keys.",
+      "Preferences, templates and limits on how often a person is messaged."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

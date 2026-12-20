@@ -1,0 +1,52 @@
+{
+  "id": "chatgpt",
+  "title": "ChatGPT",
+  "aliases": ["ai chat assistant", "chatbot", "llm chat service", "chat assistant"],
+  "summary": "Chat with a language model that answers as it writes.",
+  "difficulty": "hard",
+  "tags": ["real time", "infrastructure", "streaming"],
+  "brief": {
+    "whatItIs": "A website where people type questions to a large language model and read its reply as it is produced, keeping their past conversations.",
+    "keyActions": [
+      "Start a conversation",
+      "Send a message and watch the reply appear",
+      "Stop a reply part way",
+      "Return to earlier conversations",
+      "Ask for a reply to be written again"
+    ],
+    "scaleNotes": [
+      "About 100 million daily users",
+      "About 10 messages a user a day",
+      "A reply may take many seconds to finish"
+    ],
+    "askTheInterviewer": [
+      "Is running the model in scope, or calling it as a service?",
+      "How much of a long conversation is given to the model?",
+      "Are limits per user needed?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what limits how many replies can be written at once.",
+    "Think about a person closing the page half way through a reply.",
+    "Consider what to do when demand exceeds the machines available."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 1 billion messages a day, roughly 12,000 a second.",
+      "If each reply takes 10 seconds, over 100,000 are being written at any moment."
+    ],
+    "keyChallenges": [
+      "Scarce and costly model servers.",
+      "Streaming long replies reliably.",
+      "Growing conversation history."
+    ],
+    "commonDeepDives": [
+      "Server-sent events for streaming.",
+      "Queuing, batching and fair limits in front of the model servers.",
+      "Storing conversations, and trimming the context."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

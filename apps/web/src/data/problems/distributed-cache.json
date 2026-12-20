@@ -1,0 +1,52 @@
+{
+  "id": "distributed-cache",
+  "title": "Distributed Cache",
+  "aliases": ["in memory cache", "caching service", "cache cluster", "memcached"],
+  "summary": "Keep frequently used data in memory across many servers.",
+  "difficulty": "hard",
+  "tags": ["caching", "infrastructure", "storage"],
+  "brief": {
+    "whatItIs": "A service that other programs use to keep frequently needed data in memory, spread over many machines, so that reading it is very fast.",
+    "keyActions": [
+      "Store a value under a key",
+      "Read it back",
+      "Delete it",
+      "Give it a time to live",
+      "Add or remove servers while it runs"
+    ],
+    "scaleNotes": [
+      "About 1 TB of data held in memory",
+      "About 100,000 requests a second",
+      "Reads should take under 10 milliseconds"
+    ],
+    "askTheInterviewer": [
+      "Is it acceptable to lose cached values when a server fails?",
+      "What should be removed when memory fills?",
+      "Must a read always see the latest write?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask how a client knows which server holds a key.",
+    "Think about what happens to the keys when a server is added.",
+    "Consider one key that everybody wants at once."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "1 TB with one copy each needs a few dozen large-memory servers.",
+      "One server can handle tens of thousands of simple requests a second."
+    ],
+    "keyChallenges": [
+      "Spreading keys evenly and moving few when servers change.",
+      "Surviving the loss of a server.",
+      "Hot keys."
+    ],
+    "commonDeepDives": [
+      "Consistent hashing.",
+      "Eviction by least recent use, and expiry.",
+      "Replication, and copying or splitting hot keys."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

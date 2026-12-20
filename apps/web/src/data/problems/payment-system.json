@@ -1,0 +1,52 @@
+{
+  "id": "payment-system",
+  "title": "Payment System",
+  "aliases": ["payment processing", "payment gateway", "payments service", "stripe"],
+  "summary": "Let businesses charge customers safely, exactly once.",
+  "difficulty": "hard",
+  "tags": ["payments", "consistency"],
+  "brief": {
+    "whatItIs": "A service that lets online businesses take card payments. It passes each payment to banks and card networks and tells the business how it turned out.",
+    "keyActions": [
+      "Start a payment for an order",
+      "Enter card details safely",
+      "Check whether a payment succeeded",
+      "Refund a payment",
+      "Be told of status changes"
+    ],
+    "scaleNotes": [
+      "About 10,000 payments a second at peak",
+      "No payment may ever be charged twice",
+      "Records are kept for several years"
+    ],
+    "askTheInterviewer": [
+      "Do we store card numbers ourselves?",
+      "How are businesses told of outcomes?",
+      "Are payouts to businesses in scope?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what a business should do when its request times out.",
+    "Think about an outside bank that answers hours later.",
+    "Consider how you would prove where every amount of money went."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Peaks of 10,000 a second, far lower on average.",
+      "Records are small, but must never be lost."
+    ],
+    "keyChallenges": [
+      "Charging exactly once despite retries.",
+      "Uncertain outcomes from outside networks.",
+      "Security and audit."
+    ],
+    "commonDeepDives": [
+      "Idempotency keys.",
+      "A ledger with double entries, and reconciliation.",
+      "Reliable status callbacks, and keeping card data isolated."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

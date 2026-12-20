@@ -1,0 +1,52 @@
+{
+  "id": "robinhood",
+  "title": "Robinhood",
+  "aliases": ["stock trading app", "trading app", "brokerage app", "zerodha"],
+  "summary": "Watch share prices and buy or sell without paying commission.",
+  "difficulty": "hard",
+  "tags": ["payments", "real time", "consistency"],
+  "brief": {
+    "whatItIs": "A phone app for buying and selling shares. People follow live prices and place orders, which the app passes on to an outside exchange to be carried out.",
+    "keyActions": [
+      "See live prices of chosen shares",
+      "Buy or sell at the current price or a limit",
+      "Cancel an order not yet filled",
+      "See their orders and their status",
+      "View what they own"
+    ],
+    "scaleNotes": [
+      "About 20 million daily users",
+      "About 5 trades per user a day at peak",
+      "A few thousand different shares"
+    ],
+    "askTheInterviewer": [
+      "Do we run the exchange, or send orders to one?",
+      "Which order types are needed?",
+      "How fresh must prices be?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Ask what happens if the exchange accepts an order and the reply is lost.",
+    "Think about millions of people watching the same few shares.",
+    "Keep a clear record of every state an order passes through."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "About 100 million orders on a busy day, several thousand a second.",
+      "Price updates are far more numerous than orders and may be dropped if newer ones follow."
+    ],
+    "keyChallenges": [
+      "Never losing or duplicating an order.",
+      "Pushing prices to many watchers.",
+      "Staying consistent with the exchange."
+    ],
+    "commonDeepDives": [
+      "Order states written before and after calling the exchange.",
+      "Publish and subscribe for price updates.",
+      "Reconciliation and recovery after failures."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}

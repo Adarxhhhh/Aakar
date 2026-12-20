@@ -1,0 +1,52 @@
+{
+  "id": "google-docs",
+  "title": "Google Docs",
+  "aliases": ["collaborative editor", "collaborative document editing", "shared document editor"],
+  "summary": "Let several people edit one document at the same time.",
+  "difficulty": "hard",
+  "tags": ["real time", "consistency", "storage"],
+  "brief": {
+    "whatItIs": "An online word processor where several people can write in the same document at once and see one another's changes as they happen.",
+    "keyActions": [
+      "Create and open a document",
+      "Type while others are typing",
+      "See where other people's cursors are",
+      "Carry on through a brief loss of connection",
+      "Look back at earlier versions"
+    ],
+    "scaleNotes": [
+      "Millions of documents open at once",
+      "Usually a handful of editors, at most about 100",
+      "Changes should appear to others within a fraction of a second"
+    ],
+    "askTheInterviewer": [
+      "Is offline editing for long periods needed?",
+      "Does formatting matter, or plain text only?",
+      "How far back must history go?"
+    ],
+    "source": "built_in"
+  },
+  "clarifyingHints": [
+    "Picture two people inserting at the same spot at once.",
+    "Ask which server the editors of one document should talk to.",
+    "Think about storing changes without keeping a full copy after each."
+  ],
+  "referenceNotes": {
+    "scaleHints": [
+      "Each editor may send a few small changes a second.",
+      "Keeping changes as a log, with periodic snapshots, keeps storage small."
+    ],
+    "keyChallenges": [
+      "Everyone ending with the same text.",
+      "Low delay while typing.",
+      "Loading a long history quickly."
+    ],
+    "commonDeepDives": [
+      "Operational transformation against conflict-free data types.",
+      "Routing all editors of a document to one place.",
+      "An append-only log with snapshots and compaction."
+    ]
+  },
+  "author": "Aakar contributors",
+  "license": "CC0-1.0"
+}
