@@ -47,6 +47,269 @@
       "Sorted leaderboards, and privacy of home locations."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "record",
+        "label": "recording an activity",
+        "aliases": ["record activity", "start recording", "start and stop", "track activity", "gps"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people record a route while they move."
+      },
+      {
+        "id": "stats",
+        "label": "live distance, time and pace",
+        "aliases": ["distance", "pace", "speed", "elapsed time", "live stats"],
+        "criterion": "functional_scope",
+        "hint": "Say what is shown during and after an activity."
+      },
+      {
+        "id": "social",
+        "label": "seeing friends and comparing on stretches",
+        "aliases": ["friend activity", "follow", "leaderboard", "segment", "compare time"],
+        "criterion": "functional_scope",
+        "hint": "Decide what people see of one another."
+      },
+      {
+        "id": "offline",
+        "label": "working without a connection",
+        "aliases": ["offline", "no signal", "no connection", "without network", "poor connectivity"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that recording carries on with no signal."
+      },
+      {
+        "id": "accuracy",
+        "label": "keeping every point",
+        "aliases": ["no data loss", "accuracy", "accurate", "durability", "never lose"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that a recorded activity must not be lost."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as coaching or route planning",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "route planning",
+          "training plan",
+          "heart rate",
+          "comment"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "activity",
+        "label": "the activity",
+        "aliases": ["activity", "workout", "run", "ride"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is recorded."
+      },
+      {
+        "id": "point",
+        "label": "the route points",
+        "aliases": ["gps point", "point", "route", "track point", "coordinate"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A route is a long list of timed positions."
+      },
+      {
+        "id": "athlete",
+        "label": "the athlete and friends",
+        "aliases": ["user", "athlete", "friend"],
+        "criterion": "coverage",
+        "hint": "Say who records and who may look."
+      },
+      {
+        "id": "stretch",
+        "label": "the stretch of road",
+        "aliases": ["segment", "stretch", "course"],
+        "criterion": "coverage",
+        "hint": "A stretch is a fixed piece of route that efforts are timed on."
+      },
+      {
+        "id": "effort",
+        "label": "a time on a stretch",
+        "aliases": ["effort", "segment time", "leaderboard entry", "result"],
+        "criterion": "coverage",
+        "hint": "Link an activity to each stretch it covered."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "starting and ending an activity",
+        "aliases": [
+          "post /activities",
+          "start activity",
+          "patch /activities",
+          "create activity",
+          "finish activity"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add calls that open and close an activity.",
+        "method": "POST"
+      },
+      {
+        "id": "points",
+        "label": "uploading route points in batches",
+        "aliases": [
+          "post /activities/{id}/points",
+          "upload point",
+          "post /points",
+          "upload route",
+          "batch upload"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Send points in groups, not one at a time.",
+        "method": "POST"
+      },
+      {
+        "id": "activities",
+        "label": "viewing activities and friends’ feed",
+        "aliases": ["get /activities", "get /feed", "get /activities/{id}", "list activity"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for activities.",
+        "method": "GET"
+      },
+      {
+        "id": "leaderboard",
+        "label": "reading a stretch leaderboard",
+        "aliases": ["get /segments", "get /leaderboard", "get /segments/{id}/leaderboard"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for the ranking on a stretch.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "phone",
+        "label": "storage on the phone",
+        "anyOf": ["client_mobile", "local database", "on device storage", "sqlite", "local buffer"],
+        "required": true,
+        "hint": "The phone must hold points until they can be sent."
+      },
+      {
+        "id": "activity_service",
+        "label": "a service that takes activities",
+        "anyOf": ["service", "monolith", "serverless_fn", "activity service"],
+        "required": true,
+        "hint": "Something receives points and serves activities."
+      },
+      {
+        "id": "database",
+        "label": "a database for activities",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column", "db_timeseries"],
+        "required": true,
+        "hint": "Activity details and points need a lasting home."
+      },
+      {
+        "id": "queue",
+        "label": "a queue for processing after upload",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka"],
+        "required": true,
+        "hint": "Matching stretches can wait until after the upload."
+      },
+      {
+        "id": "matcher",
+        "label": "workers that match stretches",
+        "anyOf": ["worker", "segment matcher", "matching service", "geospatial index", "postgis"],
+        "required": true,
+        "hint": "Something compares each route with known stretches."
+      },
+      {
+        "id": "board",
+        "label": "a sorted store for leaderboards",
+        "anyOf": ["cache", "redis", "sorted set", "leaderboard store"],
+        "required": true,
+        "hint": "Rankings are read far more than they change."
+      }
+    ],
+    "flows": [
+      {
+        "id": "upload",
+        "label": "saving an activity",
+        "path": [
+          "client_mobile",
+          "service|api_gateway|load_balancer",
+          "db_sql|db_document|db_key_value|db_wide_column|db_timeseries|object_store"
+        ],
+        "hint": "Trace points from the phone to storage."
+      },
+      {
+        "id": "match",
+        "label": "matching after upload",
+        "path": ["service", "queue|stream_log|pubsub_topic", "worker|service", "cache|db_sql"],
+        "hint": "Trace an uploaded route to the leaderboards."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "buffering",
+        "label": "buffering and syncing from the phone",
+        "aliases": [
+          "buffer",
+          "batch upload",
+          "sync later",
+          "local storage",
+          "resume upload",
+          "sequence number"
+        ],
+        "weight": 2,
+        "hint": "Say what happens to points when the upload fails."
+      },
+      {
+        "id": "matching",
+        "label": "matching routes to stretches",
+        "aliases": ["geohash", "spatial index", "bounding box", "map matching", "polyline", "r tree"],
+        "weight": 2,
+        "hint": "Narrow down the candidates before comparing point by point."
+      },
+      {
+        "id": "leaderboards",
+        "label": "ranking many athletes",
+        "aliases": ["sorted set", "zset", "skip list", "top 10", "rank update"],
+        "hint": "Say how a new time finds its place."
+      },
+      {
+        "id": "privacy",
+        "label": "protecting where people live",
+        "aliases": ["privacy", "privacy zone", "hide start", "visibility", "followers only"],
+        "hint": "A route that starts at a front door says a lot."
+      },
+      {
+        "id": "point_storage",
+        "label": "storing millions of points cheaply",
+        "aliases": [
+          "compression",
+          "polyline encoding",
+          "downsample",
+          "partition by activity",
+          "tiered storage"
+        ],
+        "hint": "Old raw points are read rarely."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "activities saved each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "new route data each week",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

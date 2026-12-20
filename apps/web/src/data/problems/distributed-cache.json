@@ -47,6 +47,238 @@
       "Replication, and copying or splitting hot keys."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "basic",
+        "label": "storing, reading and deleting by key",
+        "aliases": ["get and set", "set and get", "store value", "read value", "delete key"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what a program can do with a key."
+      },
+      {
+        "id": "expiry",
+        "label": "giving values a time to live",
+        "aliases": ["ttl", "time to live", "expiry", "expire"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that values can expire."
+      },
+      {
+        "id": "resize",
+        "label": "adding and removing servers while running",
+        "aliases": ["add server", "remove server", "add node", "scale out", "rebalance"],
+        "criterion": "functional_scope",
+        "hint": "Say that the set of servers can change."
+      },
+      {
+        "id": "latency",
+        "label": "very fast reads",
+        "aliases": ["latency", "under 10ms", "10ms", "millisecond", "low latency"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a read a time budget."
+      },
+      {
+        "id": "availability",
+        "label": "surviving a lost server",
+        "aliases": ["availability", "highly available", "fault tolerant", "eventual consistency"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say whether being available or being exact matters more."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as durability or queries",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "persistence",
+          "durability",
+          "transaction",
+          "complex query"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "entry",
+        "label": "the key and value",
+        "aliases": ["key", "value", "entry", "key value pair"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is stored."
+      },
+      {
+        "id": "node",
+        "label": "the server that holds entries",
+        "aliases": ["node", "server", "instance", "shard"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Say what one machine is responsible for."
+      },
+      {
+        "id": "placement",
+        "label": "which server holds which keys",
+        "aliases": ["hash ring", "ring", "slot", "partition map", "virtual node"],
+        "criterion": "coverage",
+        "hint": "Someone has to know where a key lives."
+      },
+      {
+        "id": "metadata",
+        "label": "expiry and usage details",
+        "aliases": ["ttl", "expiry time", "last access", "metadata", "size"],
+        "criterion": "coverage",
+        "hint": "Keep what is needed to decide what to throw away."
+      }
+    ],
+    "api": [
+      {
+        "id": "set",
+        "label": "storing a value",
+        "aliases": ["set", "put", "post /cache", "put /keys"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the operation that stores a value, with a time to live."
+      },
+      {
+        "id": "get",
+        "label": "reading a value",
+        "aliases": ["get", "get /cache", "get /keys", "lookup", "read key"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the operation that reads by key."
+      },
+      {
+        "id": "delete",
+        "label": "deleting a value",
+        "aliases": ["delete", "remove", "del", "invalidate"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to remove a key."
+      },
+      {
+        "id": "ttl",
+        "label": "setting how long a value lasts",
+        "aliases": ["ttl", "expire", "expiry", "time to live"],
+        "criterion": "requirement_coverage",
+        "hint": "Let the caller say when a value goes stale."
+      },
+      {
+        "id": "membership",
+        "label": "adding and removing servers",
+        "aliases": ["add node", "remove node", "join cluster", "register node", "heartbeat"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how the cluster learns of a change."
+      }
+    ],
+    "components": [
+      {
+        "id": "nodes",
+        "label": "several cache servers",
+        "anyOf": ["cache", "cache node", "cache server"],
+        "required": true,
+        "hint": "Draw the servers that hold the data."
+      },
+      {
+        "id": "routing",
+        "label": "a way to pick the server for a key",
+        "anyOf": ["client library", "smart client", "proxy", "router", "coordinator", "reverse_proxy"],
+        "required": true,
+        "hint": "Say whether the caller or a proxy finds the right server."
+      },
+      {
+        "id": "membership",
+        "label": "a registry of which servers are up",
+        "anyOf": ["coordination", "config_store", "service_discovery", "zookeeper", "etcd", "gossip"],
+        "required": true,
+        "hint": "All callers need the same picture of the cluster."
+      },
+      {
+        "id": "replicas",
+        "label": "copies of the data",
+        "anyOf": ["replica", "follower", "standby"],
+        "required": true,
+        "hint": "A second copy keeps reads working when a server dies."
+      },
+      {
+        "id": "monitoring",
+        "label": "monitoring of hit rate and memory",
+        "anyOf": ["monitoring", "metrics", "hit rate", "prometheus"],
+        "required": true,
+        "hint": "A cache that is not measured may not be helping."
+      },
+      {
+        "id": "source",
+        "label": "the database behind the cache",
+        "anyOf": ["db_sql", "db_key_value", "db_document", "database"],
+        "required": false,
+        "hint": "Show what is asked when a key is missing."
+      }
+    ],
+    "flows": [
+      {
+        "id": "read",
+        "label": "reading a key",
+        "path": ["client_third_party|client_web|client_mobile|service", "cache|reverse_proxy", "cache"],
+        "hint": "Trace a read to the server that owns the key."
+      },
+      {
+        "id": "replicate",
+        "label": "copying a write",
+        "path": ["service|client_third_party|client_web", "cache", "cache"],
+        "hint": "Trace a write to its server and on to a copy."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "hashing",
+        "label": "spreading keys with consistent hashing",
+        "aliases": ["consistent hashing", "hash ring", "virtual node", "rendezvous hashing", "hash slot"],
+        "weight": 2,
+        "hint": "Plan for few keys to move when a server joins."
+      },
+      {
+        "id": "eviction",
+        "label": "what to remove when memory is full",
+        "aliases": ["lru", "lfu", "eviction", "least recently used", "doubly linked list"],
+        "weight": 2,
+        "hint": "Say which entry goes first, and how it is found quickly."
+      },
+      {
+        "id": "replication",
+        "label": "replicating and failing over",
+        "aliases": ["leader follower", "async replication", "failover", "quorum", "primary replica"],
+        "weight": 2,
+        "hint": "Say what is lost if the owner of a key dies."
+      },
+      {
+        "id": "hot_keys",
+        "label": "keys that everybody wants",
+        "aliases": ["hot key", "key splitting", "client side cache", "near cache", "request coalescing"],
+        "hint": "One key can overload its server."
+      },
+      {
+        "id": "expiry",
+        "label": "removing expired values",
+        "aliases": ["lazy expiration", "active expiration", "sweep", "sampling expired", "timer wheel"],
+        "hint": "Expired values still take memory until something removes them."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "requests each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "memory needed",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

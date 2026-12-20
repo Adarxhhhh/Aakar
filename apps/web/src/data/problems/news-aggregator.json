@@ -47,6 +47,257 @@
       "Cursor paging that stays stable as news arrives."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "feed",
+        "label": "scrolling the latest headlines",
+        "aliases": ["latest headline", "news feed", "headline", "feed", "scroll"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that readers see a list of recent articles."
+      },
+      {
+        "id": "topics",
+        "label": "choosing topics or a region",
+        "aliases": ["news topic", "region", "category", "choose topic", "follow topic"],
+        "criterion": "functional_scope",
+        "hint": "Say how readers narrow what they see."
+      },
+      {
+        "id": "open",
+        "label": "opening at the source and grouping stories",
+        "aliases": ["original source", "publisher site", "group same story", "cluster", "open article"],
+        "criterion": "functional_scope",
+        "hint": "Say where an article opens and how repeats are shown."
+      },
+      {
+        "id": "freshness",
+        "label": "how soon articles appear",
+        "aliases": ["freshness", "within a few minute", "within 5 minute", "near real time", "delay"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how old the newest headline may be."
+      },
+      {
+        "id": "latency",
+        "label": "a fast feed",
+        "aliases": ["latency", "200ms", "fast load", "millisecond", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give loading a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as full text or comments",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "comment",
+          "full article",
+          "personalisation",
+          "personalization",
+          "ads"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "article",
+        "label": "the article",
+        "aliases": ["article", "news item", "headline", "story"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is collected."
+      },
+      {
+        "id": "publisher",
+        "label": "the publisher",
+        "aliases": ["publisher", "source", "outlet"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Say where articles come from and how often to ask."
+      },
+      {
+        "id": "topic",
+        "label": "topics and regions",
+        "aliases": ["topic", "category", "region"],
+        "criterion": "coverage",
+        "hint": "Feeds are cut by topic and place."
+      },
+      {
+        "id": "group",
+        "label": "a group of reports on one event",
+        "aliases": ["cluster", "story group", "story cluster", "event group"],
+        "criterion": "coverage",
+        "hint": "Several articles may describe one thing."
+      },
+      {
+        "id": "reader",
+        "label": "the reader",
+        "aliases": ["user", "reader", "preference"],
+        "criterion": "coverage",
+        "hint": "Keep what a reader has chosen."
+      }
+    ],
+    "api": [
+      {
+        "id": "feed",
+        "label": "reading the feed page by page",
+        "aliases": ["get /feed", "get /news", "get /headlines", "get /articles", "feed?cursor"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for headlines.",
+        "method": "GET"
+      },
+      {
+        "id": "article",
+        "label": "opening an article",
+        "aliases": ["get /articles/{id}", "redirect", "302", "get /click"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a tap leads to the publisher.",
+        "method": "GET"
+      },
+      {
+        "id": "ingest",
+        "label": "taking in publisher feeds",
+        "aliases": ["rss", "atom", "webhook", "fetch feed", "post /ingest", "sitemap"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Say how articles arrive from publishers."
+      },
+      {
+        "id": "preferences",
+        "label": "saving chosen topics",
+        "aliases": ["put /preferences", "post /topics", "follow topic", "get /topics"],
+        "criterion": "requirement_coverage",
+        "hint": "Let readers choose what they follow.",
+        "method": "PUT"
+      }
+    ],
+    "components": [
+      {
+        "id": "collector",
+        "label": "something that fetches from publishers",
+        "anyOf": ["worker", "scheduler", "crawler", "feed fetcher", "collector", "ingestion service"],
+        "required": true,
+        "hint": "Articles must be pulled in or received."
+      },
+      {
+        "id": "queue",
+        "label": "a queue of new articles",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka"],
+        "required": true,
+        "hint": "Parsing and grouping can follow behind fetching."
+      },
+      {
+        "id": "database",
+        "label": "a database of articles",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column"],
+        "required": true,
+        "hint": "Article details need a lasting home."
+      },
+      {
+        "id": "feed_cache",
+        "label": "a cache of ready feeds",
+        "anyOf": ["cache", "redis", "feed cache"],
+        "required": true,
+        "hint": "Many readers ask for the same list."
+      },
+      {
+        "id": "feed_service",
+        "label": "a service that serves the feed",
+        "anyOf": ["feed service", "news service", "service", "monolith"],
+        "required": true,
+        "hint": "Reading is its own, much busier path."
+      },
+      {
+        "id": "cdn",
+        "label": "a CDN for pictures and popular feeds",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": true,
+        "hint": "Thumbnails should come from near the reader."
+      }
+    ],
+    "flows": [
+      {
+        "id": "ingest",
+        "label": "collecting an article",
+        "path": [
+          "worker|scheduler|service",
+          "queue|stream_log|pubsub_topic",
+          "worker|service",
+          "db_sql|db_document|db_key_value|db_wide_column|cache"
+        ],
+        "hint": "Trace an article from a publisher to storage."
+      },
+      {
+        "id": "read",
+        "label": "loading the feed",
+        "path": ["client_web|client_mobile", "service|api_gateway|load_balancer|cdn", "cache"],
+        "hint": "Trace a feed request to the ready list."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "polling",
+        "label": "how often to ask each publisher",
+        "aliases": ["polling interval", "adaptive polling", "webhook", "rss", "conditional get", "etag"],
+        "weight": 2,
+        "hint": "Busy publishers and quiet ones need different timing."
+      },
+      {
+        "id": "feed_caching",
+        "label": "keeping popular feeds ready",
+        "aliases": [
+          "precompute feed",
+          "cache per region",
+          "cache per topic",
+          "sorted set",
+          "ttl",
+          "cache invalidation"
+        ],
+        "weight": 2,
+        "hint": "Say how a new article gets into a cached feed."
+      },
+      {
+        "id": "grouping",
+        "label": "spotting reports of one story",
+        "aliases": ["simhash", "minhash", "similarity", "clustering", "deduplication", "embedding"],
+        "hint": "Publishers word the same event differently."
+      },
+      {
+        "id": "pagination",
+        "label": "loading more without repeats",
+        "aliases": ["cursor", "keyset", "pagination", "article id", "infinite scroll"],
+        "hint": "New articles push old ones down while people read."
+      },
+      {
+        "id": "ranking",
+        "label": "ordering the headlines",
+        "aliases": ["ranking", "recency", "popularity", "score", "trending"],
+        "hint": "Say what beats what besides being newest."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily readers",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "feed reads each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for articles",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -47,6 +47,253 @@
       "An event stream from price changes to notifications."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "history",
+        "label": "looking up a price history",
+        "aliases": ["price history", "price chart", "past price", "history of price"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can see how a price has moved."
+      },
+      {
+        "id": "follow",
+        "label": "following a product with a target price",
+        "aliases": ["follow product", "track product", "target price", "subscribe", "watch price"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people choose a product and a threshold."
+      },
+      {
+        "id": "alert",
+        "label": "being told when the price falls",
+        "aliases": ["alert", "notify", "price drop"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a drop reaches the follower."
+      },
+      {
+        "id": "politeness",
+        "label": "staying within shops’ limits",
+        "aliases": ["shop limit", "fetch limit", "politeness", "crawl budget", "terms of the shop"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that shops restrict how often you may ask."
+      },
+      {
+        "id": "timely",
+        "label": "how quickly an alert follows a drop",
+        "aliases": ["within an hour", "timely", "alert delay", "freshness", "accuracy"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how late an alert may be."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as buying",
+        "aliases": ["out of scope", "not in scope", "checkout", "purchase", "price prediction", "coupon"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "product",
+        "label": "the product",
+        "aliases": ["product", "item", "sku"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is tracked."
+      },
+      {
+        "id": "price",
+        "label": "a price at a moment",
+        "aliases": ["price", "price point", "price change", "observation"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "The history is a series of timed prices."
+      },
+      {
+        "id": "subscription",
+        "label": "who follows what, and at which price",
+        "aliases": ["subscription", "alert", "watch", "follow", "threshold"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "An alert joins a person, a product and a target."
+      },
+      {
+        "id": "follower",
+        "label": "the person",
+        "aliases": ["user", "subscriber", "follower"],
+        "criterion": "coverage",
+        "hint": "Say where an alert is sent."
+      },
+      {
+        "id": "shop",
+        "label": "the shop",
+        "aliases": ["shop", "retailer", "seller", "merchant"],
+        "criterion": "coverage",
+        "hint": "Limits and methods differ from shop to shop."
+      }
+    ],
+    "api": [
+      {
+        "id": "history",
+        "label": "reading price history",
+        "aliases": ["get /products/{id}/prices", "get /prices", "get /history", "price history"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call taking a product and a time range.",
+        "method": "GET"
+      },
+      {
+        "id": "follow",
+        "label": "creating an alert",
+        "aliases": ["post /subscriptions", "post /alerts", "post /watch", "create alert", "follow product"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that follows a product at a target price.",
+        "method": "POST"
+      },
+      {
+        "id": "unfollow",
+        "label": "stopping an alert",
+        "aliases": ["delete /subscriptions", "delete /alerts", "unfollow", "stop following"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to stop.",
+        "method": "DELETE"
+      },
+      {
+        "id": "report",
+        "label": "taking in observed prices",
+        "aliases": ["post /prices", "price report", "submit price", "ingest price", "webhook"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a new price enters the system.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "scheduler",
+        "label": "a scheduler for price checks",
+        "anyOf": ["scheduler", "cron", "check planner", "crawl scheduler"],
+        "required": true,
+        "hint": "Something decides which product to check next."
+      },
+      {
+        "id": "fetchers",
+        "label": "workers that fetch prices",
+        "anyOf": ["worker", "crawler", "fetcher", "scraper", "price collector"],
+        "required": true,
+        "hint": "Draw what asks the shops."
+      },
+      {
+        "id": "history",
+        "label": "a store for price history",
+        "anyOf": ["db_timeseries", "db_wide_column", "db_key_value", "data_warehouse", "timescale"],
+        "required": true,
+        "hint": "Prices over time are read as ranges."
+      },
+      {
+        "id": "database",
+        "label": "a database for products and alerts",
+        "anyOf": ["db_sql", "db_document", "postgres"],
+        "required": true,
+        "hint": "Alerts are looked up by product when a price moves."
+      },
+      {
+        "id": "events",
+        "label": "a stream of price changes",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Changes should flow to whoever cares."
+      },
+      {
+        "id": "notify",
+        "label": "a service that sends alerts",
+        "anyOf": ["notification_service", "email service", "push notification", "notifier"],
+        "required": true,
+        "hint": "Sending is separate from noticing."
+      }
+    ],
+    "flows": [
+      {
+        "id": "check",
+        "label": "checking a price",
+        "path": ["scheduler|queue", "worker", "db_timeseries|db_wide_column|db_key_value|stream_log|queue"],
+        "hint": "Trace a check from the schedule to the history."
+      },
+      {
+        "id": "alert",
+        "label": "sending an alert",
+        "path": [
+          "worker|service|db_timeseries",
+          "stream_log|queue|pubsub_topic|event_bus",
+          "worker|service",
+          "notification_service|client_mobile|client_third_party"
+        ],
+        "hint": "Trace a price drop to the person waiting."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "prioritising",
+        "label": "spending a limited fetch budget",
+        "aliases": [
+          "priority",
+          "prioritise",
+          "prioritize",
+          "popular product",
+          "volatility",
+          "check frequency"
+        ],
+        "weight": 2,
+        "hint": "Not every product deserves the same attention."
+      },
+      {
+        "id": "trust",
+        "label": "trusting reported prices",
+        "aliases": ["verify price", "validation", "crowdsource", "browser extension", "outlier", "anomaly"],
+        "hint": "Say how a wrong or forged price is caught."
+      },
+      {
+        "id": "history_storage",
+        "label": "storing changes compactly",
+        "aliases": [
+          "store only change",
+          "compact history",
+          "downsample",
+          "partition by product",
+          "compaction"
+        ],
+        "hint": "Most checks find the same price as before."
+      },
+      {
+        "id": "matching",
+        "label": "finding who to alert",
+        "aliases": ["index by product", "threshold index", "range query", "change data capture", "cdc"],
+        "weight": 2,
+        "hint": "One change may concern many followers."
+      },
+      {
+        "id": "no_repeat",
+        "label": "not alerting twice",
+        "aliases": ["deduplication", "idempotency", "already sent", "cooldown", "alert state"],
+        "hint": "A price that wobbles should not send a stream of messages."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "price checks each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for price history",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

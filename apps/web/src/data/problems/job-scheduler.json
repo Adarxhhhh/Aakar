@@ -44,6 +44,246 @@
       "Idempotent tasks."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "schedule",
+        "label": "scheduling a task for now or later",
+        "aliases": ["schedule task", "schedule job", "run later", "one off", "run at"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people hand over work with a time."
+      },
+      {
+        "id": "repeat",
+        "label": "repeating on a timetable",
+        "aliases": ["repeat", "recurring", "cron", "periodic", "timetable"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that tasks can recur."
+      },
+      {
+        "id": "manage",
+        "label": "cancelling and watching runs",
+        "aliases": ["cancel", "job status", "run history", "retry", "monitor job"],
+        "criterion": "functional_scope",
+        "hint": "Decide what people can see and change."
+      },
+      {
+        "id": "timeliness",
+        "label": "starting on time",
+        "aliases": ["within 2 second", "2s", "on time", "start delay", "latency", "punctual"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how late a run may start."
+      },
+      {
+        "id": "delivery",
+        "label": "never missing a run",
+        "aliases": ["at least once", "no missed job", "never lose", "reliability", "durability"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Choose between possibly twice and possibly never."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as task dependencies",
+        "aliases": ["out of scope", "not in scope", "dependency", "dag", "workflow", "priority"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "job",
+        "label": "the task and its schedule",
+        "aliases": ["job", "task", "schedule"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is to be done, and when."
+      },
+      {
+        "id": "run",
+        "label": "one run of a task",
+        "aliases": ["run", "execution", "instance", "attempt"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A repeating task has many runs, each with a state."
+      },
+      {
+        "id": "runner",
+        "label": "the worker",
+        "aliases": ["worker", "executor", "runner"],
+        "criterion": "coverage",
+        "hint": "Say what picks runs up."
+      },
+      {
+        "id": "owner",
+        "label": "who owns a task",
+        "aliases": ["user", "owner", "client", "tenant"],
+        "criterion": "coverage",
+        "hint": "Say who may change or cancel it."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a task",
+        "aliases": ["post /jobs", "post /tasks", "create job", "schedule job", "submit job"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call taking what to run and when.",
+        "method": "POST"
+      },
+      {
+        "id": "status",
+        "label": "reading status and history",
+        "aliases": ["get /jobs", "get /jobs/{id}", "get /runs", "job status", "get /executions"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for runs and their outcomes.",
+        "method": "GET"
+      },
+      {
+        "id": "update",
+        "label": "changing a task",
+        "aliases": ["put /jobs", "patch /jobs", "update job", "pause job", "reschedule"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a task be changed or paused.",
+        "method": "PUT"
+      },
+      {
+        "id": "cancel",
+        "label": "cancelling a task",
+        "aliases": ["delete /jobs", "cancel job", "post /jobs/{id}/cancel"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to stop it from running.",
+        "method": "DELETE"
+      }
+    ],
+    "components": [
+      {
+        "id": "api_service",
+        "label": "a service that accepts tasks",
+        "anyOf": ["service", "monolith", "serverless_fn", "api_gateway"],
+        "required": true,
+        "hint": "Something takes requests and answers questions."
+      },
+      {
+        "id": "store",
+        "label": "a lasting store of tasks and runs",
+        "anyOf": ["db_sql", "db_key_value", "db_wide_column", "db_document"],
+        "required": true,
+        "hint": "Schedules must survive a restart."
+      },
+      {
+        "id": "scheduler",
+        "label": "a scheduler that finds what is due",
+        "anyOf": ["scheduler", "watcher", "poller", "cron"],
+        "required": true,
+        "hint": "Something looks ahead for runs that are nearly due."
+      },
+      {
+        "id": "queue",
+        "label": "a queue of runs that are due",
+        "anyOf": ["queue", "delayed queue", "stream_log", "sqs", "kafka"],
+        "required": true,
+        "hint": "A queue hands runs to whoever is free."
+      },
+      {
+        "id": "workers",
+        "label": "workers that run tasks",
+        "anyOf": ["worker", "executor", "serverless_fn", "runner"],
+        "required": true,
+        "hint": "Draw the machines that do the work."
+      },
+      {
+        "id": "coordination",
+        "label": "leases or leadership between schedulers",
+        "anyOf": ["coordination", "zookeeper", "etcd", "lease", "leader election"],
+        "required": false,
+        "hint": "Two schedulers must not queue the same run."
+      },
+      {
+        "id": "dead",
+        "label": "a place for runs that keep failing",
+        "anyOf": ["dead_letter_queue", "dead letter", "failed queue", "poison queue"],
+        "required": false,
+        "hint": "Stop retrying at some point and keep the evidence."
+      }
+    ],
+    "flows": [
+      {
+        "id": "submit",
+        "label": "accepting a task",
+        "path": [
+          "client_web|client_mobile|client_third_party",
+          "service|api_gateway",
+          "db_sql|db_key_value|db_wide_column|db_document"
+        ],
+        "hint": "Trace a new task into storage."
+      },
+      {
+        "id": "execute",
+        "label": "running a due task",
+        "path": ["scheduler|db_sql|db_key_value|db_wide_column", "queue|stream_log", "worker|serverless_fn"],
+        "hint": "Trace a due run from the schedule to a worker."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "due_lookup",
+        "label": "finding due runs quickly",
+        "aliases": [
+          "time bucket",
+          "partition by time",
+          "look ahead",
+          "delayed queue",
+          "index on time",
+          "timing wheel"
+        ],
+        "weight": 2,
+        "hint": "Do not scan every task to find the few that are due."
+      },
+      {
+        "id": "worker_failure",
+        "label": "recovering when a worker dies",
+        "aliases": ["heartbeat", "lease", "visibility timeout", "requeue", "retry with backoff"],
+        "weight": 2,
+        "hint": "Say how a run that was picked up and dropped is noticed."
+      },
+      {
+        "id": "idempotency",
+        "label": "making a second run harmless",
+        "aliases": ["idempotency", "idempotent", "run id", "exactly once", "deduplication"],
+        "weight": 2,
+        "hint": "At least once means a task will sometimes run twice."
+      },
+      {
+        "id": "scaling",
+        "label": "starting thousands of runs a second",
+        "aliases": ["partition", "shard schedulers", "horizontal scaling", "autoscale worker", "queue depth"],
+        "hint": "Say which part limits the rate first."
+      },
+      {
+        "id": "long_jobs",
+        "label": "long-running and runaway tasks",
+        "aliases": ["timeout", "long running", "checkpoint", "max duration", "kill"],
+        "hint": "A task may run for hours, or never finish."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "runs starting each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "a month of run history",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

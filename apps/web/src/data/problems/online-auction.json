@@ -47,6 +47,257 @@
       "Closing auctions reliably at the right time."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "list",
+        "label": "listing an item with a closing time",
+        "aliases": ["list item", "create auction", "starting price", "end time", "sell item"],
+        "criterion": "functional_scope",
+        "hint": "Say that sellers can open an auction."
+      },
+      {
+        "id": "bid",
+        "label": "placing a higher bid",
+        "aliases": ["place bid", "bid", "bidding", "higher bid"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that buyers bid and only a higher bid counts."
+      },
+      {
+        "id": "watch",
+        "label": "seeing the price change",
+        "aliases": ["view auction", "current price", "highest bid", "real time update", "watch auction"],
+        "criterion": "functional_scope",
+        "hint": "Say what watchers see and how soon."
+      },
+      {
+        "id": "consistency",
+        "label": "accepting bids correctly",
+        "aliases": ["strong consistency", "correct order", "consistent", "no lost bid", "fairness"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that all must agree on the highest bid."
+      },
+      {
+        "id": "burst",
+        "label": "coping with a rush at the close",
+        "aliases": ["last second", "spike", "burst", "peak", "sniping"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Plan for the final seconds."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as payment or search",
+        "aliases": ["out of scope", "not in scope", "payment", "item search", "shipping", "auto bid"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "auction",
+        "label": "the auction",
+        "aliases": ["auction", "listing", "sale"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name the sale, with its closing time and highest bid."
+      },
+      {
+        "id": "item",
+        "label": "the item",
+        "aliases": ["item", "product", "lot"],
+        "criterion": "coverage",
+        "hint": "Separate what is sold from the sale of it."
+      },
+      {
+        "id": "bid",
+        "label": "the bid",
+        "aliases": ["bid", "offer", "bid record"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Keep every bid, not only the winning one."
+      },
+      {
+        "id": "bidder",
+        "label": "the seller and bidder",
+        "aliases": ["user", "bidder", "seller", "buyer"],
+        "criterion": "coverage",
+        "hint": "Say who lists and who bids."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating an auction",
+        "aliases": ["post /auctions", "create auction", "post /items", "list item"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that opens an auction.",
+        "method": "POST"
+      },
+      {
+        "id": "view",
+        "label": "reading an auction",
+        "aliases": ["get /auctions", "get /auctions/{id}", "get /items", "view auction"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for an item and its highest bid.",
+        "method": "GET"
+      },
+      {
+        "id": "bid",
+        "label": "placing a bid",
+        "aliases": ["post /bids", "post /auctions/{id}/bids", "place bid", "submit bid"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that accepts or refuses a bid.",
+        "method": "POST"
+      },
+      {
+        "id": "updates",
+        "label": "subscribing to price changes",
+        "aliases": [
+          "subscribe",
+          "stream",
+          "server sent events",
+          "sse",
+          "websocket",
+          "get /auctions/{id}/live"
+        ],
+        "criterion": "requirement_coverage",
+        "hint": "Let watchers be told of new prices.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "bidding",
+        "label": "a bidding service",
+        "anyOf": ["bidding service", "bid service", "bid processor"],
+        "required": true,
+        "hint": "Bids need stricter handling than browsing."
+      },
+      {
+        "id": "database",
+        "label": "a database for auctions and bids",
+        "anyOf": ["db_sql", "db_key_value", "db_document", "db_wide_column", "postgres"],
+        "required": true,
+        "hint": "The highest bid must be stored safely."
+      },
+      {
+        "id": "queue",
+        "label": "an ordered log of bids",
+        "anyOf": ["queue", "stream_log", "kafka", "sqs"],
+        "required": true,
+        "hint": "A log takes a burst and keeps bids in order."
+      },
+      {
+        "id": "push",
+        "label": "a way to push new prices",
+        "anyOf": [
+          "pubsub_topic",
+          "event_bus",
+          "websocket server",
+          "sse server",
+          "realtime service",
+          "pub sub"
+        ],
+        "required": true,
+        "hint": "Watchers on many servers all need the news."
+      },
+      {
+        "id": "closer",
+        "label": "something that closes auctions on time",
+        "anyOf": ["scheduler", "worker", "cron", "timer", "delayed queue"],
+        "required": true,
+        "hint": "An auction has to end even if no one is looking."
+      }
+    ],
+    "flows": [
+      {
+        "id": "bid",
+        "label": "placing a bid",
+        "path": ["client_web|client_mobile", "service|api_gateway", "queue|stream_log|db_sql|db_key_value"],
+        "hint": "Trace a bid to where it is accepted."
+      },
+      {
+        "id": "notify",
+        "label": "telling watchers",
+        "path": [
+          "service|worker",
+          "pubsub_topic|cache|event_bus|stream_log",
+          "service",
+          "client_web|client_mobile"
+        ],
+        "hint": "Trace a new highest bid out to the watchers."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "concurrency",
+        "label": "two bids at the same moment",
+        "aliases": ["conditional update", "optimistic concurrency", "compare and set", "row lock", "atomic"],
+        "weight": 2,
+        "hint": "Say what stops a lower bid replacing a higher one."
+      },
+      {
+        "id": "ordering",
+        "label": "putting bids in order",
+        "aliases": [
+          "partition by auction",
+          "ordered per auction",
+          "sequence",
+          "single writer",
+          "server timestamp"
+        ],
+        "hint": "Decide whose bid came first."
+      },
+      {
+        "id": "realtime",
+        "label": "pushing price changes",
+        "aliases": ["server sent events", "websocket", "long polling", "fan out", "publish subscribe"],
+        "hint": "Compare ways of keeping watchers current."
+      },
+      {
+        "id": "closing",
+        "label": "closing reliably",
+        "aliases": [
+          "close auction",
+          "delayed job",
+          "soft close",
+          "anti sniping",
+          "extend end time",
+          "expiry"
+        ],
+        "weight": 2,
+        "hint": "Say what happens to a bid that arrives at the last moment."
+      },
+      {
+        "id": "durability",
+        "label": "never losing a bid",
+        "aliases": ["durable log", "acknowledge after write", "replay", "idempotency", "audit trail"],
+        "hint": "A bid that was accepted must survive a crash."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "bids and views each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for auctions and bids",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

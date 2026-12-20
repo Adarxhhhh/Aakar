@@ -47,6 +47,273 @@
       "Reconciliation and recovery after failures."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "prices",
+        "label": "seeing live prices",
+        "aliases": ["live price", "stock price", "quote", "real time price", "market data"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people watch prices move."
+      },
+      {
+        "id": "order",
+        "label": "placing and cancelling orders",
+        "aliases": ["buy", "sell", "place order", "cancel order", "limit order", "market order"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say which orders can be placed and cancelled."
+      },
+      {
+        "id": "portfolio",
+        "label": "seeing orders and holdings",
+        "aliases": ["portfolio", "holding", "order status", "position", "order history"],
+        "criterion": "functional_scope",
+        "hint": "Say what people see of their own account."
+      },
+      {
+        "id": "order_safety",
+        "label": "never losing or doubling an order",
+        "aliases": ["exactly once", "strong consistency", "no duplicate order", "never lose", "durability"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that each order happens once or not at all."
+      },
+      {
+        "id": "price_latency",
+        "label": "how fresh prices must be",
+        "aliases": ["latency", "200ms", "millisecond", "low latency", "freshness"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give price delivery a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as running an exchange",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "matching engine",
+          "margin",
+          "option trading",
+          "fund transfer"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "order",
+        "label": "the order",
+        "aliases": ["order", "trade", "transaction"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "An order moves through states, and each matters."
+      },
+      {
+        "id": "symbol",
+        "label": "the share and its price",
+        "aliases": ["symbol", "stock", "ticker", "price", "quote"],
+        "criterion": "coverage",
+        "hint": "Name what is traded."
+      },
+      {
+        "id": "customer",
+        "label": "the person and account",
+        "aliases": ["user", "account", "customer"],
+        "criterion": "coverage",
+        "hint": "Say whose money is involved."
+      },
+      {
+        "id": "position",
+        "label": "what someone owns",
+        "aliases": ["position", "holding", "portfolio"],
+        "criterion": "coverage",
+        "hint": "Holdings change when orders are filled."
+      },
+      {
+        "id": "watch",
+        "label": "what someone is watching",
+        "aliases": ["watchlist", "subscription", "followed symbol"],
+        "criterion": "coverage",
+        "hint": "You need to know who wants which price."
+      }
+    ],
+    "api": [
+      {
+        "id": "prices",
+        "label": "subscribing to prices",
+        "aliases": [
+          "subscribe",
+          "get /prices",
+          "get /quotes",
+          "websocket",
+          "server sent events",
+          "sse",
+          "get /stocks"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to receive price changes.",
+        "method": "GET"
+      },
+      {
+        "id": "place",
+        "label": "placing an order",
+        "aliases": ["post /orders", "place order", "create order", "submit order"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that places an order, safe to retry.",
+        "method": "POST"
+      },
+      {
+        "id": "cancel",
+        "label": "cancelling an order",
+        "aliases": ["delete /orders", "cancel order", "post /orders/{id}/cancel"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to cancel what is not yet filled.",
+        "method": "DELETE"
+      },
+      {
+        "id": "orders",
+        "label": "reading orders and holdings",
+        "aliases": ["get /orders", "get /portfolio", "get /positions", "get /orders/{id}"],
+        "criterion": "requirement_coverage",
+        "hint": "Let people see where they stand.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "order_service",
+        "label": "an order service",
+        "anyOf": ["order service", "trading service", "order management"],
+        "required": true,
+        "hint": "Orders need their own careful path."
+      },
+      {
+        "id": "orders_db",
+        "label": "a transactional database for orders",
+        "anyOf": ["db_sql", "db_key_value", "postgres", "mysql"],
+        "required": true,
+        "hint": "Write an order down before sending it anywhere."
+      },
+      {
+        "id": "exchange",
+        "label": "the outside exchange",
+        "anyOf": ["client_third_party", "exchange", "broker", "market"],
+        "required": true,
+        "hint": "Show what you depend on and do not control."
+      },
+      {
+        "id": "price_stream",
+        "label": "a fan-out of price updates",
+        "anyOf": ["pubsub_topic", "stream_log", "event_bus", "redis", "pub sub", "price feed"],
+        "required": true,
+        "hint": "One price goes to very many watchers."
+      },
+      {
+        "id": "push",
+        "label": "servers that push to phones",
+        "anyOf": ["websocket server", "sse server", "price service", "realtime service", "streaming service"],
+        "required": true,
+        "hint": "Something holds a connection to each phone."
+      },
+      {
+        "id": "reconcile",
+        "label": "a job that reconciles with the exchange",
+        "anyOf": ["scheduler", "reconciliation", "reconciler", "batch job"],
+        "required": false,
+        "hint": "Records on both sides can drift apart."
+      }
+    ],
+    "flows": [
+      {
+        "id": "order",
+        "label": "placing an order",
+        "path": [
+          "client_mobile|client_web",
+          "service|api_gateway",
+          "db_sql|db_key_value",
+          "service|client_third_party"
+        ],
+        "hint": "Trace an order: written down, then sent out."
+      },
+      {
+        "id": "price",
+        "label": "delivering a price",
+        "path": [
+          "client_third_party|service",
+          "pubsub_topic|stream_log|cache|event_bus",
+          "service",
+          "client_mobile|client_web"
+        ],
+        "hint": "Trace a price from the exchange to a phone."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "order_states",
+        "label": "the life of an order",
+        "aliases": [
+          "state machine",
+          "order state",
+          "pending",
+          "partially filled",
+          "write before send",
+          "outbox"
+        ],
+        "weight": 2,
+        "hint": "Say what is recorded before and after calling the exchange."
+      },
+      {
+        "id": "idempotency",
+        "label": "retrying safely",
+        "aliases": ["idempotency key", "client order id", "deduplication", "exactly once"],
+        "weight": 2,
+        "hint": "A timeout does not tell you whether the order went through."
+      },
+      {
+        "id": "price_fanout",
+        "label": "pushing prices to many watchers",
+        "aliases": ["fan out", "subscribe by symbol", "conflate", "drop stale", "websocket"],
+        "hint": "Only the newest price matters to a screen."
+      },
+      {
+        "id": "recovery",
+        "label": "recovering after a failure",
+        "aliases": ["reconciliation", "replay", "recovery", "audit log", "pending order"],
+        "weight": 2,
+        "hint": "Plan for a crash between sending and hearing back."
+      },
+      {
+        "id": "consistency",
+        "label": "keeping balances right",
+        "aliases": ["transaction", "ledger", "row lock", "reserve fund", "double spend"],
+        "hint": "Money set aside for one order cannot pay for another."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily traders",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "orders and price updates each second",
+        "quantity": "qps"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

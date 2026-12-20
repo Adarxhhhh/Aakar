@@ -47,6 +47,256 @@
       "Preferences, templates and limits on how often a person is messaged."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "send",
+        "label": "sending to one person or a large group",
+        "aliases": ["send notification", "send message", "broadcast", "bulk", "single user"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that other teams can ask for a message to be sent."
+      },
+      {
+        "id": "channels",
+        "label": "push, email and text",
+        "aliases": ["push", "email", "sms", "text message", "channel"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Name the ways a message can travel."
+      },
+      {
+        "id": "preferences",
+        "label": "respecting what each user chose",
+        "aliases": ["preference", "opt out", "opt in", "unsubscribe", "quiet hour"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that users control what reaches them."
+      },
+      {
+        "id": "urgent",
+        "label": "urgent messages going quickly",
+        "aliases": ["within a few second", "latency", "priority", "urgent", "time critical"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how fast an urgent message must leave."
+      },
+      {
+        "id": "delivery",
+        "label": "how often a message may arrive",
+        "aliases": ["at least once", "no duplicate", "exactly once", "reliability", "never lose"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Choose a delivery promise and say what it costs."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as writing the content",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "content creation",
+          "campaign editor",
+          "analytics",
+          "in app inbox"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "notification",
+        "label": "the notification",
+        "aliases": ["notification", "message", "alert"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is asked to be sent."
+      },
+      {
+        "id": "recipient",
+        "label": "the recipient and their devices",
+        "aliases": ["user", "recipient", "device token", "contact"],
+        "criterion": "coverage",
+        "hint": "Say how a person is reached on each channel."
+      },
+      {
+        "id": "preference",
+        "label": "the preferences",
+        "aliases": ["preference", "setting", "subscription", "opt out"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Keep what each person allows."
+      },
+      {
+        "id": "template",
+        "label": "the template",
+        "aliases": ["template", "message template", "layout"],
+        "criterion": "coverage",
+        "hint": "Wording is kept once and filled in for each person."
+      },
+      {
+        "id": "delivery",
+        "label": "the delivery record",
+        "aliases": ["delivery status", "delivery log", "attempt", "receipt", "status"],
+        "criterion": "coverage",
+        "hint": "Record what happened to each attempt."
+      }
+    ],
+    "api": [
+      {
+        "id": "send",
+        "label": "asking for a message to be sent",
+        "aliases": ["post /notifications", "send notification", "post /send", "create notification"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call other teams use.",
+        "method": "POST"
+      },
+      {
+        "id": "preferences",
+        "label": "setting preferences",
+        "aliases": ["put /preferences", "post /preferences", "get /preferences", "update preference"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to read and change what a user allows.",
+        "method": "PUT"
+      },
+      {
+        "id": "schedule",
+        "label": "scheduling for later",
+        "aliases": ["schedule", "send at", "scheduled_at", "delayed send"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a sender name a time.",
+        "method": "POST"
+      },
+      {
+        "id": "status",
+        "label": "checking delivery",
+        "aliases": ["get /notifications/{id}", "delivery status", "get /status", "callback", "webhook"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a sender find out what happened.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "intake",
+        "label": "a service that accepts requests",
+        "anyOf": ["notification service", "service", "api_gateway", "monolith"],
+        "required": true,
+        "hint": "Check and record a request before anything is sent."
+      },
+      {
+        "id": "queues",
+        "label": "queues between accepting and sending",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka", "sqs"],
+        "required": true,
+        "hint": "A burst should wait in line, not overload a provider."
+      },
+      {
+        "id": "workers",
+        "label": "workers for each channel",
+        "anyOf": ["worker", "push worker", "email worker", "sms worker", "sender"],
+        "required": true,
+        "hint": "Each channel fails and slows in its own way."
+      },
+      {
+        "id": "providers",
+        "label": "outside providers",
+        "anyOf": ["client_third_party", "apns", "fcm", "twilio", "sendgrid", "provider"],
+        "required": true,
+        "hint": "Show who finally delivers."
+      },
+      {
+        "id": "preferences",
+        "label": "a store for preferences and templates",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "preference store"],
+        "required": true,
+        "hint": "These are read for every message."
+      },
+      {
+        "id": "log",
+        "label": "a delivery log",
+        "anyOf": ["db_wide_column", "db_timeseries", "logging", "data_warehouse", "delivery log"],
+        "required": true,
+        "hint": "Keep attempts, and expire old ones."
+      },
+      {
+        "id": "dead",
+        "label": "a place for messages that cannot be sent",
+        "anyOf": ["dead_letter_queue", "dead letter", "failed queue", "retry queue"],
+        "required": false,
+        "hint": "Set aside what keeps failing."
+      }
+    ],
+    "flows": [
+      {
+        "id": "accept",
+        "label": "accepting and queueing",
+        "path": [
+          "client_third_party|service|client_web",
+          "service|api_gateway",
+          "queue|stream_log|pubsub_topic"
+        ],
+        "hint": "Trace a request from a sender into a queue."
+      },
+      {
+        "id": "deliver",
+        "label": "delivering a message",
+        "path": [
+          "queue|stream_log|pubsub_topic",
+          "worker",
+          "client_third_party|notification_service|service"
+        ],
+        "hint": "Trace a queued message out to a provider."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "priority",
+        "label": "keeping urgent apart from bulk",
+        "aliases": ["priority queue", "separate queue", "per channel queue", "starvation", "fairness"],
+        "weight": 2,
+        "hint": "A large announcement must not delay a login code."
+      },
+      {
+        "id": "retries",
+        "label": "retrying when a provider fails",
+        "aliases": ["exponential backoff", "retry", "circuit breaker", "fallback provider", "redelivery"],
+        "weight": 2,
+        "hint": "Say what happens when a provider is down."
+      },
+      {
+        "id": "duplicates",
+        "label": "not sending twice",
+        "aliases": ["idempotency key", "deduplication", "dedupe", "exactly once", "request id"],
+        "weight": 2,
+        "hint": "A retry after a lost reply can send again."
+      },
+      {
+        "id": "throttling",
+        "label": "limiting how often people are messaged",
+        "aliases": ["rate limit per user", "frequency cap", "provider limit", "batching", "digest"],
+        "hint": "Too many messages get the app muted."
+      },
+      {
+        "id": "fanout",
+        "label": "expanding one request to millions",
+        "aliases": ["fan out", "fanout", "segment", "batch of user", "scheduled campaign"],
+        "hint": "A group send has to be broken into pieces."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "messages each second in a burst",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for delivery logs",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }
