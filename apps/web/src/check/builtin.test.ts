@@ -119,6 +119,50 @@ describe('the built-in check', () => {
     }
   });
 
+  it('scores a list on the design, and not on how tidy the board is', () => {
+    const tidy = goodBoard();
+    const s = sketch();
+    s.box(0, 600, 'misc');
+    const rough = {
+      ...tidy,
+      // No words on any arrow, and a box left joined to nothing.
+      elements: [
+        ...tidy.elements.filter(
+          (element) => !(element.type === 'text' && /HTTP|by key|miss/.test(element.text)),
+        ),
+        // Ids of its own: each sketch counts from the same start.
+        ...s.board().elements.map((element) => ({
+          ...element,
+          id: `${element.id}x`,
+          ...(element.type === 'text' && element.containerId
+            ? { containerId: `${element.containerId}x` }
+            : {}),
+        })),
+      ],
+    };
+    expect(reviewed(rough, LINKS).scores).toEqual(reviewed(tidy, LINKS).scores);
+    const hld = stepOf(reviewed(rough, LINKS), 'high_level_design');
+    const tip = hld.suggestions.find((one) => one.title === 'Every part connected')!;
+    expect(tip.priority).toBe(3);
+    expect(hld.gaps.map((gap) => gap.title).join()).not.toContain('every part connected');
+  });
+
+  it('marks a neat board of the wrong parts far below one of the right parts', () => {
+    const s = sketch();
+    const client = s.box(0, 0, 'Web client', { kind: 'client_web' });
+    const cdn = s.box(300, 0, 'CDN', { kind: 'cdn', replicas: 2 });
+    const worker = s.box(600, 0, 'Report worker', { kind: 'worker', replicas: 2 });
+    const queue = s.box(900, 0, 'Job queue', { kind: 'queue', replicas: 2 });
+    const warehouse = s.box(1200, 0, 'Warehouse', { kind: 'data_warehouse', replicas: 2 });
+    s.arrow(client, cdn, { said: 'HTTPS' });
+    s.arrow(cdn, worker, { said: 'HTTP' });
+    s.arrow(worker, queue, { said: 'publish' });
+    s.arrow(queue, warehouse, { said: 'load' });
+    const hld = (board: BoardData) => reviewed(board, LINKS).scores.steps.high_level_design!;
+    expect(hld(s.board())).toBeLessThan(1.5);
+    expect(hld(goodBoard())).toBeGreaterThan(3);
+  });
+
   it('gives the same result every time', () => {
     const board = goodBoard();
     const { input } = buildReview(board);

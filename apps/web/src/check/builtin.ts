@@ -4,7 +4,7 @@
  * clock and no chance: the same input always gives the same events.
  */
 import messages from '../data/check-messages.json' with { type: 'json' };
-import { frameworkOf, type CheckGroup, type Step } from '../interview/frameworks.ts';
+import { frameworkOf, type CheckGroup, type Signal, type Step } from '../interview/frameworks.ts';
 import { LIMITS, type ReviewEvent, type StepEvent, type Suggestion } from '../review/events.ts';
 import { readiness, scoresOf, statusOf, stepScore } from '../review/score.ts';
 import type { ReviewInput } from '../serialize/types.ts';
@@ -13,7 +13,7 @@ import { across } from './across.ts';
 import { corpusOf, type Corpus, type Unit } from './corpus.ts';
 import { fill } from './fill.ts';
 import { inScope, matchComponent, matchEstimate, matchFlow, matchWords, type Seen } from './match.ts';
-import { SIGNAL_CHECKS } from './signals.ts';
+import { FORM, SIGNAL_CHECKS } from './signals.ts';
 
 interface Check extends Seen {
   group: CheckGroup | 'signal';
@@ -25,6 +25,13 @@ interface Check extends Seen {
   required?: boolean;
 }
 
+/**
+ * How much of a criterion the problem's own parts are worth beside the general checks of a design: more
+ * where the list names the criterion than where it only speaks of the step.
+ */
+const OWN_SHARE = { named: 0.75, general: 0.5 };
+/** A request's path is what joins the parts into a design, so it counts for two of them. */
+const FLOW_WEIGHT = 2;
 /** Level raises the bar only for deep dives. */
 const DIVES = { junior: 1, mid: 2, senior: 3, staff: 3 } as const;
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
@@ -58,7 +65,9 @@ function expected(
       return [item(seen, one, { required: one.required })];
     });
   }
-  if (group === 'flows') return checks.flows.map((one) => item(matchFlow(one.path, input.graph), one));
+  if (group === 'flows') {
+    return checks.flows.map((one) => item(matchFlow(one.path, input.graph), one, { weight: FLOW_WEIGHT }));
+  }
   if (group === 'estimates') {
     return checks.estimates.map((one) =>
       item(matchEstimate(one.quantity, input, units), { ...one, hint: messages.estimateHint }),
@@ -69,8 +78,8 @@ function expected(
   );
 }
 
-/** A criterion out of 4: the weighted share of its checks that were met. */
-function criterionScore(checks: readonly Check[], dives: number): number {
+/** The weighted share of the checks that were met, or nothing where there are none. */
+function shareMet(checks: readonly Check[], dives: number): number | undefined {
   const deep = checks.filter((check) => check.group === 'deepDives');
   let got = 0;
   let of = 0;
@@ -88,7 +97,48 @@ function criterionScore(checks: readonly Check[], dives: number): number {
     );
     of += needed;
   }
-  return of ? Math.round((4 * got) / of) : 0;
+  return of ? got / of : undefined;
+}
+
+interface Weighed {
+  /** The problem's expected parts. */
+  own: readonly Check[];
+  /** The general checks. */
+  rest: readonly Check[];
+  ownShare: number;
+}
+
+const isForm = (check: Check) => check.group === 'signal' && FORM.has(check.id as Signal);
+
+/**
+ * What a criterion is judged on. A problem with a list is scored on how near the design comes to it, with
+ * the general checks of a sound design beside it and none of those of tidiness. Without a list, the
+ * general checks are all there is.
+ */
+function weigh(
+  criterion: string,
+  items: readonly Check[],
+  known: ReadonlySet<string>,
+  general: readonly Check[],
+): Weighed {
+  if (!items.length) return { own: [], rest: general, ownShare: 0 };
+  // An item naming no criterion, or one this framework does not have, counts for all of them.
+  const own = items.filter(
+    (item) => !item.criterion || !known.has(item.criterion) || item.criterion === criterion,
+  );
+  const rest = general.filter((check) => !isForm(check));
+  // Where only tidiness was asked about, the parts of the whole step stand in.
+  if (!own.length && !rest.length) return { own: items, rest, ownShare: 1 };
+  const named = own.some((item) => item.criterion === criterion);
+  return { own, rest, ownShare: named ? OWN_SHARE.named : OWN_SHARE.general };
+}
+
+/** A criterion out of 4. */
+function criterionScore({ own, rest, ownShare }: Weighed, dives: number): number {
+  const a = shareMet(own, dives);
+  const b = shareMet(rest, dives);
+  const met = a === undefined || b === undefined ? (a ?? b ?? 0) : ownShare * a + (1 - ownShare) * b;
+  return Math.round(4 * met);
 }
 
 const list = (checks: readonly Check[]) => checks.map((check) => check.label).join('; ');
@@ -143,7 +193,11 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
     (unit) => unit.stepId === step.id,
   );
   const dives = DIVES[input.level];
-  const items = checks ? step.checks.flatMap((group) => expected(group, checks, input, corpus, units)) : [];
+  // Estimates count where the framework asks whether they were made.
+  const estimated = step.criteria.find((criterion) => criterion.signals.includes('estimates'))?.id;
+  const items = (
+    checks ? step.checks.flatMap((group) => expected(group, checks, input, corpus, units)) : []
+  ).map((item) => (item.group === 'estimates' ? { ...item, criterion: estimated } : item));
   const criteria = input.rubric[step.id]!.criteria;
   const known = new Set(criteria.map((criterion) => criterion.id));
   const signalIds = [...new Set(step.criteria.flatMap((criterion) => criterion.signals))];
@@ -162,16 +216,17 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
 
   const scored = criteria.map(({ id }) => {
     const wanted = step.criteria.find((criterion) => criterion.id === id)?.signals ?? [];
-    // An item naming no criterion, or one this framework does not have, counts for all of them.
-    const mine = [
-      ...items.filter((item) => !item.criterion || !known.has(item.criterion) || item.criterion === id),
-      ...wanted.map((signal) => signals.get(signal)!),
-    ];
+    const general = wanted.map((signal) => signals.get(signal)!);
+    const weighed = weigh(id, items, known, general);
     if (!content) return { id, score: 0, evidence: messages.evidence.nothing };
-    return { id, score: criterionScore(mine, dives), evidence: evidence(mine) };
+    const judgedOn = [...weighed.own, ...weighed.rest];
+    return { id, score: criterionScore(weighed, dives), evidence: evidence(judgedOn) };
   });
 
-  const all = content ? [...items, ...signals.values()] : items;
+  // Beside a list, the checks of tidiness are tips: offered last, and counted for nothing.
+  const isTip = (check: Check) => items.length > 0 && isForm(check);
+  const all = content ? [...items, ...signals.values()].filter((check) => !isTip(check)) : items;
+  const tips = content ? [...signals.values()].filter((check) => isTip(check) && check.value < 1) : [];
   const met = all.filter((check) => check.value === 1);
   const enoughDives =
     items.filter((item) => item.group === 'deepDives').reduce((sum, item) => sum + item.value, 0) >= dives;
@@ -220,9 +275,12 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
       gaps: content
         ? lacking.slice(0, LIMITS.gaps).map(gap)
         : [{ id: '', severity: 'major', title: messages.empty.title, detail: messages.empty.detail }],
-      suggestions: (content ? lacking : [...items, ...signals.values()])
+      suggestions: (content ? [...lacking, ...tips] : [...items, ...signals.values()])
         .slice(0, LIMITS.suggestions)
-        .map(suggestionOf),
+        .map((check, index) => {
+          const suggestion = suggestionOf(check, index);
+          return isTip(check) ? { ...suggestion, priority: 3 as const } : suggestion;
+        }),
       followUps: step.followUps.slice(0, LIMITS.followUps),
     },
   };

@@ -107,6 +107,23 @@ const lintTargets = (input: ReviewInput, ...ids: string[]) =>
 const lintCount = (input: ReviewInput, ...ids: string[]) =>
   input.lints.filter((lint) => ids.includes(lint.id)).length;
 
+/**
+ * The checks of how full, how tidy or how joined up a board is, which say nothing about whether the design
+ * suits its problem. Where a problem has a list of expected parts they are tips, and count for nothing:
+ * the list's own flows say which path matters.
+ */
+export const FORM: ReadonlySet<Signal> = new Set([
+  'points',
+  'drawn',
+  'path',
+  'endpoints',
+  'clean_paths',
+  'flow_written',
+  'labelled_edges',
+  'connected',
+  'topics',
+]);
+
 // The notes that are sent leave out whatever is empty, so no list here can be counted on.
 export const SIGNAL_CHECKS: Record<Signal, (context: SignalContext) => Seen> = {
   points: ({ own }) => seen(own.length, 3),
