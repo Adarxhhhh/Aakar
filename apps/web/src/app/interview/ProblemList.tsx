@@ -26,7 +26,7 @@ export function ProblemList({
   const [difficulty, setDifficulty] = useState<Difficulty | ''>('');
   const [tag, setTag] = useState('');
   const [search, setSearch] = useState('');
-  const tags = [...new Set(problems.flatMap((problem) => problem.tags))].sort();
+  const tags = [...new Set(problems.flatMap((problem) => problem.tags))].sort((a, b) => a.localeCompare(b));
   const shown = filterProblems(problems, { query: query ?? search, difficulty, tag });
 
   return (
