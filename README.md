@@ -10,8 +10,9 @@ home screen, and can be exported as PNG, SVG or `.aakar` files.
 Since 1.0: a new board can be an interview, with a problem and its starting point, steps, a timer and notes
 for each step. 52 practice problems are built in. An outline lists the board as a tree, from which it can be
 renamed and joined up by keyboard. **Submit for feedback** runs a check on your own computer that matches
-words and shapes, and you can also rate the design yourself. Lists of what each problem expects, written
-feedback and comparing reviews are not built yet. See [docs/PLAN.md](docs/PLAN.md).
+words and shapes, and you can also rate the design yourself. The first 26 problems each have a list of what
+a design is expected to show; the other 26 are checked on general points alone for now. Written feedback and
+comparing reviews are not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 Boards are kept only on your device. Clearing the browser's site data deletes them, so export what you want
 to keep.
@@ -39,6 +40,14 @@ pnpm audit                     # known vulnerabilities
 pnpm check:problems            # the 52 problem files (also part of the unit tests)
 pnpm bench                     # frame rates with 2,000 and 10,000 elements
 ```
+
+## Demo: M7b
+
+1. `pnpm build && pnpm preview`, then open http://127.0.0.1:4173.
+2. Start a new board with the problem **Bitly**. Add a web client, a service and a database, join them, and
+   press **Submit for feedback**.
+3. Open **High-level design**. The result now names what this problem expects, such as a cache for popular
+   links and a source of unique codes.
 
 ## Demo: M7a
 
