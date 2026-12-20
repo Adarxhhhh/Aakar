@@ -47,6 +47,283 @@
       "A stream of position reports into traffic speeds."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "map",
+        "label": "panning and zooming the map",
+        "aliases": ["pan", "zoom", "view map", "render map", "display map"],
+        "criterion": "functional_scope",
+        "hint": "Say that people can move around the map."
+      },
+      {
+        "id": "places",
+        "label": "searching for places",
+        "aliases": ["search place", "search address", "find place", "geocoding", "point of interest"],
+        "criterion": "functional_scope",
+        "hint": "Say that places and addresses can be found."
+      },
+      {
+        "id": "route",
+        "label": "getting directions and arrival times",
+        "aliases": ["directions", "route between", "shortest path", "navigation", "eta", "arrival time"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a route and its time are given."
+      },
+      {
+        "id": "traffic",
+        "label": "using current traffic",
+        "aliases": ["traffic", "live condition", "turn by turn", "reroute"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that traffic changes the answer."
+      },
+      {
+        "id": "latency",
+        "label": "quick tiles and routes",
+        "aliases": ["latency", "200ms", "1 second", "millisecond", "fast load"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give loading and routing a time budget."
+      },
+      {
+        "id": "scale",
+        "label": "serving the whole world",
+        "aliases": ["global", "availability", "billion", "worldwide", "accuracy"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how widely this must work, and how accurately."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as street photos or transit",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "street view",
+          "public transport",
+          "review",
+          "offline map"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "tile",
+        "label": "map tiles",
+        "aliases": ["tile", "map tile", "vector tile"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "The map is cut into squares for each zoom level."
+      },
+      {
+        "id": "road",
+        "label": "the road graph",
+        "aliases": ["road segment", "road graph", "edge", "node", "intersection"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Roads are a graph that routing walks."
+      },
+      {
+        "id": "place",
+        "label": "places",
+        "aliases": ["place", "poi", "address", "location"],
+        "criterion": "coverage",
+        "hint": "Name what people search for."
+      },
+      {
+        "id": "traffic_state",
+        "label": "traffic by road segment",
+        "aliases": ["traffic", "speed", "travel time"],
+        "criterion": "coverage",
+        "hint": "Current speed is kept for each piece of road."
+      },
+      {
+        "id": "trip",
+        "label": "positions and trips",
+        "aliases": ["location update", "position", "trip", "route"],
+        "criterion": "coverage",
+        "hint": "Phones report where they are."
+      }
+    ],
+    "api": [
+      {
+        "id": "tiles",
+        "label": "fetching tiles",
+        "aliases": ["get /tiles", "get /tiles/{z}/{x}/{y}", "tile url"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for a tile by zoom and position.",
+        "method": "GET"
+      },
+      {
+        "id": "search",
+        "label": "searching places",
+        "aliases": ["get /places", "get /search", "geocode", "autocomplete"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a search for places.",
+        "method": "GET"
+      },
+      {
+        "id": "route",
+        "label": "asking for a route",
+        "aliases": ["get /directions", "get /route", "origin and destination", "post /routes"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call from a start to an end.",
+        "method": "GET"
+      },
+      {
+        "id": "location",
+        "label": "reporting position",
+        "aliases": ["post /locations", "post /location", "location update", "telemetry"],
+        "criterion": "requirement_coverage",
+        "hint": "Phones send positions that feed traffic.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "cdn",
+        "label": "a CDN for tiles",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": true,
+        "hint": "Tiles change rarely and suit caching near people."
+      },
+      {
+        "id": "tiles",
+        "label": "storage for tiles",
+        "anyOf": ["object_store", "s3", "tile store", "blob storage"],
+        "required": true,
+        "hint": "Precomputed tiles are files."
+      },
+      {
+        "id": "routing",
+        "label": "a routing service",
+        "anyOf": ["routing service", "route service", "directions service", "navigation service"],
+        "required": true,
+        "hint": "Finding routes is heavy work of its own."
+      },
+      {
+        "id": "places",
+        "label": "an index for places",
+        "anyOf": ["db_search", "elasticsearch", "search index", "geocoding service", "place service"],
+        "required": true,
+        "hint": "Places are searched by text and nearness."
+      },
+      {
+        "id": "graph",
+        "label": "a store for the road graph",
+        "anyOf": ["db_graph", "graph store", "road graph", "routing tile"],
+        "required": true,
+        "hint": "The road network is loaded in pieces."
+      },
+      {
+        "id": "stream",
+        "label": "a stream of position reports",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Millions of positions arrive every few seconds."
+      },
+      {
+        "id": "traffic",
+        "label": "processing that turns positions into speeds",
+        "anyOf": ["worker", "stream processor", "traffic service", "aggregator", "flink"],
+        "required": true,
+        "hint": "Speeds are averaged per road segment."
+      }
+    ],
+    "flows": [
+      {
+        "id": "tile",
+        "label": "loading the map",
+        "path": ["client_web|client_mobile", "cdn", "object_store"],
+        "hint": "Trace a tile from the screen back to storage."
+      },
+      {
+        "id": "speed",
+        "label": "feeding traffic",
+        "path": [
+          "client_mobile",
+          "load_balancer|api_gateway|service",
+          "stream_log|queue|pubsub_topic",
+          "worker|service"
+        ],
+        "hint": "Trace a position report into traffic speeds."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "tiling",
+        "label": "precomputing tiles by zoom",
+        "aliases": ["quadtree", "zoom level", "precomputed tile", "vector tile", "geohash"],
+        "weight": 2,
+        "hint": "Say how many tiles there are and which to build."
+      },
+      {
+        "id": "routing_speed",
+        "label": "routing quickly across a continent",
+        "aliases": [
+          "contraction hierarchy",
+          "dijkstra",
+          "a star",
+          "hierarchical routing",
+          "precomputed shortcut",
+          "partition the graph"
+        ],
+        "weight": 2,
+        "hint": "Plain shortest-path search is too slow at this size."
+      },
+      {
+        "id": "eta",
+        "label": "estimating arrival time",
+        "aliases": ["historical speed", "live speed", "estimated time", "model the delay", "time of day"],
+        "hint": "Combine what usually happens with what is happening."
+      },
+      {
+        "id": "traffic_pipeline",
+        "label": "turning positions into traffic",
+        "aliases": ["map matching", "windowed average", "aggregate speed", "anonymise", "outlier"],
+        "weight": 2,
+        "hint": "A position must be snapped to a road first."
+      },
+      {
+        "id": "updates",
+        "label": "updating the map",
+        "aliases": [
+          "rebuild tile",
+          "incremental update",
+          "versioned tile",
+          "invalidate tile",
+          "data pipeline"
+        ],
+        "hint": "Roads change, and caches must learn of it."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "monthly users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "requests and position reports each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "tiles and road data",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "tile traffic",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

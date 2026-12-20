@@ -47,6 +47,285 @@
       "Caching and search indexes kept up to date from changes."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "browse",
+        "label": "searching and viewing products",
+        "aliases": ["search product", "browse", "product page", "view product"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that shoppers find and view goods."
+      },
+      {
+        "id": "cart",
+        "label": "a basket",
+        "aliases": ["cart", "basket", "add item"],
+        "criterion": "functional_scope",
+        "hint": "Say that items are gathered before buying."
+      },
+      {
+        "id": "checkout",
+        "label": "checking out and paying",
+        "aliases": ["checkout", "check out", "pay", "place order"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how an order is made and paid."
+      },
+      {
+        "id": "after",
+        "label": "tracking and returning orders",
+        "aliases": ["track order", "order status", "return", "refund"],
+        "criterion": "functional_scope",
+        "hint": "Say what happens after ordering."
+      },
+      {
+        "id": "stock",
+        "label": "never overselling stock",
+        "aliases": ["oversell", "strong consistency", "accurate stock", "no double sell"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say which part must be exact."
+      },
+      {
+        "id": "browsing",
+        "label": "fast and always-available browsing",
+        "aliases": ["availability", "latency", "200ms", "highly available", "eventual consistency"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say which parts may be slightly out of date."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as sellers or recommendations",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "seller",
+          "recommendation",
+          "warehouse logistics",
+          "advertising"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "product",
+        "label": "the product",
+        "aliases": ["product", "item", "catalogue item", "sku"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is sold."
+      },
+      {
+        "id": "inventory",
+        "label": "the stock",
+        "aliases": ["inventory", "stock", "quantity"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Stock is counted apart from the description."
+      },
+      {
+        "id": "cart",
+        "label": "the basket",
+        "aliases": ["cart", "basket", "shopping bag"],
+        "criterion": "coverage",
+        "hint": "A basket lasts between visits."
+      },
+      {
+        "id": "order",
+        "label": "the order",
+        "aliases": ["order", "order line", "purchase"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "An order moves through states."
+      },
+      {
+        "id": "shopper",
+        "label": "the shopper, payment and reviews",
+        "aliases": ["user", "customer", "payment", "review"],
+        "criterion": "coverage",
+        "hint": "Say who buys, pays and comments."
+      }
+    ],
+    "api": [
+      {
+        "id": "search",
+        "label": "searching and viewing products",
+        "aliases": ["get /products", "get /search", "get /products/{id}", "search"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to search and view.",
+        "method": "GET"
+      },
+      {
+        "id": "cart",
+        "label": "managing the basket",
+        "aliases": ["post /cart", "put /cart", "get /cart", "add to cart"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to change the basket.",
+        "method": "POST"
+      },
+      {
+        "id": "order",
+        "label": "placing an order",
+        "aliases": ["post /orders", "post /checkout", "place order", "create order"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that orders, safe to retry.",
+        "method": "POST"
+      },
+      {
+        "id": "track",
+        "label": "reading and returning orders",
+        "aliases": ["get /orders", "get /orders/{id}", "post /returns", "order status"],
+        "criterion": "requirement_coverage",
+        "hint": "Let shoppers follow and return.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "catalogue",
+        "label": "a catalogue store",
+        "anyOf": [
+          "db_document",
+          "db_key_value",
+          "db_sql",
+          "catalogue service",
+          "catalog service",
+          "product service"
+        ],
+        "required": true,
+        "hint": "Product details are read far more than changed."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index",
+        "anyOf": ["db_search", "elasticsearch", "search index", "opensearch"],
+        "required": true,
+        "hint": "Searching a huge catalogue needs its own index."
+      },
+      {
+        "id": "cache",
+        "label": "a cache and CDN for pages",
+        "anyOf": ["cache", "cdn", "redis"],
+        "required": true,
+        "hint": "Popular pages should not reach a database."
+      },
+      {
+        "id": "carts",
+        "label": "a store for baskets",
+        "anyOf": ["db_key_value", "cart service", "cart store", "dynamodb"],
+        "required": true,
+        "hint": "Baskets are simple, keyed by shopper."
+      },
+      {
+        "id": "orders",
+        "label": "an order service with a transactional database",
+        "anyOf": ["order service", "checkout service", "db_sql", "postgres"],
+        "required": true,
+        "hint": "Orders and stock need care."
+      },
+      {
+        "id": "inventory",
+        "label": "an inventory service",
+        "anyOf": ["inventory service", "stock service", "inventory database"],
+        "required": true,
+        "hint": "Reserving stock is one job, done in one place."
+      },
+      {
+        "id": "events",
+        "label": "events between checkout steps",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Later steps should not hold the shopper."
+      }
+    ],
+    "flows": [
+      {
+        "id": "search",
+        "label": "searching",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer|cdn",
+          "db_search|cache"
+        ],
+        "hint": "Trace a search."
+      },
+      {
+        "id": "order",
+        "label": "ordering",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "service",
+          "db_sql|db_key_value"
+        ],
+        "hint": "Trace checkout down to the order."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "reservation",
+        "label": "reserving stock with an expiry",
+        "aliases": ["reserve stock", "hold stock", "expiry", "conditional update", "atomic decrement"],
+        "weight": 2,
+        "hint": "Say when stock is set aside, and when it returns."
+      },
+      {
+        "id": "saga",
+        "label": "orders as a state machine",
+        "aliases": ["state machine", "saga", "compensating", "outbox", "order state"],
+        "weight": 2,
+        "hint": "One step can fail after others succeeded."
+      },
+      {
+        "id": "idempotency",
+        "label": "not ordering or charging twice",
+        "aliases": ["idempotency key", "idempotent", "duplicate order", "exactly once"],
+        "hint": "A shopper may press the button again."
+      },
+      {
+        "id": "index_sync",
+        "label": "keeping search and caches current",
+        "aliases": ["change data capture", "cdc", "cache invalidation", "index update", "event driven"],
+        "hint": "A price change must reach every copy."
+      },
+      {
+        "id": "degrade",
+        "label": "keeping browsing up during failures",
+        "aliases": [
+          "circuit breaker",
+          "graceful degradation",
+          "fallback",
+          "bulkhead",
+          "cart always writable"
+        ],
+        "hint": "Say what still works when checkout cannot."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "page views and orders each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "catalogue and orders",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -47,6 +47,281 @@
       "Holding dates during payment, with expiry."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "list",
+        "label": "listing a place with photos and a calendar",
+        "aliases": ["list a place", "create listing", "host", "availability calendar", "upload photo"],
+        "criterion": "functional_scope",
+        "hint": "Say that hosts can offer a place and set when it is free."
+      },
+      {
+        "id": "search",
+        "label": "searching by place, dates and guests",
+        "aliases": ["search listing", "search by location", "search by date", "find a stay"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how guests find somewhere."
+      },
+      {
+        "id": "book",
+        "label": "booking and paying",
+        "aliases": ["book", "booking", "reserve", "pay", "refund", "cancel"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that dates are booked and paid for."
+      },
+      {
+        "id": "review",
+        "label": "reviewing a stay",
+        "aliases": ["review", "rate the stay", "leave feedback"],
+        "criterion": "functional_scope",
+        "hint": "Say what happens after a stay."
+      },
+      {
+        "id": "no_double",
+        "label": "never booking the same nights twice",
+        "aliases": ["double booking", "strong consistency", "booked twice", "no overlap"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that a night can have only one guest."
+      },
+      {
+        "id": "search_latency",
+        "label": "fast search",
+        "aliases": ["latency", "500ms", "fast search", "millisecond", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give search a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as messaging or dynamic pricing",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "messaging",
+          "dynamic pricing",
+          "recommendation",
+          "experience"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "listing",
+        "label": "the listing",
+        "aliases": ["listing", "property", "home", "room"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is offered."
+      },
+      {
+        "id": "calendar",
+        "label": "availability by date",
+        "aliases": ["availability", "calendar", "date range", "night"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Availability is kept by listing and date."
+      },
+      {
+        "id": "booking",
+        "label": "the booking",
+        "aliases": ["booking", "reservation", "stay"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A booking has dates and a state."
+      },
+      {
+        "id": "people",
+        "label": "the guest and host",
+        "aliases": ["user", "guest", "host"],
+        "criterion": "coverage",
+        "hint": "Say who offers and who books."
+      },
+      {
+        "id": "payment",
+        "label": "payments, payouts and reviews",
+        "aliases": ["payment", "payout", "review"],
+        "criterion": "coverage",
+        "hint": "Money and feedback hang off a booking."
+      }
+    ],
+    "api": [
+      {
+        "id": "search",
+        "label": "searching listings",
+        "aliases": ["get /search", "get /listings", "check_in", "guests=", "latitude"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a search by place, dates and guests.",
+        "method": "GET"
+      },
+      {
+        "id": "listing",
+        "label": "viewing a listing and calendar",
+        "aliases": ["get /listings/{id}", "get /listings/{id}/availability", "get /calendar"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for one place and its free dates.",
+        "method": "GET"
+      },
+      {
+        "id": "book",
+        "label": "booking dates",
+        "aliases": ["post /bookings", "post /reservations", "create booking", "reserve"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that holds and books dates, safe to retry.",
+        "method": "POST"
+      },
+      {
+        "id": "host",
+        "label": "creating and updating listings",
+        "aliases": ["post /listings", "put /listings", "put /calendar", "create listing"],
+        "criterion": "requirement_coverage",
+        "hint": "Let hosts manage what they offer.",
+        "method": "POST"
+      },
+      {
+        "id": "review",
+        "label": "posting a review",
+        "aliases": ["post /reviews", "post /listings/{id}/reviews", "create review"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for feedback.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index by place and filters",
+        "anyOf": ["db_search", "elasticsearch", "search index", "geospatial index", "opensearch"],
+        "required": true,
+        "hint": "Searching by place is not a job for the booking tables."
+      },
+      {
+        "id": "booking",
+        "label": "a booking service",
+        "anyOf": ["booking service", "reservation service", "order service"],
+        "required": true,
+        "hint": "Booking needs stricter rules than browsing."
+      },
+      {
+        "id": "database",
+        "label": "a transactional database for bookings",
+        "anyOf": ["db_sql", "postgres", "mysql"],
+        "required": true,
+        "hint": "Dates and bookings must change together."
+      },
+      {
+        "id": "photos",
+        "label": "storage and delivery for photos",
+        "anyOf": ["object_store", "cdn", "s3"],
+        "required": true,
+        "hint": "Listing photos are large and read often."
+      },
+      {
+        "id": "payments",
+        "label": "an outside payment provider",
+        "anyOf": ["client_third_party", "payment service", "payment gateway", "stripe"],
+        "required": true,
+        "hint": "Money is taken by a provider you call."
+      },
+      {
+        "id": "sync",
+        "label": "a stream that updates the search index",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "event_bus", "change data capture"],
+        "required": true,
+        "hint": "Calendar changes need to reach search."
+      }
+    ],
+    "flows": [
+      {
+        "id": "search",
+        "label": "searching",
+        "path": ["client_web|client_mobile", "service|monolith|api_gateway|load_balancer", "db_search|cache"],
+        "hint": "Trace a search to the index."
+      },
+      {
+        "id": "book",
+        "label": "booking",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "service",
+          "db_sql|client_third_party"
+        ],
+        "hint": "Trace a booking to the database."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "overlap",
+        "label": "preventing overlapping bookings",
+        "aliases": [
+          "row lock",
+          "unique constraint",
+          "exclusion constraint",
+          "one row per night",
+          "optimistic lock",
+          "serializable"
+        ],
+        "weight": 2,
+        "hint": "Say what makes the second request fail."
+      },
+      {
+        "id": "geo_dates",
+        "label": "searching by place and dates together",
+        "aliases": ["geohash", "quadtree", "filter availability", "bounding box", "two stage search"],
+        "hint": "Narrow by place first, then check the dates."
+      },
+      {
+        "id": "hold",
+        "label": "holding dates during payment",
+        "aliases": ["temporary hold", "ttl", "pending booking", "expiry", "release date"],
+        "weight": 2,
+        "hint": "A slow payment should not block dates for ever."
+      },
+      {
+        "id": "saga",
+        "label": "keeping payment and booking in step",
+        "aliases": ["saga", "compensate", "idempotency key", "webhook", "state machine"],
+        "hint": "Money can fail after the dates are taken."
+      },
+      {
+        "id": "index_lag",
+        "label": "a search index that lags",
+        "aliases": ["eventual consistency", "stale result", "recheck at booking", "index update delay"],
+        "hint": "Search may be a little behind, booking may not."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "monthly users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "searches and bookings each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "listings and calendars",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

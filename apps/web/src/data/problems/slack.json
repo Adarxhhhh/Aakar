@@ -47,6 +47,287 @@
       "A read position for each person and channel, and a search index."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "channels",
+        "label": "channels and direct messages",
+        "aliases": ["channel", "direct message", "post message", "join channel"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people talk in channels and one to one."
+      },
+      {
+        "id": "threads",
+        "label": "replying in threads",
+        "aliases": ["thread", "reply in", "threaded"],
+        "criterion": "functional_scope",
+        "hint": "Say that a message can start a thread."
+      },
+      {
+        "id": "presence",
+        "label": "who is online, and what is unread",
+        "aliases": ["presence", "who is online", "unread", "get notified"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what people see about others and about what they missed."
+      },
+      {
+        "id": "search",
+        "label": "searching past messages",
+        "aliases": ["search message", "search history", "search past", "full text search"],
+        "criterion": "functional_scope",
+        "hint": "Say that old messages can be found."
+      },
+      {
+        "id": "latency",
+        "label": "messages arriving within a second",
+        "aliases": ["latency", "within a second", "real time", "500ms", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give delivery a time budget."
+      },
+      {
+        "id": "reliability",
+        "label": "no lost messages, in order",
+        "aliases": ["no message loss", "durability", "ordering", "consistent order", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State the delivery promise you are making."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as calls or file uploads",
+        "aliases": ["out of scope", "not in scope", "voice call", "video call", "file upload", "integration"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "workspace",
+        "label": "the workspace",
+        "aliases": ["workspace", "organisation", "organization", "team", "tenant"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each organisation has its own space."
+      },
+      {
+        "id": "channel",
+        "label": "the channel and its members",
+        "aliases": ["channel", "membership", "member", "conversation"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "You need to find everyone in a channel quickly."
+      },
+      {
+        "id": "message",
+        "label": "the message and thread",
+        "aliases": ["message", "thread", "post"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A thread is a set of messages under one."
+      },
+      {
+        "id": "person",
+        "label": "the person and their status",
+        "aliases": ["user", "presence", "status"],
+        "criterion": "coverage",
+        "hint": "Say who writes and whether they are there."
+      },
+      {
+        "id": "read_state",
+        "label": "how far each person has read",
+        "aliases": ["read position", "last read", "read state", "unread count", "read cursor"],
+        "criterion": "coverage",
+        "hint": "Unread counts come from a marker per person and channel."
+      }
+    ],
+    "api": [
+      {
+        "id": "send",
+        "label": "sending a message",
+        "aliases": ["post /messages", "post /channels/{id}/messages", "send message", "chat.postmessage"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that posts to a channel.",
+        "method": "POST"
+      },
+      {
+        "id": "receive",
+        "label": "receiving messages live",
+        "aliases": ["websocket", "subscribe", "new message", "on message", "events stream"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Messages are pushed over an open connection."
+      },
+      {
+        "id": "history",
+        "label": "loading history page by page",
+        "aliases": ["get /messages", "get /channels/{id}/messages", "history", "cursor", "get /threads"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for older messages.",
+        "method": "GET"
+      },
+      {
+        "id": "search",
+        "label": "searching",
+        "aliases": ["get /search", "search", "search message"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to search what one may see.",
+        "method": "GET"
+      },
+      {
+        "id": "read",
+        "label": "marking what has been read",
+        "aliases": ["mark read", "put /read", "post /channels/{id}/read", "read marker"],
+        "criterion": "requirement_coverage",
+        "hint": "Let the app say how far a person has read.",
+        "method": "PUT"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a balancer for long-lived connections",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Connections stay open, so plan the entrance."
+      },
+      {
+        "id": "gateway",
+        "label": "servers that hold connections",
+        "anyOf": [
+          "websocket server",
+          "gateway server",
+          "websocket gateway",
+          "connection server",
+          "realtime service"
+        ],
+        "required": true,
+        "hint": "Something keeps a connection to each open app."
+      },
+      {
+        "id": "pubsub",
+        "label": "publish and subscribe between servers",
+        "anyOf": ["pubsub_topic", "event_bus", "stream_log", "pub sub", "kafka", "redis"],
+        "required": true,
+        "hint": "Members of one channel are on many servers."
+      },
+      {
+        "id": "messages",
+        "label": "a store for messages",
+        "anyOf": ["db_wide_column", "db_sql", "db_key_value", "db_document", "cassandra"],
+        "required": true,
+        "hint": "Messages are written once and read by channel."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index",
+        "anyOf": ["db_search", "elasticsearch", "search index", "search service"],
+        "required": true,
+        "hint": "Searching years of text needs its own index."
+      },
+      {
+        "id": "presence",
+        "label": "a fast store for presence",
+        "anyOf": ["cache", "redis", "presence service"],
+        "required": true,
+        "hint": "Presence changes often and need not be kept."
+      },
+      {
+        "id": "notify",
+        "label": "push notifications",
+        "anyOf": ["notification_service", "apns", "fcm", "push notification"],
+        "required": true,
+        "hint": "A closed app still needs to hear of a mention."
+      }
+    ],
+    "flows": [
+      {
+        "id": "send",
+        "label": "sending a message",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "db_wide_column|db_sql|db_key_value|db_document|queue|stream_log"
+        ],
+        "hint": "Trace a message to where it is kept."
+      },
+      {
+        "id": "deliver",
+        "label": "delivering to a channel",
+        "path": [
+          "service|api_gateway",
+          "pubsub_topic|event_bus|stream_log|cache|queue",
+          "service|api_gateway",
+          "client_web|client_mobile"
+        ],
+        "hint": "Trace a message out to the other members."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "large_channels",
+        "label": "delivering to very large channels",
+        "aliases": ["fan out", "fanout", "large channel", "subscribe per channel", "lazy load member"],
+        "weight": 2,
+        "hint": "One message may have tens of thousands of readers."
+      },
+      {
+        "id": "unread",
+        "label": "keeping unread counts right",
+        "aliases": ["read position", "last read", "unread counter", "sequence per channel", "watermark"],
+        "weight": 2,
+        "hint": "Counting unread messages on each view is too slow."
+      },
+      {
+        "id": "sharding",
+        "label": "splitting by workspace",
+        "aliases": [
+          "partition by workspace",
+          "shard by workspace",
+          "shard by channel",
+          "hot workspace",
+          "tenant isolation"
+        ],
+        "hint": "Organisations rarely need each other’s data."
+      },
+      {
+        "id": "reconnect",
+        "label": "catching up after a disconnect",
+        "aliases": ["reconnect", "resume", "since sequence", "missed message", "sync gap"],
+        "hint": "A laptop that wakes must fill the gap."
+      },
+      {
+        "id": "presence_cost",
+        "label": "the cost of presence",
+        "aliases": [
+          "heartbeat",
+          "presence fan out",
+          "throttle presence",
+          "subscribe to visible",
+          "last seen"
+        ],
+        "hint": "Telling everyone about everyone grows very fast."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "messages each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for history",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -47,6 +47,274 @@
       "Storing attachments once, and filtering pipelines."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "send",
+        "label": "sending mail with attachments",
+        "aliases": ["send email", "send mail", "compose", "attachment"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can send, with files."
+      },
+      {
+        "id": "receive",
+        "label": "receiving from any provider",
+        "aliases": ["receive email", "receive mail", "incoming mail", "smtp", "other provider"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that mail arrives from outside."
+      },
+      {
+        "id": "organise",
+        "label": "folders and labels",
+        "aliases": ["folder", "label", "inbox", "archive"],
+        "criterion": "functional_scope",
+        "hint": "Say how mail is sorted."
+      },
+      {
+        "id": "find",
+        "label": "searching and filtering out junk",
+        "aliases": ["search mail", "search email", "spam", "junk", "filter"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that mail can be searched and junk set aside."
+      },
+      {
+        "id": "no_loss",
+        "label": "never losing mail",
+        "aliases": ["durability", "never lose", "no data loss", "reliability", "availability"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how safe a received message must be."
+      },
+      {
+        "id": "speed",
+        "label": "quick mailbox and fresh search",
+        "aliases": ["latency", "500ms", "fast load", "searchable within", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give opening the inbox a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as calendar or chat",
+        "aliases": ["out of scope", "not in scope", "calendar", "chat", "contact management", "encryption"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "email",
+        "label": "the message",
+        "aliases": ["email", "mail", "message"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is sent."
+      },
+      {
+        "id": "mailbox",
+        "label": "the mailbox and labels",
+        "aliases": ["mailbox", "folder", "label", "inbox"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each person’s view of a message is their own."
+      },
+      {
+        "id": "attachment",
+        "label": "the attachment",
+        "aliases": ["attachment", "file", "blob"],
+        "criterion": "coverage",
+        "hint": "Large files are kept apart from the message."
+      },
+      {
+        "id": "account",
+        "label": "the account",
+        "aliases": ["user", "account", "address"],
+        "criterion": "coverage",
+        "hint": "Say who owns a mailbox."
+      },
+      {
+        "id": "thread",
+        "label": "the conversation thread",
+        "aliases": ["thread", "conversation", "reply chain"],
+        "criterion": "coverage",
+        "hint": "Replies are grouped together."
+      }
+    ],
+    "api": [
+      {
+        "id": "send",
+        "label": "sending",
+        "aliases": ["post /messages/send", "post /emails", "post /messages", "send email"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that accepts mail to send.",
+        "method": "POST"
+      },
+      {
+        "id": "list",
+        "label": "listing a folder page by page",
+        "aliases": ["get /messages", "get /emails", "get /folders", "get /labels", "list mail"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for a folder.",
+        "method": "GET"
+      },
+      {
+        "id": "read",
+        "label": "reading one message and attachments",
+        "aliases": ["get /messages/{id}", "get /attachments", "get /emails/{id}", "get /threads"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for a message and its files.",
+        "method": "GET"
+      },
+      {
+        "id": "search",
+        "label": "searching",
+        "aliases": ["get /search", "search", "q="],
+        "criterion": "requirement_coverage",
+        "hint": "Add a search over one’s own mail.",
+        "method": "GET"
+      },
+      {
+        "id": "change",
+        "label": "labelling, moving and deleting",
+        "aliases": ["patch /messages", "modify labels", "move to folder", "delete /messages", "mark read"],
+        "criterion": "requirement_coverage",
+        "hint": "Let people organise what they have.",
+        "method": "PATCH"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "entry points for web and mail traffic",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy", "smtp server", "mail gateway"],
+        "required": true,
+        "hint": "Mail and web requests come in by different doors."
+      },
+      {
+        "id": "outbound",
+        "label": "a queue for outgoing mail",
+        "anyOf": ["queue", "stream_log", "outbound queue", "mail queue"],
+        "required": true,
+        "hint": "Other servers may be slow or down, so queue and retry."
+      },
+      {
+        "id": "workers",
+        "label": "workers that deliver and process",
+        "anyOf": ["worker", "mail processor", "delivery service", "smtp service", "consumer"],
+        "required": true,
+        "hint": "Sending, filtering and indexing happen behind."
+      },
+      {
+        "id": "mail_store",
+        "label": "a store for mail details",
+        "anyOf": ["db_wide_column", "db_key_value", "db_sql", "db_document"],
+        "required": true,
+        "hint": "Messages are read by owner and folder."
+      },
+      {
+        "id": "blobs",
+        "label": "object storage for bodies and attachments",
+        "anyOf": ["object_store", "s3", "blob storage", "file_system"],
+        "required": true,
+        "hint": "Large content is stored apart, and once."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index per person",
+        "anyOf": ["db_search", "elasticsearch", "search index", "search service"],
+        "required": true,
+        "hint": "People search only their own mail."
+      },
+      {
+        "id": "spam",
+        "label": "spam and virus filtering",
+        "anyOf": ["spam filter", "spam service", "ml_service", "virus scan", "filtering service"],
+        "required": true,
+        "hint": "Junk must be judged before it reaches the inbox."
+      }
+    ],
+    "flows": [
+      {
+        "id": "send",
+        "label": "sending mail",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "queue|stream_log",
+          "worker|service",
+          "client_third_party"
+        ],
+        "hint": "Trace a message out to another provider."
+      },
+      {
+        "id": "receive",
+        "label": "receiving mail",
+        "path": [
+          "client_third_party",
+          "load_balancer|api_gateway|reverse_proxy|service",
+          "queue|stream_log|service",
+          "worker|service",
+          "db_wide_column|db_key_value|db_sql|db_document|object_store"
+        ],
+        "hint": "Trace incoming mail to the mailbox."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "delivery",
+        "label": "reliable delivery between servers",
+        "aliases": ["retry with backoff", "bounce", "give up after", "smtp retry", "delivery status"],
+        "weight": 2,
+        "hint": "Say how long you keep trying, and what the sender is told."
+      },
+      {
+        "id": "partitioning",
+        "label": "partitioning by person",
+        "aliases": ["partition by user", "shard by user", "user id as key", "hot mailbox"],
+        "weight": 2,
+        "hint": "Each mailbox is separate, which helps."
+      },
+      {
+        "id": "attachment_dedup",
+        "label": "storing attachments once",
+        "aliases": ["deduplication", "content hash", "store once", "reference count"],
+        "hint": "One file sent to a thousand people need not be kept a thousand times."
+      },
+      {
+        "id": "filtering",
+        "label": "filtering junk and harm",
+        "aliases": ["spam score", "reputation", "spf", "dkim", "classifier", "quarantine"],
+        "hint": "Say what is checked and what happens to the doubtful."
+      },
+      {
+        "id": "indexing",
+        "label": "keeping search current",
+        "aliases": ["inverted index", "index per user", "asynchronous index", "tokenise", "tokenize"],
+        "hint": "New mail should be findable soon."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "accounts",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "emails each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for all mailboxes",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

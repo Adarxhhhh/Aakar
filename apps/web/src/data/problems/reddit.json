@@ -47,6 +47,276 @@
       "Buffering vote counts, and feeds built from joined communities."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "communities",
+        "label": "creating and joining communities",
+        "aliases": ["community", "subreddit", "join", "subscribe"],
+        "criterion": "functional_scope",
+        "hint": "Say that people gather by topic."
+      },
+      {
+        "id": "post",
+        "label": "posting links and text",
+        "aliases": ["create post", "submit post", "post a link", "post text"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can post."
+      },
+      {
+        "id": "comment",
+        "label": "commenting in nested threads",
+        "aliases": ["comment", "reply", "nested", "thread"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that replies can have replies."
+      },
+      {
+        "id": "vote",
+        "label": "voting up and down",
+        "aliases": ["vote", "upvote", "downvote"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that votes decide what rises."
+      },
+      {
+        "id": "sort",
+        "label": "sorting by hot, new or top",
+        "aliases": ["hot", "top", "sort", "ranking", "feed"],
+        "criterion": "functional_scope",
+        "hint": "Name the orders a list can be seen in."
+      },
+      {
+        "id": "speed",
+        "label": "fast, available reading",
+        "aliases": ["latency", "200ms", "availability", "fast read", "millisecond"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a front page a time budget."
+      },
+      {
+        "id": "vote_accuracy",
+        "label": "one vote each, soon reflected",
+        "aliases": ["one vote per", "eventual consistency", "vote once", "freshness", "change vote"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how exact and how fresh counts must be."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as chat or awards",
+        "aliases": ["out of scope", "not in scope", "chat", "award", "advertising", "moderation tool"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "community",
+        "label": "the community",
+        "aliases": ["community", "subreddit", "group"],
+        "criterion": "coverage",
+        "hint": "Name where posts live."
+      },
+      {
+        "id": "post",
+        "label": "the post",
+        "aliases": ["post", "submission", "link"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is shared."
+      },
+      {
+        "id": "comment",
+        "label": "the comment tree",
+        "aliases": ["comment", "reply", "parent comment"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each comment points at its parent."
+      },
+      {
+        "id": "vote",
+        "label": "the vote",
+        "aliases": ["vote", "score", "karma"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Keep who voted which way."
+      },
+      {
+        "id": "member",
+        "label": "the person",
+        "aliases": ["user", "member", "subscription"],
+        "criterion": "coverage",
+        "hint": "Say who belongs where."
+      }
+    ],
+    "api": [
+      {
+        "id": "post",
+        "label": "creating a post",
+        "aliases": ["post /posts", "post /communities/{id}/posts", "submit post", "create post"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for posting.",
+        "method": "POST"
+      },
+      {
+        "id": "listing",
+        "label": "reading a ranked list",
+        "aliases": ["get /posts", "get /feed", "get /hot", "sort=", "get /r/"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call with a sort order.",
+        "method": "GET"
+      },
+      {
+        "id": "comments",
+        "label": "reading and writing comments",
+        "aliases": ["get /comments", "post /comments", "get /posts/{id}/comments", "reply"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for a thread, loaded in parts.",
+        "method": "GET"
+      },
+      {
+        "id": "vote",
+        "label": "voting",
+        "aliases": ["post /votes", "put /vote", "post /posts/{id}/vote", "upvote"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that can be repeated or changed.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "database",
+        "label": "a database for posts and comments",
+        "anyOf": ["db_sql", "db_wide_column", "db_document", "db_key_value"],
+        "required": true,
+        "hint": "Posts and replies need a lasting home."
+      },
+      {
+        "id": "queue",
+        "label": "a queue for votes",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka"],
+        "required": true,
+        "hint": "A burst of votes can be counted steadily."
+      },
+      {
+        "id": "ranker",
+        "label": "workers that rank and count",
+        "anyOf": ["worker", "ranking service", "vote aggregator", "consumer", "stream processor"],
+        "required": true,
+        "hint": "Ranked lists are worked out ahead."
+      },
+      {
+        "id": "lists",
+        "label": "a cache of ranked lists",
+        "anyOf": ["cache", "redis", "sorted set"],
+        "required": true,
+        "hint": "Front pages are read constantly."
+      },
+      {
+        "id": "service",
+        "label": "services for posts, comments and votes",
+        "anyOf": ["service", "post service", "comment service", "vote service", "monolith"],
+        "required": true,
+        "hint": "Something serves and accepts requests."
+      },
+      {
+        "id": "cdn",
+        "label": "a CDN for media and pages",
+        "anyOf": ["cdn", "cloudfront", "object_store"],
+        "required": false,
+        "hint": "Pictures and popular pages can be cached far out."
+      }
+    ],
+    "flows": [
+      {
+        "id": "vote",
+        "label": "counting a vote",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "queue|stream_log|pubsub_topic",
+          "worker|service",
+          "cache|db_sql|db_wide_column|db_key_value"
+        ],
+        "hint": "Trace a vote into the ranking."
+      },
+      {
+        "id": "front",
+        "label": "reading a front page",
+        "path": ["client_web|client_mobile", "service|monolith|api_gateway|load_balancer|cdn", "cache"],
+        "hint": "Trace a page request to the ready list."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "ranking",
+        "label": "a ranking that ages",
+        "aliases": ["time decay", "hot score", "ranking formula", "gravity", "log of votes"],
+        "weight": 2,
+        "hint": "Say how a new post can overtake an old favourite."
+      },
+      {
+        "id": "trees",
+        "label": "storing and paging comment trees",
+        "aliases": [
+          "adjacency list",
+          "materialised path",
+          "materialized path",
+          "closure table",
+          "load more repl",
+          "depth limit"
+        ],
+        "weight": 2,
+        "hint": "A thread of thousands cannot be loaded at once."
+      },
+      {
+        "id": "vote_counting",
+        "label": "counting votes at high rates",
+        "aliases": ["batch vote", "buffer count", "sharded counter", "idempotent vote", "unique vote"],
+        "weight": 2,
+        "hint": "One popular post takes many writes at once."
+      },
+      {
+        "id": "feeds",
+        "label": "building a home page from many communities",
+        "aliases": ["merge community feed", "fan out on read", "precompute feed", "subscribed list"],
+        "hint": "Each person joins a different set."
+      },
+      {
+        "id": "hot_posts",
+        "label": "very popular threads",
+        "aliases": ["hot key", "request coalescing", "cache popular thread", "read replica", "viral"],
+        "hint": "One thread can draw most of the traffic."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "votes and page reads each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "posts and comments",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

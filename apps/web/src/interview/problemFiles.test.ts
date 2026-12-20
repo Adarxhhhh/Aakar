@@ -48,7 +48,7 @@ const problems = readProblems(briefs);
 const words = (text: string) => text.split(/\s+/).length;
 
 /** Phase 14 writes the lists of the rest, and then `checks` becomes required. */
-const LISTED = 35;
+const LISTED = 44;
 /** Section 6.2: the fewest of each, and the fewest names for each. */
 const LEAST = { requirements: 4, entities: 4, api: 4, components: 5, flows: 2, deepDives: 4 } as const;
 const NAMES = 3;

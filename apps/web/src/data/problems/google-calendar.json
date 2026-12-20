@@ -47,6 +47,278 @@
       "Sharing, permissions and keeping devices in step."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "events",
+        "label": "creating, changing and deleting events",
+        "aliases": ["create event", "edit event", "delete event", "add event"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people manage events."
+      },
+      {
+        "id": "repeat",
+        "label": "repeating events",
+        "aliases": ["repeat", "recurring", "recurrence", "every week"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that an event can recur."
+      },
+      {
+        "id": "invite",
+        "label": "inviting and replying",
+        "aliases": ["invite", "invitation", "rsvp", "attendee", "accept or decline"],
+        "criterion": "functional_scope",
+        "hint": "Say how others are asked and answer."
+      },
+      {
+        "id": "free_busy",
+        "label": "seeing when people are free",
+        "aliases": ["free busy", "availability of", "find a time", "free slot"],
+        "criterion": "functional_scope",
+        "hint": "Say that free time across people can be seen."
+      },
+      {
+        "id": "remind",
+        "label": "reminders",
+        "aliases": ["reminder", "notify before", "alert before"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people are reminded in time."
+      },
+      {
+        "id": "timezones",
+        "label": "correct times across zones",
+        "aliases": ["time zone", "timezone", "daylight saving", "utc"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State that times must be right wherever people are."
+      },
+      {
+        "id": "speed",
+        "label": "quick views",
+        "aliases": ["latency", "200ms", "fast load", "millisecond", "availability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give loading a week a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as rooms or video calls",
+        "aliases": ["out of scope", "not in scope", "room booking", "video call", "task list", "holiday"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "event",
+        "label": "the event",
+        "aliases": ["event", "appointment", "meeting"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is in a calendar."
+      },
+      {
+        "id": "rule",
+        "label": "the repeat rule and exceptions",
+        "aliases": ["recurrence rule", "rrule", "exception", "override", "repeat rule"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Store how it repeats, and what was changed."
+      },
+      {
+        "id": "calendar",
+        "label": "the calendar and sharing",
+        "aliases": ["calendar", "shared calendar", "permission", "access list"],
+        "criterion": "coverage",
+        "hint": "Events belong to calendars that can be shared."
+      },
+      {
+        "id": "attendee",
+        "label": "attendees and replies",
+        "aliases": ["attendee", "invitee", "guest", "rsvp", "user"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each invited person has their own answer."
+      },
+      {
+        "id": "reminder",
+        "label": "reminders",
+        "aliases": ["reminder", "notification", "alarm"],
+        "criterion": "coverage",
+        "hint": "A reminder has a time of its own."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating an event",
+        "aliases": ["post /events", "post /calendars/{id}/events", "create event"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that makes an event.",
+        "method": "POST"
+      },
+      {
+        "id": "range",
+        "label": "reading a range of days",
+        "aliases": ["get /events", "get /calendars/{id}/events", "from to", "start and end", "time range"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for what falls between two times.",
+        "method": "GET"
+      },
+      {
+        "id": "update",
+        "label": "changing or deleting",
+        "aliases": ["put /events", "patch /events", "delete /events", "update event"],
+        "criterion": "requirement_coverage",
+        "hint": "Say whether a change is to one time or the whole series.",
+        "method": "PUT"
+      },
+      {
+        "id": "rsvp",
+        "label": "answering an invitation",
+        "aliases": ["rsvp", "post /events/{id}/rsvp", "respond", "accept", "decline"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to reply.",
+        "method": "POST"
+      },
+      {
+        "id": "free_busy",
+        "label": "asking who is free",
+        "aliases": ["get /freebusy", "post /freebusy", "free busy", "get /availability"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call across several people.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "service",
+        "label": "an event service",
+        "anyOf": ["service", "monolith", "event service", "calendar service"],
+        "required": true,
+        "hint": "Something applies the rules about events."
+      },
+      {
+        "id": "database",
+        "label": "a database for events",
+        "anyOf": ["db_sql", "db_wide_column", "db_document", "db_key_value"],
+        "required": true,
+        "hint": "Events are read by calendar and time."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for views and free time",
+        "anyOf": ["cache", "redis", "memcached"],
+        "required": true,
+        "hint": "The current week is read again and again."
+      },
+      {
+        "id": "reminders",
+        "label": "a scheduler for reminders",
+        "anyOf": ["scheduler", "delayed queue", "reminder service", "cron"],
+        "required": true,
+        "hint": "Something must notice when a reminder is due."
+      },
+      {
+        "id": "queue",
+        "label": "a queue for notices",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "event_bus"],
+        "required": true,
+        "hint": "Invitations and reminders can be sent behind."
+      },
+      {
+        "id": "notify",
+        "label": "a way to notify people",
+        "anyOf": ["notification_service", "email service", "push notification", "worker"],
+        "required": true,
+        "hint": "Draw what actually sends."
+      }
+    ],
+    "flows": [
+      {
+        "id": "view",
+        "label": "loading a week",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "cache|db_sql|db_wide_column|db_document|db_key_value"
+        ],
+        "hint": "Trace a view request to the events."
+      },
+      {
+        "id": "reminder",
+        "label": "sending a reminder",
+        "path": [
+          "scheduler|db_sql|db_wide_column|service",
+          "queue|stream_log|pubsub_topic",
+          "notification_service|worker"
+        ],
+        "hint": "Trace a due reminder to the person."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "recurrence",
+        "label": "storing endless repeats",
+        "aliases": ["expand on read", "materialise instances", "recurrence rule", "rrule", "horizon"],
+        "weight": 2,
+        "hint": "Compare storing every time with storing the rule."
+      },
+      {
+        "id": "exceptions",
+        "label": "changing one of a series",
+        "aliases": ["exception", "override instance", "split the series", "this and following"],
+        "hint": "Say what happens when only next Tuesday moves."
+      },
+      {
+        "id": "time",
+        "label": "time zones and summer time",
+        "aliases": ["store utc", "local time and zone", "iana", "daylight saving", "floating time"],
+        "weight": 2,
+        "hint": "A weekly nine o’clock must stay at nine."
+      },
+      {
+        "id": "reminder_timing",
+        "label": "finding due reminders",
+        "aliases": ["time bucket", "delayed queue", "look ahead", "partition by time", "at least once"],
+        "hint": "Do not scan every event each minute."
+      },
+      {
+        "id": "sync",
+        "label": "sharing and keeping devices in step",
+        "aliases": ["sync token", "incremental sync", "push channel", "conflict", "access control"],
+        "hint": "A phone should ask only for what changed."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "event reads and writes each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for events",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -43,6 +43,288 @@
       "Searching from both ends to find the path between two people."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "profile",
+        "label": "keeping a profile",
+        "aliases": ["profile", "work history", "edit profile"],
+        "criterion": "functional_scope",
+        "hint": "Say what a person records about themselves."
+      },
+      {
+        "id": "connect",
+        "label": "sending and accepting connections",
+        "aliases": ["connection request", "connect", "accept", "invite"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how two people become linked."
+      },
+      {
+        "id": "degrees",
+        "label": "showing how people are linked",
+        "aliases": [
+          "degree",
+          "second degree",
+          "third degree",
+          "mutual connection",
+          "how they are linked",
+          "path between"
+        ],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that the steps between two people can be shown."
+      },
+      {
+        "id": "suggest",
+        "label": "suggesting people they may know",
+        "aliases": ["people you may know", "suggestion", "recommend connection"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that new links are suggested."
+      },
+      {
+        "id": "search",
+        "label": "searching and reading a feed",
+        "aliases": ["search people", "search post", "feed", "timeline"],
+        "criterion": "functional_scope",
+        "hint": "Say how people and posts are found."
+      },
+      {
+        "id": "latency",
+        "label": "quick answers from a huge graph",
+        "aliases": ["latency", "200ms", "millisecond", "availability", "fast"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a profile view a time budget."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as jobs or messaging",
+        "aliases": ["out of scope", "not in scope", "job listing", "messaging", "learning", "advertising"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "member",
+        "label": "the member and profile",
+        "aliases": ["user", "member", "profile"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name who is in the network."
+      },
+      {
+        "id": "connection",
+        "label": "the connection",
+        "aliases": ["connection", "edge", "relationship"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A link joins two members both ways."
+      },
+      {
+        "id": "request",
+        "label": "the connection request",
+        "aliases": ["request", "invitation", "pending"],
+        "criterion": "coverage",
+        "hint": "A request waits to be accepted."
+      },
+      {
+        "id": "post",
+        "label": "posts in the feed",
+        "aliases": ["post", "update", "activity"],
+        "criterion": "coverage",
+        "hint": "Name what fills the feed."
+      },
+      {
+        "id": "suggestion",
+        "label": "suggested people",
+        "aliases": ["suggestion", "candidate", "recommendation"],
+        "criterion": "coverage",
+        "hint": "Suggestions can be kept ready."
+      }
+    ],
+    "api": [
+      {
+        "id": "profile",
+        "label": "viewing and editing a profile",
+        "aliases": ["get /profiles", "get /users/{id}", "put /profile", "get /members"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for a profile.",
+        "method": "GET"
+      },
+      {
+        "id": "connect",
+        "label": "requesting and accepting",
+        "aliases": ["post /connections", "post /invitations", "post /requests", "accept"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add calls to ask and to answer.",
+        "method": "POST"
+      },
+      {
+        "id": "degree",
+        "label": "finding the link between two people",
+        "aliases": ["get /degree", "get /path", "get /connections", "degree of separation", "mutual"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that says how someone is linked.",
+        "method": "GET"
+      },
+      {
+        "id": "suggest",
+        "label": "fetching suggestions and searching",
+        "aliases": ["get /suggestions", "get /recommendations", "get /search", "get /feed"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for suggestions and search.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "graph",
+        "label": "a store for the connection graph",
+        "anyOf": ["db_graph", "graph store", "graph service", "adjacency list", "connection store"],
+        "required": true,
+        "hint": "The network is a very large graph."
+      },
+      {
+        "id": "profiles",
+        "label": "a database for profiles",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "profile service", "profile store"],
+        "required": true,
+        "hint": "Profiles are read far more than changed."
+      },
+      {
+        "id": "cache",
+        "label": "a cache of connections and profiles",
+        "anyOf": ["cache", "redis", "memcached"],
+        "required": true,
+        "hint": "Walking the graph repeats the same lookups."
+      },
+      {
+        "id": "search_index",
+        "label": "a search index",
+        "anyOf": ["db_search", "elasticsearch", "search index", "search service"],
+        "required": true,
+        "hint": "People are searched by name and more."
+      },
+      {
+        "id": "events",
+        "label": "a stream of changes",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Feeds, search and suggestions follow changes."
+      },
+      {
+        "id": "offline",
+        "label": "offline jobs for suggestions",
+        "anyOf": ["worker", "data_warehouse", "spark", "batch job", "ml_service", "mapreduce"],
+        "required": true,
+        "hint": "Suggestions are too costly to work out on request."
+      }
+    ],
+    "flows": [
+      {
+        "id": "view",
+        "label": "viewing a profile",
+        "path": [
+          "client_web|client_mobile",
+          "service|monolith|api_gateway|load_balancer",
+          "cache|db_graph|db_sql|db_document|db_key_value"
+        ],
+        "hint": "Trace a profile view and its degree of separation."
+      },
+      {
+        "id": "change",
+        "label": "a new connection spreading",
+        "path": ["service|api_gateway", "stream_log|queue|pubsub_topic|event_bus", "worker|service"],
+        "hint": "Trace an accepted request to what depends on it."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "traversal",
+        "label": "finding degrees of separation",
+        "aliases": [
+          "breadth first",
+          "bidirectional search",
+          "search from both ends",
+          "second degree",
+          "precompute degree"
+        ],
+        "weight": 2,
+        "hint": "Three steps out can be millions of people."
+      },
+      {
+        "id": "partitioning",
+        "label": "splitting the graph",
+        "aliases": [
+          "partition the graph",
+          "shard by member",
+          "adjacency list",
+          "scatter gather",
+          "replicate hot"
+        ],
+        "weight": 2,
+        "hint": "Any split cuts some links."
+      },
+      {
+        "id": "suggestions",
+        "label": "computing suggestions",
+        "aliases": [
+          "mutual connection count",
+          "friend of friend",
+          "offline batch",
+          "candidate ranking",
+          "shared employer"
+        ],
+        "weight": 2,
+        "hint": "Count what two people have in common."
+      },
+      {
+        "id": "hot_members",
+        "label": "people with very many links",
+        "aliases": ["super node", "celebrity", "cap traversal", "hot key", "very connected"],
+        "hint": "A few members have enormous lists."
+      },
+      {
+        "id": "freshness",
+        "label": "keeping derived views current",
+        "aliases": [
+          "change data capture",
+          "eventual consistency",
+          "incremental update",
+          "cache invalidation"
+        ],
+        "hint": "A new link should show up soon."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "members",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "profile views each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "profiles and connections",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

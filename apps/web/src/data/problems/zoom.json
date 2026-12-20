@@ -47,6 +47,256 @@
       "Several video qualities at once, chosen for each viewer."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "meet",
+        "label": "starting and joining a meeting by link",
+        "aliases": ["start meeting", "join meeting", "meeting link", "invite link", "join with"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how a meeting is made and entered."
+      },
+      {
+        "id": "av",
+        "label": "live audio and video, with mute",
+        "aliases": ["audio and video", "live video", "mute", "camera", "microphone"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people see and hear one another."
+      },
+      {
+        "id": "screen",
+        "label": "sharing a screen",
+        "aliases": ["screen share", "share screen", "screen sharing"],
+        "criterion": "functional_scope",
+        "hint": "Say that a screen can be shown."
+      },
+      {
+        "id": "record",
+        "label": "recording a meeting",
+        "aliases": ["record meeting", "recording", "record the meeting"],
+        "criterion": "functional_scope",
+        "hint": "Say whether meetings can be recorded."
+      },
+      {
+        "id": "delay",
+        "label": "very low delay",
+        "aliases": ["latency", "150ms", "250ms", "low delay", "millisecond"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give speech a time budget."
+      },
+      {
+        "id": "poor_network",
+        "label": "coping with weak connections",
+        "aliases": ["poor network", "packet loss", "weak connection", "bandwidth", "degrade"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what a participant on a bad line gets."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as chat or virtual backgrounds",
+        "aliases": ["out of scope", "not in scope", "chat", "virtual background", "webinar", "breakout"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "meeting",
+        "label": "the meeting",
+        "aliases": ["meeting", "room", "call"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what people join."
+      },
+      {
+        "id": "participant",
+        "label": "the participant",
+        "aliases": ["participant", "user", "attendee", "host"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each person has a role and a state."
+      },
+      {
+        "id": "stream",
+        "label": "the media streams",
+        "aliases": ["media stream", "track", "audio stream", "video stream"],
+        "criterion": "coverage",
+        "hint": "Audio, video and screen travel as separate streams."
+      },
+      {
+        "id": "recording",
+        "label": "the recording",
+        "aliases": ["recording", "record file", "recorded meeting"],
+        "criterion": "coverage",
+        "hint": "A recording is a file made from the streams."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a meeting",
+        "aliases": ["post /meetings", "create meeting", "schedule meeting"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns a link.",
+        "method": "POST"
+      },
+      {
+        "id": "join",
+        "label": "joining",
+        "aliases": ["post /meetings/{id}/join", "join meeting", "get /meetings", "join token"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that admits a person and says which server to use.",
+        "method": "POST"
+      },
+      {
+        "id": "signal",
+        "label": "exchanging connection details",
+        "aliases": ["websocket", "signalling", "signaling", "sdp", "offer and answer", "ice candidate"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Setting up media needs its own exchange of messages."
+      },
+      {
+        "id": "record",
+        "label": "starting and stopping a recording",
+        "aliases": ["post /recordings", "start recording", "stop recording", "post /meetings/{id}/record"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to control recording.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "signalling",
+        "label": "a signalling service",
+        "anyOf": [
+          "signalling service",
+          "signaling service",
+          "signalling server",
+          "websocket server",
+          "meeting service"
+        ],
+        "required": true,
+        "hint": "Arranging a call is separate from carrying it."
+      },
+      {
+        "id": "media",
+        "label": "media servers that forward streams",
+        "anyOf": ["sfu", "media server", "selective forwarding", "mcu", "media relay"],
+        "required": true,
+        "hint": "Sending every stream to every person does not scale."
+      },
+      {
+        "id": "traversal",
+        "label": "relays for people behind firewalls",
+        "anyOf": ["turn server", "stun", "turn", "relay server", "nat traversal"],
+        "required": true,
+        "hint": "Some networks block a direct path."
+      },
+      {
+        "id": "metadata",
+        "label": "a store for meetings",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "cache"],
+        "required": true,
+        "hint": "Meetings and who is in them need a home."
+      },
+      {
+        "id": "recorder",
+        "label": "a recording service",
+        "anyOf": ["recorder", "recording service", "worker", "composer"],
+        "required": true,
+        "hint": "Recording is work of its own."
+      },
+      {
+        "id": "storage",
+        "label": "object storage for recordings",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Recordings are large files."
+      },
+      {
+        "id": "routing",
+        "label": "a way to choose a nearby server",
+        "anyOf": ["dns", "load_balancer", "geo routing", "region router"],
+        "required": false,
+        "hint": "A closer server means less delay."
+      }
+    ],
+    "flows": [
+      {
+        "id": "join",
+        "label": "joining a meeting",
+        "path": [
+          "client_web|client_mobile",
+          "load_balancer|api_gateway|service|monolith",
+          "db_sql|db_document|db_key_value|cache"
+        ],
+        "hint": "Trace a join before any sound flows."
+      },
+      {
+        "id": "recording",
+        "label": "recording a meeting",
+        "path": ["service|serverless_fn", "worker|service", "object_store"],
+        "hint": "Trace media from the media server to a stored file."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "topology",
+        "label": "how streams are shared out",
+        "aliases": ["sfu", "mcu", "mesh", "selective forwarding", "peer to peer"],
+        "weight": 2,
+        "hint": "Compare sending to each other, forwarding and mixing."
+      },
+      {
+        "id": "quality",
+        "label": "adapting to each viewer",
+        "aliases": ["simulcast", "scalable video coding", "svc", "adaptive bitrate", "active speaker"],
+        "weight": 2,
+        "hint": "People need different qualities of the same speaker."
+      },
+      {
+        "id": "transport",
+        "label": "the transport for media",
+        "aliases": ["udp", "webrtc", "rtp", "jitter buffer", "forward error correction"],
+        "hint": "A late packet is often worse than a lost one."
+      },
+      {
+        "id": "large_meetings",
+        "label": "meetings of a thousand",
+        "aliases": [
+          "cascading",
+          "multiple sfu",
+          "only active speaker",
+          "pagination of video",
+          "large meeting"
+        ],
+        "hint": "No screen shows a thousand faces."
+      },
+      {
+        "id": "failover",
+        "label": "surviving a media server failing",
+        "aliases": ["reconnect", "failover", "rejoin", "health check", "move meeting"],
+        "hint": "A call should recover without everyone redialling."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "people in calls at once",
+        "quantity": "users"
+      },
+      {
+        "id": "bandwidth",
+        "label": "media traffic",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }
