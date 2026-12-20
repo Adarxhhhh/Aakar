@@ -306,7 +306,8 @@
 .notices {
   position: absolute;
   z-index: 2;
-  bottom: 12px;
+  /* Clear of the button that scrolls back to the drawing, which sits at the foot of the board. */
+  bottom: 56px;
   left: 50%;
   translate: -50% 0;
   display: flex;

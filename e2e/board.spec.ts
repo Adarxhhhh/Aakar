@@ -87,6 +87,8 @@ test('pans and zooms, and offers the way back', async ({ page }) => {
   await open(page);
   await page.keyboard.press('r');
   await drag(page, [400, 200], [520, 300]);
+  // This notice comes after the first save, and must not cover the way back.
+  await expect(page.getByText('Your boards are kept in this browser')).toBeVisible({ timeout: 20_000 });
   await canvas(page).hover();
   await page.mouse.wheel(4000, 0);
   await page.getByRole('button', { name: 'Scroll back to content' }).click();
