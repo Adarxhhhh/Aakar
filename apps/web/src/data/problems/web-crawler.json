@@ -47,6 +47,248 @@
       "Spotting seen addresses and repeated content."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "crawl",
+        "label": "crawling from seed addresses",
+        "aliases": ["seed", "crawl", "fetch page", "download page", "starting url"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say where the crawl starts and what it does."
+      },
+      {
+        "id": "extract",
+        "label": "keeping text and following links",
+        "aliases": ["extract text", "extract link", "parse", "store text", "discover link"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what is kept and what is queued."
+      },
+      {
+        "id": "polite",
+        "label": "respecting each site’s rules",
+        "aliases": ["robots txt", "politeness", "crawl delay", "respect site", "rate per domain"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that sites’ wishes are followed."
+      },
+      {
+        "id": "throughput",
+        "label": "finishing in time",
+        "aliases": ["within 5 day", "5 days", "throughput", "pages per second", "deadline"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how long the whole crawl may take."
+      },
+      {
+        "id": "resilience",
+        "label": "carrying on after failures",
+        "aliases": ["fault tolerant", "resume", "without losing progress", "recover", "robust"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that a failure must not restart the crawl."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as scripted pages or ranking",
+        "aliases": ["out of scope", "not in scope", "javascript rendering", "search ranking", "login page"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "address",
+        "label": "the address to visit",
+        "aliases": ["url", "address", "link", "seed"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is queued."
+      },
+      {
+        "id": "page",
+        "label": "the fetched page",
+        "aliases": ["page", "document", "html", "content"],
+        "criterion": "coverage",
+        "hint": "Separate the raw page from the text taken from it."
+      },
+      {
+        "id": "host",
+        "label": "the site and its rules",
+        "aliases": ["domain", "host", "robots", "site"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Rules and timing are kept for each site."
+      },
+      {
+        "id": "seen",
+        "label": "what has been visited",
+        "aliases": ["visited", "seen url", "crawl status", "metadata", "content hash"],
+        "criterion": "coverage",
+        "hint": "Remember what is already done."
+      }
+    ],
+    "api": [
+      {
+        "id": "seeds",
+        "label": "adding seed addresses",
+        "aliases": ["post /seeds", "add seed", "submit url", "post /crawls", "start crawl"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a crawl is started.",
+        "method": "POST"
+      },
+      {
+        "id": "fetch",
+        "label": "fetching a page",
+        "aliases": ["http get", "fetch", "download", "get /robots.txt", "request page"],
+        "criterion": "requirement_coverage",
+        "hint": "Describe the request made to a site."
+      },
+      {
+        "id": "enqueue",
+        "label": "queueing found links",
+        "aliases": ["enqueue", "add to frontier", "publish url", "push url", "next url"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how found links get back into the queue."
+      },
+      {
+        "id": "progress",
+        "label": "seeing progress or fetching results",
+        "aliases": ["get /crawls", "status", "progress", "get /pages", "read text"],
+        "criterion": "requirement_coverage",
+        "hint": "Someone has to watch the crawl and use its output.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "frontier",
+        "label": "a queue of addresses to visit",
+        "anyOf": ["queue", "stream_log", "url frontier", "frontier", "sqs", "kafka"],
+        "required": true,
+        "hint": "The queue drives the whole crawl."
+      },
+      {
+        "id": "fetchers",
+        "label": "fetching workers",
+        "anyOf": ["worker", "fetcher", "crawler", "downloader"],
+        "required": true,
+        "hint": "Many machines download pages side by side."
+      },
+      {
+        "id": "parser",
+        "label": "parsing workers",
+        "anyOf": ["parser", "parsing worker", "text extractor", "link extractor"],
+        "required": true,
+        "hint": "Keep parsing apart so a bad page does not stall fetching."
+      },
+      {
+        "id": "storage",
+        "label": "object storage for pages and text",
+        "anyOf": ["object_store", "s3", "blob storage", "hdfs"],
+        "required": true,
+        "hint": "Petabytes of pages need cheap storage."
+      },
+      {
+        "id": "metadata",
+        "label": "a store for addresses and site rules",
+        "anyOf": ["db_key_value", "db_wide_column", "db_document", "db_sql", "metadata store"],
+        "required": true,
+        "hint": "Keep what has been seen and when each site was last asked."
+      },
+      {
+        "id": "dns",
+        "label": "DNS lookup with caching",
+        "anyOf": ["dns", "resolver", "dns cache"],
+        "required": true,
+        "hint": "Name lookups can become the slow part."
+      },
+      {
+        "id": "dead",
+        "label": "a place for addresses that keep failing",
+        "anyOf": ["dead_letter_queue", "dead letter", "failed queue", "retry queue"],
+        "required": false,
+        "hint": "Give up on a page after a few tries."
+      }
+    ],
+    "flows": [
+      {
+        "id": "fetch",
+        "label": "fetching a page",
+        "path": ["queue|stream_log", "worker", "client_third_party|object_store|service"],
+        "hint": "Trace an address from the queue to the stored page."
+      },
+      {
+        "id": "loop",
+        "label": "feeding links back",
+        "path": ["worker", "object_store|queue|stream_log", "worker", "queue|stream_log"],
+        "hint": "Trace a page through parsing and back to the queue."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "politeness",
+        "label": "not overloading a site",
+        "aliases": ["politeness", "per domain queue", "crawl delay", "robots txt", "per host rate", "jitter"],
+        "weight": 2,
+        "hint": "Say how one site is kept from being hammered."
+      },
+      {
+        "id": "duplicates",
+        "label": "skipping what has been seen",
+        "aliases": [
+          "bloom filter",
+          "content hash",
+          "url normalisation",
+          "url normalization",
+          "simhash",
+          "duplicate page"
+        ],
+        "weight": 2,
+        "hint": "The same content hides behind many addresses."
+      },
+      {
+        "id": "traps",
+        "label": "avoiding endless traps",
+        "aliases": ["crawler trap", "max depth", "spider trap", "infinite link", "url length"],
+        "hint": "Some sites make new links forever."
+      },
+      {
+        "id": "retries",
+        "label": "retrying failed fetches",
+        "aliases": ["exponential backoff", "visibility timeout", "retry count", "checkpoint", "requeue"],
+        "hint": "Say what happens when a fetcher dies holding an address."
+      },
+      {
+        "id": "throughput",
+        "label": "reaching the needed rate",
+        "aliases": [
+          "bandwidth",
+          "dns caching",
+          "horizontal scaling",
+          "number of machine",
+          "pages per machine"
+        ],
+        "hint": "Work out how many machines the deadline needs."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "pages each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for pages and text",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "download rate",
+        "quantity": "bandwidth"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

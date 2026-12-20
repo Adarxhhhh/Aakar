@@ -47,6 +47,258 @@
       "A content delivery network for media."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "post",
+        "label": "posting photos and videos",
+        "aliases": ["upload photo", "post photo", "share video", "upload media", "create post"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can post pictures and clips."
+      },
+      {
+        "id": "follow",
+        "label": "following others",
+        "aliases": ["follow", "unfollow", "follower"],
+        "criterion": "functional_scope",
+        "hint": "Say how people choose whom they see."
+      },
+      {
+        "id": "feed",
+        "label": "scrolling a feed and profiles",
+        "aliases": ["feed", "timeline", "scroll", "view profile", "home screen"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people read what those they follow share."
+      },
+      {
+        "id": "latency",
+        "label": "a quick feed",
+        "aliases": ["latency", "500ms", "fast feed", "millisecond", "load quickly"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give the feed a time budget."
+      },
+      {
+        "id": "availability",
+        "label": "availability over exactness",
+        "aliases": ["availability", "highly available", "eventual consistency", "durability"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say what may be briefly out of date."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as stories or messages",
+        "aliases": ["out of scope", "not in scope", "story", "direct message", "reel", "hashtag"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "user",
+        "label": "the person",
+        "aliases": ["user", "account", "profile"],
+        "criterion": "coverage",
+        "hint": "Name who posts and follows."
+      },
+      {
+        "id": "post",
+        "label": "the post",
+        "aliases": ["post", "caption", "publication"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A post is separate from the files it shows."
+      },
+      {
+        "id": "media",
+        "label": "the media files",
+        "aliases": ["media", "photo", "video", "image"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Large files are handled apart from their details."
+      },
+      {
+        "id": "follow",
+        "label": "who follows whom",
+        "aliases": ["follow", "follower", "followee", "relationship"],
+        "criterion": "coverage",
+        "hint": "Following decides what appears in a feed."
+      },
+      {
+        "id": "reaction",
+        "label": "likes and comments",
+        "aliases": ["like", "comment", "reaction"],
+        "criterion": "coverage",
+        "hint": "Consider what people do with a post."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "creating a post",
+        "aliases": ["post /posts", "create post", "presigned url", "upload url", "post /media"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that starts a post and its upload.",
+        "method": "POST"
+      },
+      {
+        "id": "feed",
+        "label": "reading the feed",
+        "aliases": ["get /feed", "get /timeline", "feed?cursor", "get /home"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for the feed.",
+        "method": "GET"
+      },
+      {
+        "id": "follow",
+        "label": "following",
+        "aliases": ["follow", "post /follows", "post /users/{id}/follow", "put /users/{id}/follow"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that starts or ends a follow.",
+        "method": "POST"
+      },
+      {
+        "id": "profile",
+        "label": "viewing a profile",
+        "aliases": ["get /users/{id}", "get /profile", "get /users/{id}/posts"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for someone’s posts.",
+        "method": "GET"
+      },
+      {
+        "id": "react",
+        "label": "liking and commenting",
+        "aliases": ["like", "comment", "post /posts/{id}/like", "post /comments"],
+        "criterion": "requirement_coverage",
+        "hint": "Add calls for reacting.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "media_store",
+        "label": "object storage for media",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Photos and video belong in object storage."
+      },
+      {
+        "id": "cdn",
+        "label": "a CDN for media",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": true,
+        "hint": "Images should come from near the viewer."
+      },
+      {
+        "id": "metadata",
+        "label": "a database for posts and follows",
+        "anyOf": ["db_sql", "db_wide_column", "db_key_value", "db_document", "db_graph"],
+        "required": true,
+        "hint": "Post details and follow links need a lasting home."
+      },
+      {
+        "id": "feed_cache",
+        "label": "a store of prepared feeds",
+        "anyOf": ["cache", "redis", "feed cache"],
+        "required": true,
+        "hint": "A ready list of post ids makes reading cheap."
+      },
+      {
+        "id": "queue",
+        "label": "a queue for work after posting",
+        "anyOf": ["queue", "stream_log", "pubsub_topic", "kafka"],
+        "required": true,
+        "hint": "Resizing and delivery can happen later."
+      },
+      {
+        "id": "workers",
+        "label": "workers that resize and deliver",
+        "anyOf": ["worker", "media processor", "fanout service", "image processing"],
+        "required": true,
+        "hint": "Make smaller versions and fill feeds in the background."
+      }
+    ],
+    "flows": [
+      {
+        "id": "publish",
+        "label": "publishing a post",
+        "path": [
+          "service|api_gateway",
+          "queue|stream_log|pubsub_topic",
+          "worker",
+          "cache|object_store|db_key_value"
+        ],
+        "hint": "Trace a new post through the background work."
+      },
+      {
+        "id": "read",
+        "label": "reading the feed",
+        "path": ["client_mobile|client_web", "service|api_gateway", "cache"],
+        "hint": "Trace a feed request."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "fanout",
+        "label": "building feeds on write or on read",
+        "aliases": ["fan out on write", "fan out on read", "hybrid", "fanout", "push model", "pull model"],
+        "weight": 2,
+        "hint": "Compare the two, and say what huge accounts need."
+      },
+      {
+        "id": "media_upload",
+        "label": "getting media in",
+        "aliases": ["presigned url", "direct upload", "multipart", "resumable", "chunked upload"],
+        "weight": 2,
+        "hint": "Keep large files away from your services."
+      },
+      {
+        "id": "processing",
+        "label": "making smaller versions",
+        "aliases": ["thumbnail", "resize", "transcode", "variant", "compression"],
+        "hint": "A phone on a slow network needs a small picture."
+      },
+      {
+        "id": "media_delivery",
+        "label": "serving media cheaply",
+        "aliases": ["edge cache", "cache popular", "lazy loading", "storage tier", "origin"],
+        "hint": "Decide what is worth keeping close."
+      },
+      {
+        "id": "pagination",
+        "label": "stable scrolling",
+        "aliases": ["cursor", "keyset", "pagination", "infinite scroll"],
+        "hint": "New posts should not repeat ones already shown."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "daily users",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "posts and feed reads each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "new media each day",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

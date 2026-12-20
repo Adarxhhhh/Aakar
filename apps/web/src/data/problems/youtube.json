@@ -47,6 +47,260 @@
       "A content delivery network and what to keep on it."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "upload",
+        "label": "uploading a video",
+        "aliases": ["upload video", "upload a video", "video upload", "publish video"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can upload."
+      },
+      {
+        "id": "watch",
+        "label": "watching and seeking",
+        "aliases": ["watch", "playback", "play video", "stream video", "seek"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can play a video and jump about in it."
+      },
+      {
+        "id": "discover",
+        "label": "titles, view counts and search",
+        "aliases": ["view count", "search video", "title", "description", "search for video"],
+        "criterion": "functional_scope",
+        "hint": "Decide what a person sees around a video and how they find one."
+      },
+      {
+        "id": "smooth",
+        "label": "smooth playback on any connection",
+        "aliases": [
+          "buffering",
+          "low latency",
+          "start quickly",
+          "slow network",
+          "low bandwidth",
+          "time to first frame"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how playback behaves on a slow connection."
+      },
+      {
+        "id": "availability",
+        "label": "staying available",
+        "aliases": ["availability", "highly available", "reliability", "eventual consistency"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how available watching must be."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as comments or recommendations",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "comment",
+          "recommendation",
+          "live streaming",
+          "subscription"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "video",
+        "label": "the video",
+        "aliases": ["video", "video metadata", "video file"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is uploaded and watched."
+      },
+      {
+        "id": "rendition",
+        "label": "the encoded versions and segments",
+        "aliases": ["segment", "rendition", "encoding", "manifest", "resolution"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "One upload becomes many files to play from."
+      },
+      {
+        "id": "uploader",
+        "label": "the uploader and viewer",
+        "aliases": ["user", "uploader", "creator", "channel", "viewer"],
+        "criterion": "coverage",
+        "hint": "Say who owns a video."
+      },
+      {
+        "id": "views",
+        "label": "view counts",
+        "aliases": ["view count", "view", "watch event"],
+        "criterion": "coverage",
+        "hint": "Consider where the count lives."
+      }
+    ],
+    "api": [
+      {
+        "id": "upload",
+        "label": "starting an upload",
+        "aliases": ["post /videos", "upload", "presigned url", "upload url", "multipart"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to begin a large upload.",
+        "method": "POST"
+      },
+      {
+        "id": "watch",
+        "label": "getting what is needed to play",
+        "aliases": ["get /videos/{id}", "get /videos", "get /watch", "manifest", "playlist"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that returns a video’s details and where to stream it from.",
+        "method": "GET"
+      },
+      {
+        "id": "segments",
+        "label": "fetching video segments",
+        "aliases": ["segment", "chunk", "get /segments", "range request", "m3u8"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how the player asks for the next piece.",
+        "method": "GET"
+      },
+      {
+        "id": "search",
+        "label": "searching videos",
+        "aliases": ["get /search", "search", "keyword"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a way to find a video.",
+        "method": "GET"
+      }
+    ],
+    "components": [
+      {
+        "id": "cdn",
+        "label": "a CDN for video segments",
+        "anyOf": ["cdn", "cloudfront", "content delivery network"],
+        "required": true,
+        "hint": "Video should be served from near the viewer."
+      },
+      {
+        "id": "storage",
+        "label": "object storage for originals and segments",
+        "anyOf": ["object_store", "s3", "blob storage"],
+        "required": true,
+        "hint": "Keep video files in object storage."
+      },
+      {
+        "id": "metadata",
+        "label": "a database for video details",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column"],
+        "required": true,
+        "hint": "Titles and states need a database."
+      },
+      {
+        "id": "service",
+        "label": "a service for uploads and details",
+        "anyOf": ["service", "monolith", "serverless_fn"],
+        "required": true,
+        "hint": "Something must hand out upload addresses and serve details."
+      },
+      {
+        "id": "queue",
+        "label": "a queue of videos to process",
+        "anyOf": ["queue", "stream_log", "pubsub_topic"],
+        "required": true,
+        "hint": "Processing is slow, so queue it."
+      },
+      {
+        "id": "transcoder",
+        "label": "workers that transcode",
+        "anyOf": ["worker", "transcoder", "transcoding service", "encoder"],
+        "required": true,
+        "hint": "Turn each upload into several qualities."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for popular details",
+        "anyOf": ["cache", "redis", "memcached"],
+        "required": false,
+        "hint": "A few videos draw most requests."
+      }
+    ],
+    "flows": [
+      {
+        "id": "process",
+        "label": "processing an upload",
+        "path": ["service|object_store", "queue|stream_log|pubsub_topic", "worker", "object_store"],
+        "hint": "Trace an upload from arrival to playable files."
+      },
+      {
+        "id": "play",
+        "label": "playing a video",
+        "path": ["client_web|client_mobile", "cdn", "object_store"],
+        "hint": "Trace a segment from the player back to storage."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "pipeline",
+        "label": "the transcoding pipeline",
+        "aliases": [
+          "transcoding pipeline",
+          "transcode",
+          "dag",
+          "parallel encode",
+          "split into segment",
+          "gop"
+        ],
+        "weight": 2,
+        "hint": "Break processing into steps that can run side by side."
+      },
+      {
+        "id": "adaptive",
+        "label": "adaptive bitrate playback",
+        "aliases": ["adaptive bitrate", "abr", "hls", "mpeg dash", "bitrate ladder", "manifest"],
+        "weight": 2,
+        "hint": "Let the player change quality as the network changes."
+      },
+      {
+        "id": "resumable",
+        "label": "resumable uploads",
+        "aliases": ["resumable", "multipart upload", "chunked upload", "retry chunk"],
+        "hint": "A broken connection should not restart a large upload."
+      },
+      {
+        "id": "delivery",
+        "label": "what to keep close to viewers",
+        "aliases": ["edge location", "cache popular", "long tail", "cdn cost", "origin shield"],
+        "hint": "Not every video earns a place at the edge."
+      },
+      {
+        "id": "view_counting",
+        "label": "counting views at scale",
+        "aliases": ["view counter", "approximate count", "batch count", "aggregate view", "count views"],
+        "hint": "Updating one row for each view will not hold."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "storage",
+        "label": "new video stored each day",
+        "quantity": "storage"
+      },
+      {
+        "id": "bandwidth",
+        "label": "traffic to viewers",
+        "quantity": "bandwidth"
+      },
+      {
+        "id": "users",
+        "label": "daily viewers",
+        "quantity": "users"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

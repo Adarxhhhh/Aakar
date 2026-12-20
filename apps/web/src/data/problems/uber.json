@@ -47,6 +47,270 @@
       "Partitioning by city or region."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "fare",
+        "label": "getting a fare estimate",
+        "aliases": ["fare estimate", "price estimate", "fare", "quote", "eta"],
+        "criterion": "functional_scope",
+        "hint": "Say that a rider sees a price before asking."
+      },
+      {
+        "id": "match",
+        "label": "requesting a ride and being matched",
+        "aliases": ["request ride", "request a ride", "match", "book ride", "nearby driver"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a ride is offered to a nearby driver."
+      },
+      {
+        "id": "drive",
+        "label": "drivers accepting and being followed",
+        "aliases": ["accept", "decline", "driver location", "track driver", "follow driver"],
+        "criterion": "functional_scope",
+        "hint": "Say what drivers do and what riders see."
+      },
+      {
+        "id": "match_time",
+        "label": "matching quickly",
+        "aliases": ["within a minute", "match latency", "under 1 minute", "latency", "fast matching"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how long a match may take."
+      },
+      {
+        "id": "one_trip",
+        "label": "one trip per driver at a time",
+        "aliases": [
+          "double booking",
+          "double assign",
+          "two ride",
+          "strong consistency",
+          "one ride at a time"
+        ],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say that a driver is never offered two trips at once."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as payments or ratings",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "payment",
+          "driver rating",
+          "surge pricing",
+          "scheduled ride"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "rider",
+        "label": "the rider",
+        "aliases": ["rider", "passenger", "user", "customer"],
+        "criterion": "coverage",
+        "hint": "Name who asks for a ride."
+      },
+      {
+        "id": "driver",
+        "label": "the driver",
+        "aliases": ["driver", "chauffeur", "driver profile"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name who drives, and their state."
+      },
+      {
+        "id": "ride",
+        "label": "the ride",
+        "aliases": ["ride", "trip", "journey"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "A ride moves through a set of states."
+      },
+      {
+        "id": "location",
+        "label": "where drivers are",
+        "aliases": ["location", "position", "coordinate", "gps"],
+        "criterion": "coverage",
+        "hint": "Positions change far more often than anything else."
+      },
+      {
+        "id": "fare",
+        "label": "the fare",
+        "aliases": ["fare", "price", "quote", "estimate"],
+        "criterion": "coverage",
+        "hint": "Keep the price the rider agreed to."
+      }
+    ],
+    "api": [
+      {
+        "id": "estimate",
+        "label": "estimating a fare",
+        "aliases": ["post /fare", "post /fares", "fare estimate", "post /estimates", "get /estimate"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that takes start and end and returns a price.",
+        "method": "POST"
+      },
+      {
+        "id": "request",
+        "label": "requesting a ride",
+        "aliases": ["post /rides", "post /trips", "request ride", "create ride"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that asks for a ride.",
+        "method": "POST"
+      },
+      {
+        "id": "location",
+        "label": "reporting a driver’s position",
+        "aliases": [
+          "post /location",
+          "put /location",
+          "post /drivers/location",
+          "update location",
+          "ws location"
+        ],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Drivers need a way to report where they are.",
+        "method": "POST"
+      },
+      {
+        "id": "respond",
+        "label": "accepting or declining",
+        "aliases": ["accept", "decline", "patch /rides", "post /rides/{id}/accept"],
+        "criterion": "requirement_coverage",
+        "hint": "Let a driver answer an offer.",
+        "method": "PATCH"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "location_service",
+        "label": "a service that takes positions",
+        "anyOf": ["location service", "location ingestion", "position service", "tracking service"],
+        "required": true,
+        "hint": "Position updates deserve their own path."
+      },
+      {
+        "id": "geo",
+        "label": "an in-memory geographic index",
+        "anyOf": ["cache", "redis", "geospatial index", "geohash index", "location cache"],
+        "required": true,
+        "hint": "Only the latest positions are searched, so keep them in memory."
+      },
+      {
+        "id": "matching",
+        "label": "a matching service",
+        "anyOf": ["matching service", "ride matching", "matcher", "dispatch service", "matching engine"],
+        "required": true,
+        "hint": "Something picks which driver to ask."
+      },
+      {
+        "id": "rides",
+        "label": "a database for rides",
+        "anyOf": ["db_sql", "db_document", "db_key_value", "db_wide_column"],
+        "required": true,
+        "hint": "Trips must be kept safely."
+      },
+      {
+        "id": "lock",
+        "label": "a lock on a driver being asked",
+        "anyOf": ["coordination", "redis", "distributed lock", "lock"],
+        "required": true,
+        "hint": "Hold a driver while they decide."
+      },
+      {
+        "id": "notify",
+        "label": "a way to reach phones",
+        "anyOf": ["notification_service", "push notification", "apns", "fcm", "websocket"],
+        "required": true,
+        "hint": "Offers are pushed to drivers."
+      }
+    ],
+    "flows": [
+      {
+        "id": "positions",
+        "label": "updating a driver’s position",
+        "path": ["client_mobile", "service|api_gateway|load_balancer", "service", "cache|db_key_value"],
+        "hint": "Trace a position report into the index."
+      },
+      {
+        "id": "request",
+        "label": "matching a ride",
+        "path": ["client_mobile|client_web", "service|api_gateway", "service", "cache|db_key_value"],
+        "hint": "Trace a ride request to the search for nearby drivers."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "geo_index",
+        "label": "finding nearby drivers",
+        "aliases": ["geohash", "quadtree", "h3", "s2 cell", "redis geo", "radius query"],
+        "weight": 2,
+        "hint": "Choose an index that copes with constant updates."
+      },
+      {
+        "id": "driver_lock",
+        "label": "holding a driver while they decide",
+        "aliases": ["lock with ttl", "distributed lock", "lease", "offer timeout", "expiry"],
+        "weight": 2,
+        "hint": "Say what happens when a driver does not answer."
+      },
+      {
+        "id": "location_load",
+        "label": "taking millions of updates",
+        "aliases": [
+          "update frequency",
+          "adaptive interval",
+          "write throughput",
+          "batch update",
+          "drop stale"
+        ],
+        "hint": "Ask how often a position really needs sending."
+      },
+      {
+        "id": "regions",
+        "label": "splitting by city or region",
+        "aliases": ["partition by city", "shard by region", "regional", "geographic shard", "hot region"],
+        "hint": "A ride never needs a driver on another continent."
+      },
+      {
+        "id": "durable_matching",
+        "label": "not losing a request",
+        "aliases": ["queue of ride", "retry matching", "durable workflow", "state machine", "redelivery"],
+        "hint": "A request should survive the matcher restarting."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "drivers online",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "position updates each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for rides",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

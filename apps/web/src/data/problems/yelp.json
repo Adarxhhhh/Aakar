@@ -47,6 +47,243 @@
       "A unique constraint, and caching popular businesses."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "search",
+        "label": "searching by name, category and place",
+        "aliases": [
+          "search business",
+          "search by location",
+          "search by category",
+          "search by name",
+          "nearby"
+        ],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say how people find a business."
+      },
+      {
+        "id": "view",
+        "label": "viewing a business and its reviews",
+        "aliases": ["view business", "business detail", "read review", "business page"],
+        "criterion": "functional_scope",
+        "hint": "Say what a person sees about one place."
+      },
+      {
+        "id": "review",
+        "label": "leaving a rating and review",
+        "aliases": ["leave review", "write review", "star rating", "give a rating", "add review"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people can rate and review."
+      },
+      {
+        "id": "latency",
+        "label": "fast search",
+        "aliases": ["latency", "500ms", "fast search", "millisecond", "low latency"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give search a time budget."
+      },
+      {
+        "id": "one_review",
+        "label": "one review per person per business",
+        "aliases": ["one review", "review once", "duplicate review", "only once", "unique review"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Decide whether a person may review a place twice."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as photos or bookings",
+        "aliases": ["out of scope", "not in scope", "photo", "reservation", "moderation", "business owner"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "business",
+        "label": "the business",
+        "aliases": ["business", "restaurant", "place", "shop"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is searched for."
+      },
+      {
+        "id": "review",
+        "label": "the review",
+        "aliases": ["review", "star rating", "review text"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Each review links a person and a business."
+      },
+      {
+        "id": "reviewer",
+        "label": "the person",
+        "aliases": ["user", "reviewer", "customer"],
+        "criterion": "coverage",
+        "hint": "Say who writes reviews."
+      },
+      {
+        "id": "category",
+        "label": "categories and areas",
+        "aliases": ["category", "tag", "neighbourhood", "neighborhood", "city"],
+        "criterion": "coverage",
+        "hint": "Filters need something to filter by."
+      }
+    ],
+    "api": [
+      {
+        "id": "search",
+        "label": "searching businesses",
+        "aliases": ["get /businesses", "get /search", "latitude", "lat long", "category="],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a search taking words, a category and a place.",
+        "method": "GET"
+      },
+      {
+        "id": "business",
+        "label": "fetching one business",
+        "aliases": ["get /businesses/{id}", "get /business", "get /businesses/{business_id}"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a call for one business.",
+        "method": "GET"
+      },
+      {
+        "id": "reviews",
+        "label": "paging through reviews",
+        "aliases": ["get /reviews", "get /businesses/{id}/reviews", "list review"],
+        "criterion": "requirement_coverage",
+        "hint": "Reviews are many, so page them.",
+        "method": "GET"
+      },
+      {
+        "id": "write",
+        "label": "writing a review",
+        "aliases": ["post /reviews", "post /businesses/{id}/reviews", "create review", "submit review"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that saves a rating and text.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "search_service",
+        "label": "a service for searching and viewing",
+        "anyOf": ["search service", "business service", "read service"],
+        "required": true,
+        "hint": "Reading far outnumbers writing."
+      },
+      {
+        "id": "review_service",
+        "label": "a service for reviews",
+        "anyOf": ["review service", "rating service", "write service"],
+        "required": true,
+        "hint": "Reviews change the rating, so give them their own path."
+      },
+      {
+        "id": "database",
+        "label": "a database for businesses and reviews",
+        "anyOf": ["db_sql", "db_document", "postgres", "mysql"],
+        "required": true,
+        "hint": "A fairly small, well-shaped set of data."
+      },
+      {
+        "id": "index",
+        "label": "an index for text and place",
+        "anyOf": ["db_search", "elasticsearch", "opensearch", "search index", "geospatial index", "postgis"],
+        "required": true,
+        "hint": "Text, category and distance are searched together."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for popular businesses",
+        "anyOf": ["cache", "redis", "cdn"],
+        "required": true,
+        "hint": "The same places are viewed again and again."
+      }
+    ],
+    "flows": [
+      {
+        "id": "search",
+        "label": "searching nearby",
+        "path": ["client_web|client_mobile", "service|api_gateway", "db_search|cache|db_sql"],
+        "hint": "Trace a search to the index."
+      },
+      {
+        "id": "review",
+        "label": "adding a review",
+        "path": ["client_web|client_mobile", "service|api_gateway", "db_sql|db_document|queue"],
+        "hint": "Trace a review to where it is saved."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "geo_search",
+        "label": "searching by distance",
+        "aliases": ["geohash", "quadtree", "r tree", "postgis", "bounding box", "spatial index"],
+        "weight": 2,
+        "hint": "Say how places within a distance are found."
+      },
+      {
+        "id": "rating",
+        "label": "keeping the average right",
+        "aliases": [
+          "average rating",
+          "running average",
+          "rating count",
+          "sum and count",
+          "recalculate rating"
+        ],
+        "weight": 2,
+        "hint": "Recounting every review on each view is wasteful."
+      },
+      {
+        "id": "uniqueness",
+        "label": "enforcing one review each",
+        "aliases": ["unique constraint", "unique index", "upsert", "composite key"],
+        "hint": "Let the database refuse the second one."
+      },
+      {
+        "id": "index_sync",
+        "label": "keeping the search index current",
+        "aliases": ["change data capture", "cdc", "index sync", "reindex", "outbox"],
+        "hint": "A new business or rating has to reach the index."
+      },
+      {
+        "id": "concurrency",
+        "label": "two reviews at the same moment",
+        "aliases": ["optimistic lock", "transaction", "atomic update", "row lock", "race condition"],
+        "hint": "Two writers can each overwrite the other’s total."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "searches and reviews each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "users",
+        "label": "monthly users",
+        "quantity": "users"
+      },
+      {
+        "id": "storage",
+        "label": "space for reviews",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

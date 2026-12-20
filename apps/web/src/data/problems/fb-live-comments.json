@@ -47,6 +47,237 @@
       "Sampling comments when there are too many to show."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "post",
+        "label": "posting a comment",
+        "aliases": ["post comment", "write comment", "send comment", "add comment"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that viewers can comment."
+      },
+      {
+        "id": "live",
+        "label": "new comments appearing by themselves",
+        "aliases": ["real time", "without reload", "live comment", "new comment appear", "push"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that comments arrive without reloading."
+      },
+      {
+        "id": "history",
+        "label": "recent and earlier comments",
+        "aliases": ["recent comment", "history", "scroll back", "earlier comment", "past comment"],
+        "criterion": "functional_scope",
+        "hint": "Decide what someone joining late sees."
+      },
+      {
+        "id": "latency",
+        "label": "how quickly a comment arrives",
+        "aliases": ["latency", "within 2 second", "200ms", "near real time", "millisecond"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give delivery a time budget."
+      },
+      {
+        "id": "scale",
+        "label": "millions watching one video",
+        "aliases": ["million viewer", "concurrent viewer", "scale", "popular stream", "fan out"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Put a number on the biggest audience."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as the video itself or moderation",
+        "aliases": ["out of scope", "not in scope", "video streaming", "moderation", "reply thread"],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "comment",
+        "label": "the comment",
+        "aliases": ["comment", "message", "chat message"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is sent."
+      },
+      {
+        "id": "video",
+        "label": "the live video",
+        "aliases": ["live video", "video", "stream", "broadcast"],
+        "criterion": "coverage",
+        "hint": "Comments belong to one broadcast."
+      },
+      {
+        "id": "viewer",
+        "label": "the viewer",
+        "aliases": ["user", "viewer", "commenter"],
+        "criterion": "coverage",
+        "hint": "Say who writes and reads."
+      },
+      {
+        "id": "subscription",
+        "label": "who is watching what",
+        "aliases": ["subscription", "connection", "subscriber", "session"],
+        "criterion": "coverage",
+        "hint": "You need to know which connections want which video."
+      }
+    ],
+    "api": [
+      {
+        "id": "create",
+        "label": "posting a comment",
+        "aliases": ["post /comments", "post /videos/{id}/comments", "create comment", "post comment"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that saves a comment.",
+        "method": "POST"
+      },
+      {
+        "id": "stream",
+        "label": "subscribing to new comments",
+        "aliases": ["subscribe", "stream", "server sent events", "sse", "websocket", "get /live"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a way for comments to be pushed to a viewer.",
+        "method": "GET"
+      },
+      {
+        "id": "list",
+        "label": "paging earlier comments",
+        "aliases": ["get /comments", "get /videos/{id}/comments", "cursor", "list comment"],
+        "criterion": "requirement_coverage",
+        "hint": "Add a paged call for older comments.",
+        "method": "GET"
+      },
+      {
+        "id": "react",
+        "label": "reacting to the broadcast",
+        "aliases": ["reaction", "like", "post /reactions", "emoji"],
+        "criterion": "requirement_coverage",
+        "hint": "Consider the lighter signals viewers send.",
+        "method": "POST"
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a balancer that handles open connections",
+        "anyOf": ["load_balancer", "api_gateway", "reverse_proxy"],
+        "required": true,
+        "hint": "Many connections stay open, so plan the entry point."
+      },
+      {
+        "id": "comments",
+        "label": "a service that takes comments",
+        "anyOf": ["comment service", "comment management", "write service"],
+        "required": true,
+        "hint": "Writing has a different load from delivering."
+      },
+      {
+        "id": "realtime",
+        "label": "servers that push to viewers",
+        "anyOf": [
+          "realtime service",
+          "sse server",
+          "websocket server",
+          "push service",
+          "streaming server",
+          "connection server"
+        ],
+        "required": true,
+        "hint": "Something must hold a connection to each viewer."
+      },
+      {
+        "id": "pubsub",
+        "label": "publish and subscribe between servers",
+        "anyOf": ["pubsub_topic", "event_bus", "stream_log", "pub sub", "redis", "kafka"],
+        "required": true,
+        "hint": "A comment must reach every server with a viewer of that video."
+      },
+      {
+        "id": "store",
+        "label": "a store for comments",
+        "anyOf": ["db_wide_column", "db_key_value", "db_document", "db_sql"],
+        "required": true,
+        "hint": "Comments are kept and read newest first."
+      },
+      {
+        "id": "cache",
+        "label": "a cache of recent comments",
+        "anyOf": ["cache", "redis", "recent comments"],
+        "required": false,
+        "hint": "Everyone joining asks for the same recent comments."
+      }
+    ],
+    "flows": [
+      {
+        "id": "write",
+        "label": "posting a comment",
+        "path": [
+          "client_web|client_mobile",
+          "service|api_gateway",
+          "db_wide_column|db_key_value|db_document|db_sql|queue|stream_log"
+        ],
+        "hint": "Trace a comment to where it is kept."
+      },
+      {
+        "id": "deliver",
+        "label": "delivering to viewers",
+        "path": ["service", "pubsub_topic|cache|stream_log|event_bus", "service", "client_web|client_mobile"],
+        "hint": "Trace a saved comment out to the people watching."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "transport",
+        "label": "how comments are pushed",
+        "aliases": ["server sent events", "sse", "websocket", "long polling", "polling"],
+        "weight": 2,
+        "hint": "Compare the ways a server can keep a viewer up to date."
+      },
+      {
+        "id": "fanout",
+        "label": "fanning one comment out to millions",
+        "aliases": ["fan out", "fanout", "channel per video", "partition by video", "viewer co location"],
+        "weight": 2,
+        "hint": "Say which servers need to hear each comment."
+      },
+      {
+        "id": "hot_video",
+        "label": "one enormous broadcast",
+        "aliases": ["sampling", "hot video", "sample comment", "rate limit comment", "drop comment"],
+        "hint": "No one can read thousands of comments a second."
+      },
+      {
+        "id": "reconnect",
+        "label": "catching up after a lost connection",
+        "aliases": ["reconnect", "last event id", "resume", "missed comment", "catch up"],
+        "hint": "A viewer on a train will drop out and return."
+      },
+      {
+        "id": "paging",
+        "label": "paging through a growing list",
+        "aliases": ["cursor", "keyset", "pagination", "comment id"],
+        "hint": "Page numbers slip while new comments arrive."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "users",
+        "label": "viewers at once",
+        "quantity": "users"
+      },
+      {
+        "id": "qps",
+        "label": "comments and deliveries each second",
+        "quantity": "qps"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

@@ -47,6 +47,263 @@
       "Caching common searches and moving old data to cheaper storage."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "create",
+        "label": "posting and liking",
+        "aliases": ["create post", "like post", "publish post", "write post"],
+        "criterion": "functional_scope",
+        "hint": "Say that posts and likes feed the search."
+      },
+      {
+        "id": "search",
+        "label": "searching posts by words",
+        "aliases": ["keyword search", "search post", "search by word", "phrase search", "search for"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that people find posts by the words in them."
+      },
+      {
+        "id": "sort",
+        "label": "ordering by date or likes",
+        "aliases": ["sort by date", "sort by like", "order by recency", "most liked", "most recent"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Name the orders results can come in."
+      },
+      {
+        "id": "query_latency",
+        "label": "quick searches",
+        "aliases": ["latency", "500ms", "fast search", "millisecond", "under a second"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a search a time budget."
+      },
+      {
+        "id": "indexing_lag",
+        "label": "how soon a post is searchable",
+        "aliases": [
+          "within a minute",
+          "indexing delay",
+          "searchable after",
+          "freshness",
+          "eventual consistency"
+        ],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how long a new post may stay unfound."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as fuzzy matching or privacy rules",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "fuzzy",
+          "typo",
+          "personalisation",
+          "personalization",
+          "privacy filter"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "post",
+        "label": "the post",
+        "aliases": ["post", "document", "status update"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Name what is searched."
+      },
+      {
+        "id": "author",
+        "label": "the person",
+        "aliases": ["user", "author", "account"],
+        "criterion": "coverage",
+        "hint": "Say who writes and likes."
+      },
+      {
+        "id": "like",
+        "label": "the like and like count",
+        "aliases": ["like", "like count", "reaction"],
+        "criterion": "coverage",
+        "hint": "Like counts keep changing after a post is indexed."
+      },
+      {
+        "id": "index",
+        "label": "the index from words to posts",
+        "aliases": ["inverted index", "index", "posting list", "term", "keyword"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Search needs a structure from words to post ids."
+      }
+    ],
+    "api": [
+      {
+        "id": "search",
+        "label": "searching with a word and an order",
+        "aliases": ["get /search", "get /posts/search", "search", "keyword", "sort="],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call taking words, an order and a page.",
+        "method": "GET"
+      },
+      {
+        "id": "create",
+        "label": "creating a post",
+        "aliases": ["post /posts", "create post", "publish post"],
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that makes new content.",
+        "method": "POST"
+      },
+      {
+        "id": "like",
+        "label": "liking a post",
+        "aliases": ["post /likes", "like", "post /posts/{id}/like", "put /posts/{id}/like"],
+        "criterion": "requirement_coverage",
+        "hint": "Add the call that changes a like count.",
+        "method": "POST"
+      },
+      {
+        "id": "page",
+        "label": "paging through results",
+        "aliases": ["cursor", "pagination", "page token", "limit", "next page"],
+        "criterion": "requirement_coverage",
+        "hint": "Results are too many to return at once."
+      }
+    ],
+    "components": [
+      {
+        "id": "entry",
+        "label": "a gateway or load balancer",
+        "anyOf": ["api_gateway", "load_balancer", "reverse_proxy"],
+        "required": true,
+        "hint": "Put one entry point in front of the services."
+      },
+      {
+        "id": "ingest",
+        "label": "a stream of new posts and likes",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka"],
+        "required": true,
+        "hint": "Indexing can follow behind writing."
+      },
+      {
+        "id": "indexer",
+        "label": "workers that build the index",
+        "anyOf": ["worker", "indexer", "indexing service", "ingestion service", "consumer"],
+        "required": true,
+        "hint": "Something splits posts into words and records them."
+      },
+      {
+        "id": "index",
+        "label": "the index itself",
+        "anyOf": ["db_search", "cache", "inverted index", "search index", "redis"],
+        "required": true,
+        "hint": "Choose where word lists live and how they are sorted."
+      },
+      {
+        "id": "search",
+        "label": "a search service",
+        "anyOf": ["search service", "query service", "search api"],
+        "required": true,
+        "hint": "It reads the index and merges the answers."
+      },
+      {
+        "id": "cache",
+        "label": "a cache for common searches",
+        "anyOf": ["cache", "redis", "cdn"],
+        "required": true,
+        "hint": "Many people search the same words."
+      },
+      {
+        "id": "cold",
+        "label": "cheap storage for old index data",
+        "anyOf": ["object_store", "s3", "cold storage", "blob storage"],
+        "required": false,
+        "hint": "Old posts are searched rarely."
+      }
+    ],
+    "flows": [
+      {
+        "id": "index",
+        "label": "indexing a post",
+        "path": [
+          "service|api_gateway",
+          "stream_log|queue|pubsub_topic",
+          "worker|service",
+          "db_search|cache|db_key_value"
+        ],
+        "hint": "Trace a new post into the index."
+      },
+      {
+        "id": "query",
+        "label": "running a search",
+        "path": ["client_web|client_mobile", "service|api_gateway", "cache|db_search"],
+        "hint": "Trace a search to the index and back."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "inverted_index",
+        "label": "how the index is built",
+        "aliases": ["inverted index", "tokenise", "tokenize", "posting list", "n gram", "bigram"],
+        "weight": 2,
+        "hint": "Say what is stored for each word."
+      },
+      {
+        "id": "sharding",
+        "label": "splitting the index",
+        "aliases": [
+          "shard by term",
+          "shard by post",
+          "scatter gather",
+          "partition by word",
+          "document partitioning"
+        ],
+        "weight": 2,
+        "hint": "Compare splitting by word with splitting by post."
+      },
+      {
+        "id": "like_updates",
+        "label": "keeping like order current",
+        "aliases": [
+          "like milestone",
+          "two stage ranking",
+          "rerank",
+          "re rank",
+          "logarithmic update",
+          "approximate like"
+        ],
+        "hint": "Re-indexing on every like will not scale."
+      },
+      {
+        "id": "phrases",
+        "label": "searching for phrases",
+        "aliases": ["phrase query", "bigram", "shingle", "position in post", "intersect"],
+        "hint": "Two words side by side need more than two lists."
+      },
+      {
+        "id": "storage_cost",
+        "label": "keeping years of index affordable",
+        "aliases": ["cold storage", "tiered", "rare term", "cap posting list", "compression"],
+        "hint": "Decide what stays in memory."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "posts and likes each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for the index",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

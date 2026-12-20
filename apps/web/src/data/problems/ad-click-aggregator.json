@@ -47,6 +47,271 @@
       "Reconciling live totals with a batch over raw data."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "redirect",
+        "label": "recording a click and sending the person on",
+        "aliases": ["redirect", "record click", "click through", "send to advertiser", "forward"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that a click is recorded and the person moves on."
+      },
+      {
+        "id": "query",
+        "label": "advertisers querying clicks over time",
+        "aliases": ["advertiser query", "per minute", "metrics", "report", "click over time", "dashboard"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what advertisers can ask and at what time step."
+      },
+      {
+        "id": "dedupe",
+        "label": "ignoring repeated clicks",
+        "aliases": [
+          "duplicate click",
+          "repeat click",
+          "ignore duplicate",
+          "click fraud",
+          "once per impression"
+        ],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what counts as the same click twice."
+      },
+      {
+        "id": "no_loss",
+        "label": "losing no clicks",
+        "aliases": ["no data loss", "lose no click", "durability", "accurate", "fault tolerant"],
+        "weight": 2,
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how much loss is acceptable."
+      },
+      {
+        "id": "freshness",
+        "label": "near-live reports",
+        "aliases": ["within a minute", "freshness", "real time", "lag", "low latency query"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say how far behind a report may be."
+      },
+      {
+        "id": "excluded",
+        "label": "what is left out, such as choosing adverts or billing",
+        "aliases": [
+          "out of scope",
+          "not in scope",
+          "ad targeting",
+          "ad serving",
+          "billing",
+          "fraud detection"
+        ],
+        "criterion": "clarification_and_scope",
+        "hint": "Name at least one thing you will not design."
+      }
+    ],
+    "entities": [
+      {
+        "id": "ad",
+        "label": "the advert",
+        "aliases": ["ad", "advert", "advertisement"],
+        "criterion": "coverage",
+        "hint": "Name what is clicked."
+      },
+      {
+        "id": "click",
+        "label": "the click event",
+        "aliases": ["click", "click event", "click record"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Say what one click records."
+      },
+      {
+        "id": "impression",
+        "label": "one showing of an advert",
+        "aliases": ["impression", "impression id", "ad view"],
+        "criterion": "coverage",
+        "hint": "An identity for each showing makes repeats easy to spot."
+      },
+      {
+        "id": "aggregate",
+        "label": "counts per advert and period",
+        "aliases": ["aggregate", "rollup", "metric", "count", "minute bucket"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Reports read summaries, not raw clicks."
+      },
+      {
+        "id": "advertiser",
+        "label": "the advertiser and campaign",
+        "aliases": ["advertiser", "campaign", "customer"],
+        "criterion": "coverage",
+        "hint": "Say who may see which numbers."
+      }
+    ],
+    "api": [
+      {
+        "id": "click",
+        "label": "taking a click and redirecting",
+        "aliases": ["get /click", "post /click", "post /clicks", "302", "ad_id"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add the call a click goes through.",
+        "method": "GET"
+      },
+      {
+        "id": "metrics",
+        "label": "querying counts",
+        "aliases": ["get /metrics", "get /ads/{id}/metrics", "get /report", "granularity", "from to"],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call taking an advert, a time range and a step.",
+        "method": "GET"
+      },
+      {
+        "id": "compare",
+        "label": "comparing adverts or campaigns",
+        "aliases": ["get /campaigns", "compare", "ad_ids", "campaign_id"],
+        "criterion": "requirement_coverage",
+        "hint": "Consider asking about several adverts at once.",
+        "method": "GET"
+      },
+      {
+        "id": "signed",
+        "label": "proving a click came from a real showing",
+        "aliases": ["signature", "signed impression", "hmac", "impression_id", "token"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a made-up click is told from a real one."
+      }
+    ],
+    "components": [
+      {
+        "id": "click_service",
+        "label": "a service that takes clicks",
+        "anyOf": ["service", "serverless_fn", "monolith", "click service", "click processor"],
+        "required": true,
+        "hint": "It must be quick, as a person is waiting."
+      },
+      {
+        "id": "stream",
+        "label": "a durable stream of clicks",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka", "kinesis"],
+        "required": true,
+        "hint": "Write each click to a log before anything else."
+      },
+      {
+        "id": "aggregator",
+        "label": "stream processing into time buckets",
+        "anyOf": ["worker", "stream processor", "flink", "aggregator", "spark streaming"],
+        "required": true,
+        "hint": "Sum clicks as they flow past."
+      },
+      {
+        "id": "analytics",
+        "label": "a store built for time-range queries",
+        "anyOf": ["db_timeseries", "data_warehouse", "olap", "db_wide_column", "clickhouse", "druid"],
+        "required": true,
+        "hint": "Reports scan ranges of time."
+      },
+      {
+        "id": "raw",
+        "label": "cheap storage for raw clicks",
+        "anyOf": ["object_store", "s3", "data lake", "raw events"],
+        "required": true,
+        "hint": "Raw data lets you recount when something went wrong."
+      },
+      {
+        "id": "seen",
+        "label": "a store of clicks already counted",
+        "anyOf": ["cache", "redis", "db_key_value", "dedup store"],
+        "required": true,
+        "hint": "Check each click against what has been counted."
+      },
+      {
+        "id": "reconcile",
+        "label": "a batch job that checks the live totals",
+        "anyOf": ["scheduler", "batch job", "spark", "reconciliation", "mapreduce"],
+        "required": false,
+        "hint": "Compare live numbers with a slower, exact count."
+      }
+    ],
+    "flows": [
+      {
+        "id": "ingest",
+        "label": "recording a click",
+        "path": [
+          "client_web|client_mobile",
+          "service|serverless_fn|api_gateway|load_balancer",
+          "stream_log|queue|pubsub_topic",
+          "worker",
+          "db_timeseries|data_warehouse|db_wide_column|db_sql"
+        ],
+        "hint": "Trace a click all the way to the report store."
+      },
+      {
+        "id": "report",
+        "label": "reading a report",
+        "path": [
+          "client_web|client_third_party",
+          "service",
+          "db_timeseries|data_warehouse|db_wide_column|db_sql"
+        ],
+        "hint": "Trace an advertiser’s query."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "windowing",
+        "label": "aggregating by window",
+        "aliases": ["tumbling window", "windowed aggregation", "watermark", "late event", "flush interval"],
+        "weight": 2,
+        "hint": "Say when a minute’s count is considered done."
+      },
+      {
+        "id": "deduplication",
+        "label": "counting each click once",
+        "aliases": ["deduplication", "idempotency key", "impression id", "exactly once", "signed id"],
+        "weight": 2,
+        "hint": "Retries and double taps both send a click twice."
+      },
+      {
+        "id": "hot_ads",
+        "label": "one very popular advert",
+        "aliases": ["hot shard", "hot partition", "salt the key", "random suffix", "split partition"],
+        "hint": "One advert can overload the partition it lands on."
+      },
+      {
+        "id": "reconciliation",
+        "label": "checking and repairing counts",
+        "aliases": ["reconciliation", "lambda architecture", "kappa architecture", "reprocess", "replay"],
+        "hint": "Plan for the day the stream job has a bug."
+      },
+      {
+        "id": "query_speed",
+        "label": "fast queries over long ranges",
+        "aliases": [
+          "rollup",
+          "pre aggregate",
+          "downsample",
+          "hourly rollup",
+          "daily rollup",
+          "partition by time"
+        ],
+        "hint": "A year of minutes is a lot to add up on demand."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "clicks at the peak",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for clicks and totals",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }

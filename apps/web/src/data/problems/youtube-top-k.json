@@ -47,6 +47,254 @@
       "Precomputing answers, and reconciling with a batch job."
     ]
   },
+  "checks": {
+    "requirements": [
+      {
+        "id": "count",
+        "label": "counting every view",
+        "aliases": ["count view", "record view", "view event", "ingest view"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say that each view is counted."
+      },
+      {
+        "id": "windows",
+        "label": "top lists for set periods",
+        "aliases": ["last hour", "last day", "last month", "time window", "all time"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Name the periods a list can cover."
+      },
+      {
+        "id": "top",
+        "label": "asking for the top K",
+        "aliases": ["top k", "top videos", "most viewed", "top 100", "ranking"],
+        "weight": 2,
+        "criterion": "functional_scope",
+        "hint": "Say what is returned and how large it may be."
+      },
+      {
+        "id": "freshness",
+        "label": "how far answers may lag",
+        "aliases": ["within a minute", "freshness", "lag", "delay", "stale"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "State how old an answer may be."
+      },
+      {
+        "id": "query_latency",
+        "label": "fast answers",
+        "aliases": ["latency", "10ms", "100ms", "millisecond", "fast query"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Give a query a time budget."
+      },
+      {
+        "id": "precision",
+        "label": "exact or approximate counts",
+        "aliases": ["exact count", "approximate", "accuracy", "precision", "estimate acceptable"],
+        "criterion": "nonfunctional_quantified",
+        "hint": "Say whether close counts are good enough."
+      }
+    ],
+    "entities": [
+      {
+        "id": "video",
+        "label": "the video",
+        "aliases": ["video", "video id", "videoid"],
+        "criterion": "coverage",
+        "hint": "Name what is counted."
+      },
+      {
+        "id": "view",
+        "label": "the view event",
+        "aliases": ["view", "view event", "event"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Say what one view records."
+      },
+      {
+        "id": "counter",
+        "label": "the count per video and period",
+        "aliases": ["count", "counter", "aggregate", "bucket"],
+        "weight": 2,
+        "criterion": "coverage",
+        "hint": "Counts are kept for stretches of time."
+      },
+      {
+        "id": "window",
+        "label": "the time window",
+        "aliases": ["window", "period", "time range", "time bucket"],
+        "criterion": "coverage",
+        "hint": "Decide where each period starts and ends."
+      },
+      {
+        "id": "list",
+        "label": "the top list",
+        "aliases": ["top k", "leaderboard", "ranking", "top list"],
+        "criterion": "coverage",
+        "hint": "Name the answer you serve."
+      }
+    ],
+    "api": [
+      {
+        "id": "top",
+        "label": "reading the top videos",
+        "aliases": ["get /top", "get /videos/top", "get /views/top", "top k", "window="],
+        "weight": 2,
+        "criterion": "requirement_coverage",
+        "hint": "Add a call that takes a period and a number K.",
+        "method": "GET"
+      },
+      {
+        "id": "view",
+        "label": "recording a view",
+        "aliases": ["post /views", "post /events", "record view", "view event", "publish event"],
+        "criterion": "requirement_coverage",
+        "hint": "Say how a view enters the system.",
+        "method": "POST"
+      },
+      {
+        "id": "video_count",
+        "label": "reading one video’s count",
+        "aliases": ["get /videos/{id}/views", "get /videos/{id}", "view count"],
+        "criterion": "requirement_coverage",
+        "hint": "Consider whether single counts can be asked for.",
+        "method": "GET"
+      },
+      {
+        "id": "limit",
+        "label": "choosing how many and which period",
+        "aliases": ["limit", "k=", "window", "period", "hour day month"],
+        "criterion": "requirement_coverage",
+        "hint": "Make K and the period parameters, with a largest K."
+      }
+    ],
+    "components": [
+      {
+        "id": "stream",
+        "label": "a durable stream of view events",
+        "anyOf": ["stream_log", "queue", "pubsub_topic", "event_bus", "kafka", "kinesis"],
+        "required": true,
+        "hint": "Keep events in a log that can be read again."
+      },
+      {
+        "id": "aggregator",
+        "label": "stream processing that counts by window",
+        "anyOf": ["worker", "stream processor", "aggregator", "flink", "spark streaming", "consumer"],
+        "required": true,
+        "hint": "Count in the stream, not at query time."
+      },
+      {
+        "id": "counts",
+        "label": "a store for counts and top lists",
+        "anyOf": ["db_key_value", "db_timeseries", "db_wide_column", "db_sql", "data_warehouse"],
+        "required": true,
+        "hint": "Counts need a home between windows."
+      },
+      {
+        "id": "cache",
+        "label": "a cache of ready answers",
+        "anyOf": ["cache", "redis", "memcached"],
+        "required": true,
+        "hint": "The same few lists are asked for again and again."
+      },
+      {
+        "id": "query",
+        "label": "a service that answers queries",
+        "anyOf": ["service", "monolith", "serverless_fn", "query service"],
+        "required": true,
+        "hint": "Something merges partial lists and returns the answer."
+      },
+      {
+        "id": "batch",
+        "label": "a batch job that recounts from raw events",
+        "anyOf": ["object_store", "data_warehouse", "batch job", "reconciliation", "mapreduce"],
+        "required": false,
+        "hint": "Raw events let you check the live numbers later."
+      }
+    ],
+    "flows": [
+      {
+        "id": "ingest",
+        "label": "counting views",
+        "path": [
+          "stream_log|queue|pubsub_topic",
+          "worker",
+          "db_key_value|db_timeseries|db_wide_column|db_sql|cache"
+        ],
+        "hint": "Trace a view from the stream to a stored count."
+      },
+      {
+        "id": "query",
+        "label": "answering a query",
+        "path": [
+          "client_web|client_mobile|client_third_party",
+          "service",
+          "cache|db_key_value|db_timeseries|db_sql"
+        ],
+        "hint": "Trace a request for the top list."
+      }
+    ],
+    "deepDives": [
+      {
+        "id": "partitioning",
+        "label": "splitting the counting across machines",
+        "aliases": ["partition by video", "shard by video", "partition key", "hot partition", "merge top k"],
+        "weight": 2,
+        "hint": "Say how partial lists are combined correctly."
+      },
+      {
+        "id": "windows",
+        "label": "sliding against fixed windows",
+        "aliases": [
+          "sliding window",
+          "tumbling window",
+          "hopping window",
+          "minute bucket",
+          "watermark",
+          "late event"
+        ],
+        "weight": 2,
+        "hint": "Choose how a period moves and what happens to late events."
+      },
+      {
+        "id": "approximation",
+        "label": "approximate counting",
+        "aliases": ["count min sketch", "heavy hitter", "min heap", "hyperloglog", "lossy counting"],
+        "hint": "Trade a little accuracy for far less memory."
+      },
+      {
+        "id": "fault_tolerance",
+        "label": "not losing counts",
+        "aliases": ["checkpoint", "replay", "offset", "exactly once", "recovery"],
+        "hint": "A counting machine will restart in the middle of a window."
+      },
+      {
+        "id": "precompute",
+        "label": "preparing answers ahead",
+        "aliases": [
+          "precompute",
+          "pre compute",
+          "materialised view",
+          "materialized view",
+          "rollup",
+          "lambda architecture"
+        ],
+        "hint": "Do the sorting before anyone asks."
+      }
+    ],
+    "estimates": [
+      {
+        "id": "qps",
+        "label": "views each second",
+        "quantity": "qps"
+      },
+      {
+        "id": "storage",
+        "label": "space for counts and events",
+        "quantity": "storage"
+      }
+    ]
+  },
   "author": "Aakar contributors",
   "license": "CC0-1.0"
 }
