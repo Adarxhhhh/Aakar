@@ -28,6 +28,14 @@ pnpm install
 pnpm build && pnpm preview     # http://127.0.0.1:4173
 ```
 
+Or run the built app with the `aakar` command, which serves it at `http://127.0.0.1:5757`, works offline and
+passes three paths to your own Ollama (see [docs/COMMAND.md](docs/COMMAND.md)):
+
+```sh
+pnpm build && pnpm build:command
+node packages/aakar/bin/aakar.mjs
+```
+
 Always open it at that address: a browser keeps boards separately for each one. `pnpm dev`
 (http://127.0.0.1:5173) is for working on the code, and has its own set of boards.
 

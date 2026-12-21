@@ -21,7 +21,8 @@ choice in the pre-flight dialog, from the chip in the top bar and from the comma
 Only the routes that can work on the device are shown. `localhost` is read as `127.0.0.1`, and no other address is
 accepted. If the browser blocks the call, Ollama has to allow this page's address
 ([Ollama's notes on allowed origins](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)).
-The same-origin path of the `aakar` command arrives with that command.
+Opened through the `aakar` command ([COMMAND.md](COMMAND.md)), the page reaches your Ollama by the command's own
+path, `/ollama`, so that Ollama's allowed origins need no set-up.
 
 ## Sizes of the in-browser model
 

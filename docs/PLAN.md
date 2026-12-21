@@ -194,6 +194,15 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       self-test and wrote feedback and a card (D132). **Section 15.4 items 5 and 21 stay unticked**: they need a person on
       Chrome with WebGPU to time the first card on the Light size and to try Chrome's built-in AI. Not built: Settings
       (phase 19), the same-origin Ollama path (phase 18), pins in a picture export.
+- [x] Phase 18 (M9b): done, for review. The `aakar` command (`packages/aakar/`, `docs/COMMAND.md`, D133 to D140): the built
+      app on `127.0.0.1:5757` from inside the package, and `/ollama/v1/chat/completions`, `/ollama/v1/models` and
+      `/ollama/api/tags` passed to `127.0.0.1:11434`, with every other path, method, Host and Origin refused, a limit on
+      requests and no log. `command.test.ts` holds each refusal to a fake server that must never be asked. The server
+      route finds the command by its header and starts from its same-origin path. `e2e/network.spec.ts` runs a full
+      session with a local model on a mocked server (and through the command) in three engines and sees only
+      `127.0.0.1`. `APP_NAME` is the one spelling, with a test that finds a stray one. `pnpm check:command` packs
+      the command (29 MB), unpacks it elsewhere and runs it. **Section 15.4 items 10, 22 and 23 are met. Item 14 is not
+      ticked**: nothing is published, which is the maintainer's (steps in `docs/COMMAND.md`), and it needs a Windows PC.
 - UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with

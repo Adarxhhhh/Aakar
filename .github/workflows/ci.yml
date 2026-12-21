@@ -34,6 +34,9 @@ jobs:
       - run: pnpm check:meaning
       - run: pnpm build
       - run: pnpm check:bundle
+      # Packs the `aakar` command as npm would, runs it from the unpacked copy and asks it for the app and a refused path.
+      - run: pnpm build:command
+      - run: pnpm check:command
       - run: pnpm exec playwright install --with-deps
       - run: pnpm e2e
       # What Playwright keeps of each failed try, to tell a slow runner from a fault in the app.
