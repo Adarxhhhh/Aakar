@@ -154,3 +154,9 @@ body {
     animation: none !important;
   }
 }
+
+/* Going between the boards and a board: the browser fades the two, where it can. */
+::view-transition-group(root),
+::view-transition-group(screen) {
+  animation-duration: 260ms;
+}

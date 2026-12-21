@@ -13,17 +13,25 @@
   /* The arc's radius: as tall as the board allows, up to a point, and narrower than a phone's width. */
   --r: max(150px, min(calc(50cqh - 56px), calc(100cqw - 200px), 340px));
   --disc: calc(var(--r) + 104px);
+  /* How long it takes to fade away. The capsules go on turning a little longer, but nothing of it shows. */
+  --leave: 200ms;
   position: absolute;
   z-index: 2;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   visibility: hidden;
-  transition: visibility 0s linear var(--wheel-time, 420ms);
+  opacity: 0;
+  transition:
+    opacity var(--leave) ease-out,
+    visibility 0s linear var(--leave);
 }
 .dial[data-open='true'] {
   visibility: visible;
-  transition-delay: 0s;
+  opacity: 1;
+  transition:
+    opacity var(--ease-slow),
+    visibility 0s;
 }
 
 /* The half-disc behind the capsules. */
@@ -72,6 +80,8 @@
   overflow-y: auto;
   padding-inline-end: var(--space-1);
   pointer-events: auto;
+  /* Above the capsules, which come later; whatever the controls open is never under them. */
+  z-index: 1;
   translate: -24px -50%;
   opacity: 0;
   transition:
@@ -81,6 +91,10 @@
 .dial[data-drawn='true'] .controls {
   translate: 0 -50%;
   opacity: 1;
+}
+.controls > * {
+  /* A long list scrolls the column; it does not squeeze what is above it. */
+  flex: none;
 }
 .searchRow {
   display: flex;
@@ -231,9 +245,10 @@
     right: auto;
     left: var(--space-2);
     width: min(calc(100% - 16px), 420px);
-    max-height: 46%;
+    max-height: none;
+    overflow: visible;
     padding: var(--space-2);
-    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-2);
@@ -257,6 +272,25 @@
   }
   .controls > .hint {
     display: none;
+  }
+  /* The templates open as a card under the strip, so that they neither stretch it nor sit under the wheel. */
+  .group {
+    position: relative;
+  }
+  .group[open] > .drop {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + var(--space-1));
+    right: calc(var(--space-2) * -1);
+    left: calc(var(--space-2) * -1);
+    box-sizing: border-box;
+    max-height: min(46cqh, 320px);
+    overflow-y: auto;
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-3);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -392,6 +426,17 @@ textarea.input {
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
   animation: float-in var(--ease-slow) both;
+}
+/* One that is told whether it is shown slides in from the side and back out, as the wheel does. */
+.float[data-shown] {
+  animation: none;
+  transition:
+    translate var(--wheel-time, 420ms) cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity var(--ease-slow);
+}
+.float[data-shown='false'] {
+  opacity: 0;
+  translate: 32px 0;
 }
 .heading {
   display: flex;

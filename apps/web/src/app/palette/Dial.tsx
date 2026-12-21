@@ -102,38 +102,40 @@ function Templates({
   return (
     <details className={styles.group}>
       <summary>{t('palette.templates')}</summary>
-      <ul className={styles.list}>
-        {TEMPLATES.map((template) => (
-          <li key={template.id}>
-            <button type="button" className={styles.row} onClick={() => editor.insertTemplate(template)}>
-              {template.name}
-            </button>
-          </li>
-        ))}
-        {saved.map((template) => (
-          <li key={template.id} className={styles.saved}>
-            <button type="button" className={styles.row} onClick={() => void insertSaved(editor, template)}>
-              {template.name}
-            </button>
-            {/* Asked twice, since a template cannot be brought back. */}
-            <button
-              type="button"
-              className={styles.remove}
-              aria-label={t(removing === template.id ? 'palette.reallyRemove' : 'palette.remove', {
-                name: template.name,
-              })}
-              onBlur={() => setRemoving(null)}
-              onClick={() => {
-                if (removing !== template.id) setRemoving(template.id);
-                else void session.removeTemplate(template.id).then(refresh);
-              }}
-            >
-              {removing === template.id ? t('palette.sure') : '×'}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <SaveTemplate editor={editor} session={session} selected={selected} onSaved={refresh} />
+      <div className={styles.drop}>
+        <ul className={styles.list}>
+          {TEMPLATES.map((template) => (
+            <li key={template.id}>
+              <button type="button" className={styles.row} onClick={() => editor.insertTemplate(template)}>
+                {template.name}
+              </button>
+            </li>
+          ))}
+          {saved.map((template) => (
+            <li key={template.id} className={styles.saved}>
+              <button type="button" className={styles.row} onClick={() => void insertSaved(editor, template)}>
+                {template.name}
+              </button>
+              {/* Asked twice, since a template cannot be brought back. */}
+              <button
+                type="button"
+                className={styles.remove}
+                aria-label={t(removing === template.id ? 'palette.reallyRemove' : 'palette.remove', {
+                  name: template.name,
+                })}
+                onBlur={() => setRemoving(null)}
+                onClick={() => {
+                  if (removing !== template.id) setRemoving(template.id);
+                  else void session.removeTemplate(template.id).then(refresh);
+                }}
+              >
+                {removing === template.id ? t('palette.sure') : '×'}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <SaveTemplate editor={editor} session={session} selected={selected} onSaved={refresh} />
+      </div>
     </details>
   );
 }

@@ -112,6 +112,13 @@
   position: relative;
   flex: 1;
   overflow: auto;
+  view-transition-name: screen;
+}
+/* A browser that cannot fade between screens at least fades the new one in. */
+@supports not selector(::view-transition) {
+  .home {
+    animation: fade-in var(--ease-slow);
+  }
 }
 .homeInner {
   max-width: 64rem;

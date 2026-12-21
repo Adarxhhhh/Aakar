@@ -134,3 +134,43 @@ test('fits a phone: the wheel fills the width and gets out of the way, and style
   await expect(style(page).getByText('Stroke', { exact: true })).toBeVisible();
   await accessible(page);
 });
+
+test('on a short screen the templates open as a card of their own, and the wheel leaves nothing behind', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await start(page);
+  await open(page).click();
+  await expect(wheel(page)).toBeVisible();
+  const groups = wheel(page).getByRole('button', { name: 'Clients', exact: true });
+  const tall = (await groups.boundingBox())!.height;
+
+  await wheel(page).getByText('Templates', { exact: true }).click();
+  const first = wheel(page).getByRole('button', { name: 'Cache-aside read path' });
+  await expect(first).toBeVisible();
+  // Opening them does not squeeze the groups above, and the card is the front of what is there.
+  expect((await groups.boundingBox())!.height).toBe(tall);
+  const card = (await first.boundingBox())!;
+  expect(card.y).toBeGreaterThan((await groups.boundingBox())!.y + tall);
+  const top = await first.evaluate((button) => {
+    const at = button.getBoundingClientRect();
+    return document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2) === button;
+  });
+  expect(top).toBe(true);
+  await accessible(page);
+
+  await wheel(page).getByRole('button', { name: 'Close library' }).click();
+  await expect(wheel(page)).toBeHidden();
+});
+
+test('the calculator slides in and out, and is gone once it has gone', async ({ page }) => {
+  await start(page);
+  const calculator = page.getByRole('complementary', { name: 'Back of the envelope' });
+  await page.getByRole('button', { name: 'Calculator', exact: true }).click();
+  await expect(calculator).toBeVisible();
+  await expect(calculator).toHaveAttribute('data-shown', 'true');
+  await accessible(page);
+  await calculator.getByRole('button', { name: 'Close' }).click();
+  await expect(calculator).toHaveAttribute('data-shown', 'false');
+  await expect(calculator).toHaveCount(0);
+});

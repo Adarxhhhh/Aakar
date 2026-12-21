@@ -66,8 +66,16 @@ export function Calculator({
   editor,
   session,
   readOnly,
+  shown,
   onClose,
-}: Readonly<{ editor: Editor; session: Session; readOnly: boolean; onClose: () => void }>) {
+}: Readonly<{
+  editor: Editor;
+  session: Session;
+  readOnly: boolean;
+  /** False while it slides away, when it is no longer to be used. */
+  shown: boolean;
+  onClose: () => void;
+}>) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState<Typed>(() => {
     const kept = session.estimates();
@@ -85,7 +93,7 @@ export function Calculator({
   };
 
   return (
-    <aside className={styles.float} aria-label={t('calculator.title')}>
+    <aside className={styles.float} data-shown={shown} inert={!shown} aria-label={t('calculator.title')}>
       <div className={styles.heading}>
         <h2>{t('calculator.title')}</h2>
         <button type="button" className={styles.button} onClick={onClose}>

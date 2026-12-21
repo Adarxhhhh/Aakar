@@ -85,10 +85,11 @@ test('shows every board with its picture, to search, sort, open and delete', asy
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(cards(page)).toHaveCount(1);
 
+  // A reload keeps the list on show.
   await page.reload();
-  await expect(boardName(page)).toHaveValue('Chat service');
-  await boards(page).click();
   await expect(cards(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Back to the board' }).click();
+  await expect(boardName(page)).toHaveValue('Chat service');
   expect(errors).toEqual([]);
 });
 
@@ -136,6 +137,7 @@ test('keeps boards in a folder, and asks before replacing a file changed elsewhe
 
   // A change is written a little later, and the folder is remembered through a reload.
   await page.reload();
+  await page.getByRole('button', { name: 'Back to the board' }).click();
   await name(page, 'Ranked feed');
   await expect
     .poll(async () => Object.values(await inFolder(page)).map((file) => file.board.title), {
@@ -162,5 +164,28 @@ test('keeps boards in a folder, and asks before replacing a file changed elsewhe
   await dialog.getByRole('button', { name: 'Use the file version' }).click();
   await expect(boardName(page)).toHaveValue('From the drive');
   await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a reload comes back to the screen it was on: the list of boards, or the board', async ({ page }) => {
+  const errors = watch(page);
+  await open(page);
+  await name(page, 'Chat service');
+
+  await boards(page).click();
+  await expect(cards(page)).toHaveCount(1);
+  // A reload while the page is still fetching something is cut off, and WebKit reports that as an error.
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(boards(page)).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'Back to the board' }).click();
+  await expect(boardName(page)).toHaveValue('Chat service');
+  // A reload while the page is still fetching something is cut off, and WebKit reports that as an error.
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(boardName(page)).toHaveValue('Chat service');
+  await expect(boards(page)).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });

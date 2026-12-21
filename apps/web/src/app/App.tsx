@@ -36,7 +36,9 @@ import { copyPicture, PLAIN, savePicture } from './share';
 import { applyTheme, loadTheme, nextTheme, type ThemeChoice } from './theme';
 import { Button, IconButton } from './ui/Button';
 import { Slide } from './ui/Slide';
+import { usePresence } from './ui/usePresence';
 import type { IconName } from './ui/icons';
+import { useHome } from './useHome';
 import { useSession } from './useSession';
 import { useSidebar } from './useSidebar';
 
@@ -58,9 +60,10 @@ export function App() {
   const [theme, setTheme] = useState(loadTheme);
   const [session, state] = useSession(editor, setTheme);
   const [update, setUpdate] = useState<ApplyUpdate | null>(null);
-  const [home, setHome] = useState(false);
+  const [home, setHome] = useHome();
   const [exporting, setExporting] = useState(false);
   const [calculating, setCalculating] = useState(false);
+  const calculator = usePresence(calculating);
   const [commanding, setCommanding] = useState(false);
   const [outlining, setOutlining] = useState(false);
   /** Set while the New board dialog is open, with the problem it was opened for. */
@@ -327,8 +330,9 @@ export function App() {
             )
           }
           tools={
-            calculating && (
+            calculator.mounted && (
               <Calculator
+                shown={calculator.shown}
                 editor={editor}
                 session={session}
                 readOnly={ui.readOnly}

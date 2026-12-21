@@ -173,7 +173,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       boards. Section 15.4 item 20 is met in the terms of D103 (reworded by label, so an easy test of meaning;
       the 0.005 margin is asserted for the paraphrase set only). **Item 7 is ticked**: the maintainer pasted a prompt into a real chat and the
       reply back, and it saved as Manual (pasted). The stray `* 2.*` copies that broke two test files were deleted.
-- UI after phase 15 (D104 to D107): the component wheel, the style panel on the right, a Reset timer button, and smoother
+- UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
   **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
