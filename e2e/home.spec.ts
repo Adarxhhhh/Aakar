@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -36,8 +37,10 @@ async function name(page: Page, title: string) {
   await boardName(page).press('Enter');
 }
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+const axe = async (page: Page) => {
+  await settled(page);
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+};
 
 test('shows every board with its picture, to search, sort, open and delete', async ({ page }) => {
   test.slow();

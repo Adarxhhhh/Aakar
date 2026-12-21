@@ -156,3 +156,32 @@
     white-space: nowrap;
   }
 }
+
+/* A panel beside the board that opens and closes by sliding. */
+.slide {
+  display: flex;
+  flex: none;
+  width: 0;
+  overflow: hidden;
+  transition: width var(--ease-slow);
+}
+.slide[data-shown='true'] {
+  width: var(--slide-width);
+}
+/* Once it has opened it is let out of its box (for the handle on its edge) and follows a drag at once. */
+.slide[data-settled='true'] {
+  overflow: visible;
+  transition: none;
+}
+/* Where the panel is a sheet over the page, it moves up and down instead. */
+@media (max-width: 1023px) {
+  .slide {
+    display: contents;
+  }
+  .slide > * {
+    transition: translate var(--ease-slow);
+  }
+  .slide[data-shown='false'] > * {
+    translate: 0 100%;
+  }
+}

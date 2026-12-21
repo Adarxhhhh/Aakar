@@ -1,21 +1,270 @@
-/* Sits in the board's left column (`rail` in board.module.css), which gives it its width and edge. */
-.sidebar {
-  flex: 1;
+/*
+ * The component wheel: half a circle centred on the board's left edge. Each capsule sits on the arc at an
+ * angle, --d degrees from the middle. --d is a registered number, so that when it changes the browser
+ * turns it through the angles in between and each capsule travels round the arc rather than across it.
+ */
+@property --d {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.dial {
+  /* The arc's radius: as tall as the board allows, up to a point, and narrower than a phone's width. */
+  --r: max(150px, min(calc(50cqh - 56px), calc(100cqw - 200px), 340px));
+  --disc: calc(var(--r) + 104px);
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear var(--wheel-time, 420ms);
+}
+.dial[data-open='true'] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* The half-disc behind the capsules. */
+.disc {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: calc(var(--disc) * 2);
+  height: calc(var(--disc) * 2);
+  margin: calc(var(--disc) * -1) 0 0 calc(var(--disc) * -1);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(circle, transparent 62%, color-mix(in srgb, var(--accent) 7%, transparent) 100%),
+    color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: var(--shadow-3);
+  backdrop-filter: blur(6px);
+  translate: -30% 0;
+  opacity: 0;
+  transition:
+    translate var(--wheel-time, 420ms) cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity var(--ease-slow);
+}
+.dial[data-drawn='true'] .disc {
+  translate: 0 0;
+  opacity: 1;
+}
+.disc:active {
+  cursor: grabbing;
+}
+
+/* Search, groups and templates, in the hollow of the curve. */
+.controls {
+  position: absolute;
+  top: 50%;
+  left: 10px;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
-  min-height: 0;
-  padding: var(--space-2);
-}
-.scroll {
-  flex: 1;
-  min-height: 0;
-  margin-inline-end: -4px;
-  padding-inline-end: var(--space-1);
+  width: 152px;
+  max-height: calc(100% - 24px);
   overflow-y: auto;
-  scrollbar-gutter: stable;
+  padding-inline-end: var(--space-1);
+  pointer-events: auto;
+  translate: -24px -50%;
+  opacity: 0;
+  transition:
+    translate var(--wheel-time, 420ms) cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity var(--ease-slow);
 }
+.dial[data-drawn='true'] .controls {
+  translate: 0 -50%;
+  opacity: 1;
+}
+.searchRow {
+  display: flex;
+  gap: var(--space-1);
+}
+.close {
+  flex: none;
+  width: var(--control);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+.close:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+.chip:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.chip[aria-current='true'] {
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* The capsules fade towards the top and the foot of the wheel by a mask, so that their words stay at full strength. */
+.orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(50% - var(--r) * 0.7),
+    #000 calc(50% - var(--r) * 0.44),
+    #000 calc(50% + var(--r) * 0.44),
+    transparent calc(50% + var(--r) * 0.7)
+  );
+}
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.capsule {
+  --angle: calc(var(--d) * 1deg);
+  /* 1 at the middle, 0 where it has faded out. */
+  --near: max(0, calc(1 - var(--d) * var(--d) / 1444));
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(calc(cos(var(--angle)) * var(--r)), calc(sin(var(--angle)) * var(--r)))
+    translate(-50%, -50%) scale(calc(0.7 + 0.4 * var(--near)));
+  transition:
+    --d var(--wheel-time, 420ms) cubic-bezier(0.25, 0.8, 0.25, 1),
+    visibility 0s;
+}
+.capsule[data-far] {
+  visibility: hidden;
+  transition:
+    --d var(--wheel-time, 420ms) cubic-bezier(0.25, 0.8, 0.25, 1),
+    visibility 0s linear var(--wheel-time, 420ms);
+}
+.pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 168px;
+  height: 40px;
+  padding: 0 var(--space-3) 0 10px;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+.pill:hover {
+  background: var(--hover);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.pill[aria-current='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-2);
+}
+.pillName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * A narrow or a short board has no room beside the wheel for the controls, so they lie in a strip along its
+ * top: the search, the groups in one row that scrolls sideways, and the templates.
+ */
+@container (max-width: 700px) or (max-height: 560px) {
+  .controls {
+    top: var(--space-2);
+    right: auto;
+    left: var(--space-2);
+    width: min(calc(100% - 16px), 420px);
+    max-height: 46%;
+    padding: var(--space-2);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-2);
+    translate: 0 -16px;
+  }
+  .dial[data-drawn='true'] .controls {
+    translate: 0 0;
+  }
+  .groups {
+    flex-direction: row;
+    gap: var(--space-1);
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .chip {
+    flex: none;
+    width: auto;
+    padding-inline: var(--space-3);
+    white-space: nowrap;
+    background: var(--hover);
+  }
+  .controls > .hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capsule[data-far] {
+    transition: none;
+  }
+}
+
 .group {
   margin-bottom: var(--space-1);
 }
@@ -142,6 +391,7 @@ textarea.input {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
+  animation: float-in var(--ease-slow) both;
 }
 .heading {
   display: flex;

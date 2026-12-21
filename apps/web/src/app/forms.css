@@ -249,3 +249,40 @@ summary:dir(rtl)::before {
 details[open] > summary::before {
   rotate: 45deg;
 }
+
+/*
+ * Dialogs fade and settle in, and out again, where the browser can animate a dialog being shown and hidden
+ * (`allow-discrete`); elsewhere they simply appear, as they always did.
+ */
+dialog {
+  opacity: 0;
+  scale: 0.97;
+  transition:
+    opacity var(--ease-slow),
+    scale var(--ease-slow),
+    overlay var(--ease-slow) allow-discrete,
+    display var(--ease-slow) allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  scale: 1;
+}
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--ease-slow),
+    overlay var(--ease-slow) allow-discrete,
+    display var(--ease-slow) allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    scale: 0.97;
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}

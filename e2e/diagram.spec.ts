@@ -1,6 +1,7 @@
 /** Milestone M2b in real browsers: menus, the clipboard, pictures, frames and quick connect. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -77,6 +78,7 @@ test('pulls an arrow out of a shape and picks what it leads to', async ({ page }
   const menu = page.getByRole('dialog', { name: 'Add a component' });
   await expect(menu).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Search components' })).toBeFocused();
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
   expect(results.violations).toEqual([]);
   await page.keyboard.type('cach');
@@ -101,6 +103,7 @@ test('copies and pastes with the keyboard and the menu, and groups from the menu
   await page.mouse.click(...(await on(page, 300, 240)), { button: 'right' });
   const menu = page.getByRole('menu', { name: 'Actions' });
   await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
   expect(results.violations).toEqual([]);
   await menu.getByRole('menuitem', { name: 'Group' }).click();
@@ -155,7 +158,16 @@ test('adds pictures by picker and drop, keeps their colours in the dark, and ref
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page);
   const chooser = page.waitForEvent('filechooser');
-  await page.keyboard.press('9');
+  // The shortcuts are listened for a moment after the board first shows, so the key is pressed until it takes.
+  await expect
+    .poll(async () => {
+      await page.keyboard.press('9');
+      return Promise.race([
+        chooser.then(() => true),
+        new Promise((resolve) => setTimeout(resolve, 300, false)),
+      ]);
+    })
+    .toBe(true);
   const red = await redPicture(page);
   await (await chooser).setFiles({ name: 'red.png', mimeType: 'image/png', buffer: red });
   await count(page, 1);

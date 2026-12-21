@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -118,6 +119,7 @@ test('saves a dark, clear PNG at one time the size', async ({ page }) => {
   await labelledBox(page);
   const file = await save(page, async () => {
     const dialog = page.getByRole('dialog', { name: 'Export' });
+    await settled(page);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();

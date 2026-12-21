@@ -71,35 +71,12 @@ export function Board({
   }, [editor]);
 
   const link = () => setLinking(editor.ui().link?.url ?? '');
-  // With the library open, the style panel sits above it in a column of its own, off the drawing. With the
-  // library shut, the board is all there is, so the panel floats over it.
-  const docked = !ui.readOnly && Boolean(sidebar);
-  const stylePanel = (inRail: boolean) =>
-    ui.panel && (
-      <StylePanel
-        editor={editor}
-        steps={steps}
-        panel={ui.panel}
-        docked={inRail}
-        links={{
-          canGroup: ui.canGroup,
-          canUngroup: ui.canUngroup,
-          onLink: ui.linkable ? link : null,
-        }}
-      />
-    );
-
   return (
     <>
       <div className={styles.workspace}>
-        {docked && (
-          <div className={styles.rail}>
-            {stylePanel(true)}
-            {sidebar}
-          </div>
-        )}
         <main className={styles.board} aria-label={t('board.label')}>
           {!ui.readOnly && <Toolbar editor={editor} ui={ui} />}
+          {!ui.readOnly && sidebar}
           <div ref={root} className={styles.canvases}>
             <canvas // NOSONAR: a canvas takes no focus, and this one has nothing to read out
               ref={scene}
@@ -133,7 +110,6 @@ export function Board({
               <p>{t('board.hint')}</p>
             </div>
           )}
-          {ui.panel && !docked && stylePanel(false)}
           {ui.link && (
             <a
               className={styles.linkChip}
@@ -159,6 +135,18 @@ export function Board({
           )}
           <div className={styles.dock}>
             {tools}
+            {ui.panel && (
+              <StylePanel
+                editor={editor}
+                steps={steps}
+                panel={ui.panel}
+                links={{
+                  canGroup: ui.canGroup,
+                  canUngroup: ui.canUngroup,
+                  onLink: ui.linkable ? link : null,
+                }}
+              />
+            )}
             {ui.inspect && <Inspector editor={editor} inspect={ui.inspect} />}
             {ui.stepColours && (
               <ol className={interview.legend} aria-label={t('interview.colours')}>

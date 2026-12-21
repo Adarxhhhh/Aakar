@@ -17,7 +17,7 @@ import { emptyBoard, newMeta, type BoardData, type BoardMeta } from '../files/bo
 import type { Notes } from '../files/notes.ts';
 import { frameworkOf, stepOf } from '../interview/frameworks.ts';
 import { byTime, type ReviewRecord } from '../review/record.ts';
-import { isRunning, leaveStep, pause, reopened, start } from '../interview/timer.ts';
+import { isRunning, isUsed, leaveStep, pause, reopened, reset, start } from '../interview/timer.ts';
 import { estimatesSchema, type Estimates } from '../palette/estimate.ts';
 import { readTemplate, type SavedTemplate } from '../files/template.ts';
 import type { Drawing } from '../files/drawing.ts';
@@ -310,6 +310,11 @@ export class Session {
       const timer = pause(meta.timer, meta.activeStepId, this.options.env.now());
       return timer === meta.timer ? meta : { ...meta, timer };
     });
+  }
+
+  /** Stops the clock and clears the time counted on every step. */
+  resetTimer(): Promise<void> {
+    return this.updateMeta((meta) => (isUsed(meta.timer) ? { ...meta, timer: reset(meta.timer) } : meta));
   }
 
   /** Removes a board for good. A copy of it in the folder stays there. */

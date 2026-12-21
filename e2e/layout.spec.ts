@@ -1,14 +1,27 @@
-/** Where things sit: the style panel off the drawing, and a phone that still has room to draw on. */
+/** Where things sit and how they move: the component wheel, the style panel, and a phone with room to draw on. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 const style = (page: Page) => page.getByRole('complementary', { name: 'Style', exact: true });
-const library = (page: Page) => page.getByRole('complementary', { name: 'Components', exact: true });
+const wheel = (page: Page) => page.getByRole('complementary', { name: 'Components', exact: true });
 const canvas = (page: Page) => page.getByRole('img', { name: 'Drawing canvas' });
+const open = (page: Page) => page.getByRole('button', { name: 'Components', exact: true });
+const middle = (page: Page) => wheel(page).locator('button[aria-current="true"][id^="component-"]');
+const count = (page: Page, n: number) =>
+  expect(page.getByTestId('board-summary')).toContainText(`Shapes on the board: ${n}.`);
 
 async function start(page: Page) {
   await page.goto('/');
   await expect(canvas(page)).toBeVisible();
+}
+
+async function accessible(page: Page) {
+  await settled(page);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations).toEqual([]);
 }
 
 async function add(page: Page, words: string) {
@@ -22,70 +35,95 @@ async function add(page: Page, words: string) {
   await page.keyboard.press('Escape');
 }
 
-async function accessible(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(results.violations).toEqual([]);
-}
-
 const select = async (page: Page) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+a');
 };
 
-test('keeps the style panel beside the drawing, above the library, and not over it', async ({ page }) => {
+test('opens the component wheel on the left, turns it to a group, and places from it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page);
-  await add(page, 'service');
-  await select(page);
-
-  await expect(style(page)).toBeVisible();
-  await expect(library(page)).toBeVisible();
+  // Shut until it is asked for, so the board is clear.
+  await expect(wheel(page)).toBeHidden();
+  await open(page).click();
+  await expect(wheel(page)).toBeVisible();
+  await expect(middle(page)).toHaveText('Web client');
   await accessible(page);
-  const [panel, shelf, drawing] = await Promise.all([
-    style(page).boundingBox(),
-    library(page).boundingBox(),
-    canvas(page).boundingBox(),
-  ]);
-  // Left of the drawing, with the library under it.
-  expect(panel!.x + panel!.width).toBeLessThanOrEqual(drawing!.x);
-  expect(panel!.y + panel!.height).toBeLessThanOrEqual(shelf!.y + 1);
-  // Choosing something selected must not move the drawing under the pointer.
-  expect(drawing!.x).toBeGreaterThan(200);
+
+  const board = (await canvas(page).boundingBox())!;
+  const shown = (await middle(page).boundingBox())!;
+  // The capsules sit on an arc that starts at the board's left edge.
+  expect(shown.x).toBeGreaterThanOrEqual(board.x);
+  expect(shown.x + shown.width).toBeLessThan(board.x + 520);
+
+  await wheel(page).getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(middle(page)).toHaveText('Service');
+  await middle(page).click();
+  await count(page, 1);
+
+  // A turn of the mouse wheel over it brings the next ones round.
+  const before = await middle(page).textContent();
+  await page.mouse.move(board.x + 150, board.y + board.height / 2 + 100);
+  await page.mouse.wheel(0, 300);
+  await expect(middle(page)).not.toHaveText(before!);
+  await accessible(page);
+
+  // And the arrow keys, with focus going along with the capsule that arrives.
+  await middle(page).focus();
+  const name = await middle(page).textContent();
+  await page.keyboard.press('ArrowDown');
+  await expect(middle(page)).not.toHaveText(name!);
+  await expect(middle(page)).toBeFocused();
+
+  // Escape puts it away.
   await page.keyboard.press('Escape');
-  await page.mouse.click(900, 600);
-  await expect(style(page)).toBeHidden();
-  expect((await canvas(page).boundingBox())!.x).toBe(drawing!.x);
+  await expect(wheel(page)).toBeHidden();
 });
 
-test('floats the style panel over the drawing only while the library is shut', async ({ page }) => {
+test('searches the wheel by name or by technology, and places the one at the middle with Enter', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await start(page);
+  await open(page).click();
+  const find = page.getByRole('searchbox', { name: 'Find a component' });
+  await find.fill('kafka');
+  await expect(wheel(page)).toContainText('match');
+  await expect(middle(page)).toBeVisible();
+  await find.press('Enter');
+  await count(page, 1);
+  await find.fill('zzzzzz');
+  await expect(wheel(page)).toContainText('Nothing matches');
+});
+
+test('puts the style panel with the details on the right, and the board stays still', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page);
   await add(page, 'service');
-  await page.getByRole('button', { name: 'Components' }).click();
-  await expect(library(page)).toBeHidden();
+  const before = (await canvas(page).boundingBox())!;
   await select(page);
-  const [panel, drawing] = await Promise.all([style(page).boundingBox(), canvas(page).boundingBox()]);
-  expect(panel!.x).toBeGreaterThanOrEqual(drawing!.x);
-  expect(panel!.width).toBeLessThan(260);
+  await expect(style(page)).toBeVisible();
+  const [panel, after] = await Promise.all([style(page).boundingBox(), canvas(page).boundingBox()]);
+  expect(panel!.x).toBeGreaterThan(before.x + before.width / 2);
+  expect(after).toEqual(before);
+  await accessible(page);
 });
 
-test('fits a phone: the library slides over the drawing and gets out of the way, and style is one button', async ({
+test('fits a phone: the wheel fills the width and gets out of the way, and style is one button', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await start(page);
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  expect(wide).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 
-  await page.getByRole('button', { name: 'Components' }).click();
-  await expect(library(page)).toBeVisible();
-  const drawing = (await canvas(page).boundingBox())!;
-  expect(drawing.width).toBeGreaterThan(350);
-  await page.getByRole('button', { name: 'Service', exact: true }).click();
-  await expect(library(page)).toBeHidden();
-  await expect(page.getByTestId('board-summary')).toContainText('Shapes on the board: 1.');
+  await open(page).click();
+  await expect(wheel(page)).toBeVisible();
+  await accessible(page);
+  await wheel(page).getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(middle(page)).toHaveText('Service');
+  await middle(page).click();
+  await expect(wheel(page)).toBeHidden();
+  await count(page, 1);
 
   await select(page);
   const toggle = style(page).getByRole('button', { name: 'Style' });

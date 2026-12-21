@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 const ORIGIN = 'http://127.0.0.1:4173';
 
@@ -29,6 +30,9 @@ const details = (page: Page, name: string) => page.getByRole('complementary', { 
 async function open(page: Page) {
   await page.goto('/');
   await expect(canvas(page)).toBeVisible();
+  // The library is a wheel over the board, shut until it is asked for.
+  await expect(library(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Components', exact: true }).click();
   await expect(library(page)).toBeVisible();
 }
 
@@ -59,6 +63,7 @@ const meanings = (elements: readonly Stored[]) =>
   elements.flatMap((element) => (element.customData?.sd ? [element.customData.sd] : []));
 
 async function accessible(page: Page) {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -73,7 +78,9 @@ test('draws every kind, and keeps what each is through a file', async ({ page, b
   const rows = library(page).locator('button[id^="component-"]');
   const kinds = await rows.evaluateAll((all) => all.map((one) => one.id.replace('component-', '')));
   expect(kinds.length).toBeGreaterThan(45);
-  for (let i = 0; i < kinds.length; i++) await rows.nth(i).click();
+  // Only a few capsules show on the wheel at once, so each is pressed where it sits rather than turned to.
+  for (let i = 0; i < kinds.length; i++)
+    await rows.nth(i).evaluate((capsule) => (capsule as HTMLElement).click());
   await saved(page);
 
   const file = await exported(page);
@@ -280,6 +287,7 @@ test('inserts a template and saves a selection as another', async ({ page }) => 
   await accessible(page);
 
   await page.reload();
+  await page.getByRole('button', { name: 'Components', exact: true }).click();
   await library(page).getByText('Templates', { exact: true }).click();
   await mine.click();
   await saved(page);

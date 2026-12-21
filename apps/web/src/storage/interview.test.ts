@@ -109,6 +109,32 @@ describe('a board’s interview', () => {
     });
   });
 
+  it('clears the time on every step and stops the clock, and keeps the length of the session', async () => {
+    const name = `interview-${++databases}`;
+    const open = await tab(name);
+    await open.session.newBoard({ ...chosen, mode: 'mock', frameworkId: 'radio' });
+    now += 5000;
+    await open.session.setStep('architecture');
+    now += 7000;
+    expect(open.session.current().meta.timer.elapsedByStepSec).toEqual({ requirements: 5 });
+    await open.session.resetTimer();
+    const { timer } = open.session.current().meta;
+    expect(timer).toMatchObject({ elapsedByStepSec: {}, startedAt: null, pausedAt: null });
+    expect(timer.durationMin).toBeGreaterThan(0);
+    // Started again, it counts from nothing.
+    await open.session.startTimer();
+    now += 3000;
+    await open.session.pauseTimer();
+    expect(open.session.current().meta.timer.elapsedByStepSec).toEqual({ architecture: 3 });
+  });
+
+  it('leaves a clock that has counted nothing as it is', async () => {
+    const open = await tab(`interview-${++databases}`);
+    const before = open.session.current().meta;
+    await open.session.resetTimer();
+    expect(open.session.current().meta).toEqual(before);
+  });
+
   it('changes nothing on a board that is only being looked at', async () => {
     const name = `interview-${++databases}`;
     await tab(name);

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 const ORIGIN = 'http://127.0.0.1:4173';
 
@@ -122,6 +123,7 @@ test('gives a board to one tab at a time', async ({ page, context }) => {
   await second.goto('/');
   const dialog = second.getByRole('dialog', { name: 'This board is open in another tab' });
   await expect(dialog).toBeVisible();
+  await settled(second);
   const accessibility = await new AxeBuilder({ page: second })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -164,6 +166,7 @@ test('takes boards out as files and brings them back', async ({ page, browser })
 
   await boards(page).click();
   await expect(cards(page)).toHaveCount(3);
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();

@@ -42,6 +42,18 @@ export const pause = (timer: Timer, activeStepId: string, now: number): Timer =>
     ? { ...timer, elapsedByStepSec: counted(timer, activeStepId, now), startedAt: null, pausedAt: now }
     : timer;
 
+/** Back to nothing counted and nothing running; the length of the session is kept. */
+export const reset = (timer: Timer): Timer => ({
+  ...timer,
+  elapsedByStepSec: {},
+  startedAt: null,
+  pausedAt: null,
+});
+
+/** Whether there is anything to reset: time counted, or a clock running. */
+export const isUsed = (timer: Timer): boolean =>
+  isRunning(timer) || Object.values(timer.elapsedByStepSec).some((seconds) => seconds > 0);
+
 /** What was running is counted to the step being left, and goes on in the next. */
 export const leaveStep = (timer: Timer, activeStepId: string, now: number): Timer =>
   isRunning(timer)

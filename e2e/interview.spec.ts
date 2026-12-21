@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 const ORIGIN = 'http://127.0.0.1:4173';
 
@@ -28,8 +29,10 @@ const panel = (page: Page) => page.getByRole('complementary', { name: 'Interview
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const chip = (page: Page, short: string) =>
   page.getByRole('navigation', { name: 'Interview steps' }).getByRole('button', { name: new RegExp(short) });
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+const axe = async (page: Page) => {
+  await settled(page);
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+};
 
 interface Saved {
   board: {
@@ -119,6 +122,19 @@ test('starts a practice session from a problem and keeps its steps and notes', a
   await button(page, 'Start timer').click();
   await expect(page.getByRole('timer', { name: 'Time left' })).not.toHaveText('45:00', { timeout: 4000 });
   await button(page, 'Pause timer').click();
+
+  // Reset asks once; Keep leaves the time as it was, and Reset clears it and goes grey, with nothing to clear.
+  const left = page.getByRole('timer', { name: 'Time left' });
+  const was = await left.textContent();
+  await button(page, 'Reset timer').click();
+  await expect(page.getByRole('group', { name: 'Clear all step times?' })).toBeVisible();
+  await button(page, 'Keep').click();
+  await expect(left).toHaveText(was!);
+  await button(page, 'Reset timer').click();
+  await button(page, 'Reset').click();
+  await expect(left).toHaveText('45:00');
+  await expect(button(page, 'Reset timer')).toBeDisabled();
+
   await panel(page).getByRole('checkbox', { name: 'Mark this step done' }).check();
   await expect(chip(page, 'HLD')).toContainText('Done');
 

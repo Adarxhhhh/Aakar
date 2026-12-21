@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -20,6 +21,7 @@ const row = (page: Page, name: string) =>
   outline(page).getByRole('treeitem', { name: new RegExp(`^${name}(, [nea]\\d+)?$`) });
 
 async function accessible(page: Page) {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();

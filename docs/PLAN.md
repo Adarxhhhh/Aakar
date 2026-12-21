@@ -171,9 +171,10 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       sentence model in a worker, fetched at build and pinned by SHA-256, kept in its own offline cache, with
       vectors for all 52 problems in git (D96 to D103). `pnpm check:meaning` runs the real model on 52 reworded
       boards. Section 15.4 item 20 is met in the terms of D103 (reworded by label, so an easy test of meaning;
-      the 0.005 margin is asserted for the paraphrase set only). **Item 7 is not ticked**: it needs a person to
-      paste into a real chat. Known and not mine: stray `* 2.*` copies in the working tree make
-      `designs.test.ts` and `analysis.test.ts` fail until they are deleted.
+      the 0.005 margin is asserted for the paraphrase set only). **Item 7 is ticked**: the maintainer pasted a prompt into a real chat and the
+      reply back, and it saved as Manual (pasted). The stray `* 2.*` copies that broke two test files were deleted.
+- UI after phase 15 (D104 to D107): the component wheel, the style panel on the right, a Reset timer button, and smoother
+  motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
   **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
   which drops what names nothing and adds up the scores.

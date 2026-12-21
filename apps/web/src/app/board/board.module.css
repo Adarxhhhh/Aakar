@@ -3,6 +3,8 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  /* So that what sits on the board can be sized by the board's own width and height (cqw, cqh). */
+  container-type: size;
 }
 .canvases {
   /* Unlike `hidden`, this cannot be scrolled by the caret in a text field near the edge. */
@@ -45,7 +47,6 @@
 }
 
 .toolbar,
-.panel,
 .back {
   position: absolute;
   z-index: 1;
@@ -113,24 +114,17 @@
 }
 
 .panel {
-  top: 68px;
-  left: 12px;
-  bottom: 12px;
-  height: fit-content;
-  max-height: calc(100% - 80px);
-  overflow-y: auto;
-  box-sizing: border-box;
-  width: 228px;
-  padding: 10px var(--space-3);
-}
-.docked {
   flex: 0 1 auto;
   box-sizing: border-box;
-  max-height: 55%;
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--space-2) var(--space-3) var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  pointer-events: auto;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  animation: float-in var(--ease-slow) both;
 }
 .styleToggle {
   display: none;
@@ -298,6 +292,7 @@
   box-shadow: var(--shadow-2);
   max-height: min(420px, calc(100% - 16px));
   overflow: auto;
+  animation: fade-in var(--ease-slow) both;
 }
 .menu {
   min-width: 180px;
@@ -374,6 +369,7 @@
   color: var(--accent);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  animation: fade-in var(--ease-slow) both;
 }
 .notice {
   position: absolute;
@@ -391,6 +387,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  animation: fade-in var(--ease-slow) both;
 }
 .named {
   display: flex;
@@ -404,18 +401,6 @@
   display: flex;
   flex: 1;
   min-height: 0;
-}
-/* The left column: the style panel, when something is selected, above the component library. */
-.rail {
-  z-index: 3;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: 240px;
-  min-height: 0;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
 }
 .workspace > .board {
   min-width: 0;
@@ -433,15 +418,8 @@
   pointer-events: none;
 }
 
-/* A narrow screen: the library slides over the board, and what floats over the board takes the width. */
+/* A narrow screen: what floats over the board takes the width. */
 @media (max-width: 700px) {
-  .rail {
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: min(300px, 88%);
-    box-shadow: var(--shadow-3);
-  }
   .toolbar {
     right: var(--space-2);
     left: var(--space-2);
@@ -454,20 +432,18 @@
   .tool {
     flex: none;
   }
-  /* Style is one button at the foot of the board until it is opened, and then a sheet. */
-  .panel {
-    top: auto;
+  .dock {
+    top: 64px;
     right: var(--space-2);
-    bottom: var(--space-2);
+    bottom: auto;
     left: var(--space-2);
     width: auto;
-    max-height: 45%;
-    padding: var(--space-1) var(--space-2);
+    max-height: 60%;
   }
+  /* Style is one button until it is opened. */
   .panel[data-open='false'] {
-    right: auto;
-    padding: 0;
     overflow: hidden;
+    padding: 0;
   }
   .panel[data-open='false'] > :not(.styleToggle) {
     display: none;
@@ -484,16 +460,5 @@
     background: transparent;
     border: 0;
     cursor: pointer;
-  }
-  .panel[data-open='true'] {
-    overflow-y: auto;
-  }
-  .dock {
-    top: 64px;
-    right: var(--space-2);
-    bottom: auto;
-    left: var(--space-2);
-    width: auto;
-    max-height: 40%;
   }
 }

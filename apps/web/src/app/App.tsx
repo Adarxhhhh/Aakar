@@ -28,13 +28,14 @@ import { StepBar } from './interview/StepBar';
 import { usePanel } from './interview/useInterview';
 import { Outline } from './outline/Outline';
 import { Calculator } from './palette/Calculator';
-import { Sidebar } from './palette/Sidebar';
+import { Dial } from './palette/Dial';
 import { SaveStatus } from './SaveStatus';
 import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { SessionNotices } from './SessionNotices';
 import { copyPicture, PLAIN, savePicture } from './share';
 import { applyTheme, loadTheme, nextTheme, type ThemeChoice } from './theme';
 import { Button, IconButton } from './ui/Button';
+import { Slide } from './ui/Slide';
 import type { IconName } from './ui/icons';
 import { useSession } from './useSession';
 import { useSidebar } from './useSidebar';
@@ -65,6 +66,9 @@ export function App() {
   /** Set while the New board dialog is open, with the problem it was opened for. */
   const [starting, setStarting] = useState<{ problem?: Problem } | null>(null);
   const sidebar = useSidebar(editor);
+  // The wheel is put together the first time it is asked for, and kept after that, so that it can turn away.
+  const [wheelWanted, setWheelWanted] = useState(false);
+  if (sidebar.open && !wheelWanted) setWheelWanted(true);
   const panel = usePanel();
   const ui = useUi(editor);
   const framework = frameworkOf(state.meta.frameworkId);
@@ -295,7 +299,7 @@ export function App() {
             ),
           }}
           panel={
-            panel.open && (
+            <Slide show={panel.open} width={panel.width}>
               <InterviewPanel
                 editor={editor}
                 session={session}
@@ -306,16 +310,18 @@ export function App() {
                   <FeedbackPanel editor={editor} reviews={reviews} problemId={state.meta.problem.id} />
                 }
               />
-            )
+            </Slide>
           }
           sidebar={
-            sidebar.open && (
-              <Sidebar
+            wheelWanted && (
+              <Dial
                 editor={editor}
                 session={session}
                 boardId={state.boardId}
                 selected={ui.selected}
                 find={sidebar.find}
+                open={sidebar.open}
+                onClose={sidebar.close}
                 onPlaced={sidebar.placed}
               />
             )

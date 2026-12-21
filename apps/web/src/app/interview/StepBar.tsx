@@ -1,12 +1,12 @@
 /** The steps of the interview and its clock, under the top bar (sections 6.3 and 6.4). */
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
 import { frameworkOf, stepOf, type Step } from '../../interview/frameworks';
-import { budget, clock, isRunning, NUDGE_AT, spent, stateOf, total } from '../../interview/timer';
+import { budget, clock, isRunning, isUsed, NUDGE_AT, spent, stateOf, total } from '../../interview/timer';
 import { STEP_TOKENS } from '../../render/stepColours';
 import type { Session, SessionState } from '../../storage/session';
-import { Button } from '../ui/Button';
+import { Button, IconButton } from '../ui/Button';
 import { Icon } from '../ui/icons';
 import styles from './interview.module.css';
 import { useNow, type Panel } from './useInterview';
@@ -44,7 +44,15 @@ export function StepBar({
   const now = useNow(running);
   const [nudges, setNudges] = useState(nudgesWanted);
   const [dismissed, setDismissed] = useState<readonly string[]>([]);
+  // Clearing the times cannot be undone, so the button asks once; it stops asking after a few seconds.
+  const [asking, setAsking] = useState(false);
   const readOnly = state.status !== 'ready';
+  const used = isUsed(meta.timer);
+  useEffect(() => {
+    if (!asking) return;
+    const timeout = setTimeout(() => setAsking(false), 6000);
+    return () => clearTimeout(timeout);
+  }, [asking]);
 
   const duration = meta.timer.durationMin ? meta.timer.durationMin * 60 : null;
   const elapsed = total(meta.timer, now);
@@ -152,6 +160,41 @@ export function StepBar({
         >
           {t(running ? 'interview.pause' : 'interview.start')}
         </Button>
+        {asking && used ? (
+          <span
+            className={styles.asking}
+            role="group"
+            aria-label={t('interview.resetSure')}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setAsking(false);
+            }}
+          >
+            <span>{t('interview.resetSure')}</span>
+            <Button
+              size="sm"
+              variant="danger"
+              // The question has just appeared under the pointer, and this is where the answer goes.
+              autoFocus
+              onClick={() => {
+                setAsking(false);
+                void session.resetTimer();
+              }}
+            >
+              {t('interview.resetYes')}
+            </Button>
+            <Button size="sm" onClick={() => setAsking(false)}>
+              {t('interview.resetNo')}
+            </Button>
+          </span>
+        ) : (
+          <IconButton
+            size="sm"
+            icon="reset"
+            label={t('interview.reset')}
+            disabled={readOnly || !used}
+            onClick={() => setAsking(true)}
+          />
+        )}
       </div>
       <Button
         size="sm"

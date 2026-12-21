@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 
 /** Errors and policy violations, which must stay empty however the board is used. */
 function watch(page: Page) {
@@ -179,6 +180,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await drag(page, [560, 250], [760, 250]);
     await page.keyboard.press('Enter');
     await expect(field(page)).toBeFocused();
+    await settled(page);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();

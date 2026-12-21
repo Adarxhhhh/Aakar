@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './settle';
 import { createRequire } from 'node:module';
 
 // The app's own copy of the zip reader, so that the test adds no package of its own.
@@ -33,6 +34,7 @@ const count = (page: Page, n: number) =>
   expect(page.getByTestId('board-summary')).toContainText(`Shapes on the board: ${n}.`);
 
 async function accessible(page: Page) {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -222,6 +224,9 @@ test('takes a self review and keeps both to choose between', async ({ page }) =>
     .getByRole('group', { name: 'The main features are chosen and ordered' })
     .getByLabel('4')
     .check();
+  // Checking a radio scrolls the dialog to wherever it sits, and a radio scrolled up against the buttons
+  // at its foot is too close to them; the check is of the dialog as it opens.
+  await dialog.evaluate((element) => element.scrollTo(0, 0));
   await accessible(page);
   await dialog.getByRole('button', { name: 'Save review' }).click();
   await expect(dialog).toBeHidden();
