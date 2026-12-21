@@ -51,7 +51,13 @@ export function NewBoardDialog({
   const [drafting, setDrafting] = useState<'idle' | 'working' | 'failed'>('idle');
   const drafts = useRef<AbortController | null>(null);
 
-  useEffect(() => dialog.current?.showModal(), []);
+  const first = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+    // The dialog would otherwise start on its scrolling body, and a person using the keyboard must type nowhere.
+    first.current?.focus();
+  }, []);
   useEffect(() => () => drafts.current?.abort(), []);
 
   const match = matchProblem(typed, PROBLEMS);
@@ -128,11 +134,11 @@ export function NewBoardDialog({
           <label className={styles.text}>
             <span>{t('newBoard.problem')}</span>
             <input
+              ref={first}
               className={styles.input}
               maxLength={200}
               placeholder={t('newBoard.problemExample')}
               value={typed}
-              autoFocus
               onChange={(event) => name(event.target.value)}
             />
           </label>

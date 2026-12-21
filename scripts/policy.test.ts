@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, scanText } from './bundle-rules.mjs';
+import { fontProblems, initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, scanText } from './bundle-rules.mjs';
 import { findViolations, isAllowed } from './license-policy.mjs';
 
 const pkg = (name: string) => [{ name }];
@@ -23,6 +23,22 @@ describe('licence policy', () => {
   it('fails if that tool starts shipping', () => {
     const listing = { 'MPL-2.0': pkg('axe-core') };
     expect(findViolations(listing, listing)).toEqual(['axe-core: MPL-2.0 (ships to users)']);
+  });
+});
+
+describe('fonts', () => {
+  const face = (extra: string) =>
+    `@font-face{font-family:Inter;src:url(./inter.woff2) format("woff2");${extra}}`;
+  it('pass when each face swaps and comes from the app', () => {
+    expect(fontProblems(face('font-display:swap'))).toEqual([]);
+  });
+  it('fail for a face that blocks the text while it loads', () => {
+    expect(fontProblems(face('font-display:block'))).toEqual(['Inter: no font-display: swap']);
+    expect(fontProblems(face(''))).toEqual(['Inter: no font-display: swap']);
+  });
+  it('fail for a face fetched from another host', () => {
+    const css = '@font-face{font-family:X;font-display:swap;src:url(https://fonts.example.com/x.woff2)}';
+    expect(fontProblems(css)).toEqual(['X: a font from https://fonts.example.com/x.woff2']);
   });
 });
 

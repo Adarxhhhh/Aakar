@@ -83,6 +83,22 @@ export function initialScripts(html, read) {
   return [...found].map((path) => path.slice(1));
 }
 
+/**
+ * Section 14.2, Fonts: every face is shown at once in another while it loads (`font-display: swap`), and is a file of
+ * the app's own. The faces are cut into subsets, each fetched only when a page has a letter in it.
+ */
+export function fontProblems(css) {
+  const problems = [];
+  for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const name = /font-family:\s*([^;]+)/.exec(face)?.[1]?.trim() ?? 'a face';
+    if (!/font-display:\s*swap/.test(face)) problems.push(`${name}: no font-display: swap`);
+    for (const [, address] of face.matchAll(/url\(\s*["']?([^)"']+)/g)) {
+      if (/^(?:[a-z]+:)?\/\//i.test(address)) problems.push(`${name}: a font from ${address}`);
+    }
+  }
+  return problems;
+}
+
 export function scanText(text, { library = false, model = false } = {}) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
   for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {

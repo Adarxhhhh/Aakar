@@ -2,10 +2,18 @@
  * Pictures of the rough rendering (section 15.3, Visual). Each shape carries the seed its wobble is drawn from, so a
  * board looks the same every time, and these fail when the look changes: a seed, a colour, the dark theme, or how
  * a shape, a word or an arrow is drawn. A little difference is allowed for how each system smooths an edge.
- * The pictures are in `e2e-snapshots/`, one set for each engine; `--update-snapshots` makes them again.
+ * The pictures are in `e2e-snapshots/<system>/`, one set for each engine. A system with none yet skips these tests; make
+ * them there with `AAKAR_SNAPSHOTS=1 playwright test e2e/rough.spec.ts --update-snapshots` and commit them.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+
+// Without pictures for this system there is nothing to compare with, which is not a failure of the drawing.
+test.skip(
+  !existsSync(new URL(`../e2e-snapshots/${process.platform}/`, import.meta.url)) &&
+    !process.env.AAKAR_SNAPSHOTS,
+  'No pictures for this system yet; see the top of this file.',
+);
 
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
 
