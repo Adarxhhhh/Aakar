@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { crossfade } from './ui/viewTransition';
 
 const KEY = 'aakar.home';
 
@@ -13,7 +12,7 @@ const read = () => {
 
 /**
  * Whether the list of boards is on show, rather than a board. It is kept for this tab, so that a reload
- * comes back to the same screen; a new tab opens the board it was last on. Changing it fades.
+ * comes back to the same screen; a new tab opens the board it was last on.
  */
 export function useHome(): [boolean, (home: boolean) => void] {
   const [home, setHome] = useState(read);
@@ -24,7 +23,7 @@ export function useHome(): [boolean, (home: boolean) => void] {
     } catch {
       // Private browsing may refuse; the screen then just does not survive a reload.
     }
-    crossfade(() => setHome(next));
+    setHome(next);
   };
   return [home, change];
 }

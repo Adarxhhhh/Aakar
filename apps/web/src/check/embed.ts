@@ -50,6 +50,21 @@ export interface Setup {
   fetch?: (url: string) => Promise<Response>;
 }
 
+/**
+ * Tries again where a fetch of a large file fails for a moment, as on a busy or slow connection. It gives up
+ * after the last try with the last error.
+ */
+export async function retrying<T>(attempt: () => Promise<T>, tries = 3, pause = 1000): Promise<T> {
+  for (let n = 1; ; n += 1) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (n >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, pause * n));
+    }
+  }
+}
+
 /** Loads the model from the app's own files and nothing else. */
 export async function loadEmbedder(lib: Library, setup: Setup): Promise<Embed> {
   const { env } = lib;

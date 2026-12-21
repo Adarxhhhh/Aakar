@@ -308,7 +308,8 @@ test('keeps a reply pasted in from a chat of the person’s own', async ({ page,
   await accessible(page);
 
   // What a chat would be given, and a reply to it that follows the schema in it.
-  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  // Windows hands text back from the clipboard with CRLF line ends.
+  const prompt = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n');
   const open = '<review_input>\n';
   const given = JSON.parse(
     prompt.slice(prompt.indexOf(open) + open.length, prompt.indexOf('\n</review_input>')),

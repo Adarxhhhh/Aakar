@@ -81,7 +81,10 @@ export function Rows<T extends object>({
   useEffect(() => {
     if (wanted.current === null) return;
     const row = list.current?.children[wanted.current];
-    row?.querySelector<HTMLElement>('input, textarea, select')?.focus();
+    const field = row?.querySelector<HTMLElement>('input, textarea, select');
+    // Until the row is on the page, the wish stays, so that a render before it arrives does not lose it.
+    if (!field) return;
+    field.focus();
     wanted.current = null;
   });
 

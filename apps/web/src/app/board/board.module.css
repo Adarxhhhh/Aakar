@@ -5,13 +5,8 @@
   overflow: hidden;
   /* So that what sits on the board can be sized by the board's own width and height (cqw, cqh). */
   container-type: size;
-  /* The screen fades into the list of boards and back on its own, with the top bar staying put. */
-  view-transition-name: screen;
-}
-@supports not selector(::view-transition) {
-  .board {
-    animation: fade-in var(--ease-slow);
-  }
+  /* A board fades in as it appears, whether it is the first or has come back from the list of boards. */
+  animation: fade-in var(--ease-slow);
 }
 .canvases {
   /* Unlike `hidden`, this cannot be scrolled by the caret in a text field near the edge. */
