@@ -27,6 +27,8 @@ export interface AppActions {
   openHome: () => void;
   openExport: () => void;
   openLocalModel: () => void;
+  openSettings: () => void;
+  startTour: () => void;
   openBoard: (id: string) => void;
   /** Opens the New board dialog, with a problem already chosen if one is given. */
   newBoard: (problem?: Problem) => void;
@@ -177,6 +179,13 @@ export function commandsFor(sources: CommandSources): Command[] {
       words: ['ollama', 'ai', 'download'],
       run: app.openLocalModel,
     },
+    {
+      id: 'settings',
+      label: t('commands.settings'),
+      words: ['preferences', 'delete', 'data'],
+      run: app.openSettings,
+    },
+    { id: 'tour', label: t('commands.tour'), words: ['welcome', 'sample', 'help'], run: app.startTour },
     ...THEME_CHOICES.map((choice) => ({
       id: `theme:${choice}`,
       label: t('theme.label', { choice: t(`theme.${choice}`) }),

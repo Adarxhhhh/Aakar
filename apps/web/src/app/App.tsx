@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Editor } from '../editor/editor';
 import { browserEnvironment, Engine } from '../engine';
@@ -41,6 +41,10 @@ import { copyPicture, PLAIN, savePicture } from './share';
 import { applyTheme, loadTheme, nextTheme, type ThemeChoice } from './theme';
 import { Button, IconButton } from './ui/Button';
 import { Slide } from './ui/Slide';
+import { SettingsDialog } from './settings/SettingsDialog';
+import { Tour } from './tour/Tour';
+import { loadTourDone, saveTourDone, type TourShow } from './tour/tourState';
+import { UpgradeDialog } from './UpgradeDialog';
 import { usePresence } from './ui/usePresence';
 import type { IconName } from './ui/icons';
 import { useHome } from './useHome';
@@ -74,6 +78,9 @@ export function App() {
   const [modelWindow, setModelWindow] = useState<{ record?: ReviewRecord } | null>(null);
   const local = useLocalModel();
   const [outlining, setOutlining] = useState(false);
+  const [settings, setSettings] = useState(false);
+  /** The first-run tour: its offer, or the number of the stop it is at. */
+  const [tour, setTour] = useState<'offer' | number | null>(null);
   /** Set while the New board dialog is open, with the problem it was opened for. */
   const [starting, setStarting] = useState<{ problem?: Problem } | null>(null);
   const sidebar = useSidebar(editor);
@@ -87,6 +94,16 @@ export function App() {
   const submitted = useSubmitted(session, state);
 
   useEffect(() => applyTheme(theme), [theme]);
+
+  // A first visit is offered the tour once. Someone who already has boards is not interrupted.
+  const asked = useRef(false);
+  const ready = state.status === 'ready';
+  useEffect(() => {
+    if (!ready || asked.current) return;
+    asked.current = true;
+    if (loadTourDone()) return;
+    void session.boards().then((list) => list.length <= 1 && setTour('offer'));
+  }, [ready, session]);
 
   useEffect(() => {
     void registerServiceWorker((apply) => setUpdate(() => apply));
@@ -164,10 +181,39 @@ export function App() {
         event.preventDefault();
         setTheme(nextTheme);
       }
+      // The list of shortcuts is in Settings. A question mark typed into a field is only a character.
+      const typing = event.target instanceof Element && event.target.closest('input, textarea, select');
+      if (
+        event.key === '?' &&
+        !typing &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !document.querySelector('dialog:modal')
+      ) {
+        event.preventDefault();
+        setSettings(true);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const startTour = async () => {
+    const { sampleFile } = await import('../data/sample/sample');
+    await session.importFile(await sampleFile(t('sample.title'), browserEnvironment.id(), Date.now()));
+    setHome(false);
+    panel.show('problem');
+    setTour(0);
+  };
+  const endTour = (how: 'done' | 'skipped') => {
+    saveTourDone(how);
+    setTour(null);
+  };
+  const showStop = (what: TourShow) => {
+    if (what === 'palette') {
+      if (!sidebar.open) toggleSidebar();
+    } else panel.show(what);
+  };
 
   /** From the right-click menu: the selection, or everything when nothing is selected. */
   const share = (action: ShareAction) => {
@@ -198,6 +244,8 @@ export function App() {
     openHome: () => setHome(true),
     openExport: () => setExporting(true),
     openLocalModel: () => setModelWindow({}),
+    openSettings: () => setSettings(true),
+    startTour: () => void startTour(),
     openBoard: (id: string) => {
       setHome(false);
       void session.open(id);
@@ -261,6 +309,9 @@ export function App() {
             </Button>
           )}
           <ModelChip onOpen={() => setModelWindow({})} />
+          <Button variant="ghost" icon="settings" collapse onClick={() => setSettings(true)}>
+            {t('settings.open')}
+          </Button>
           <span className={styles.sep} aria-hidden="true" />
           {onBoard && (
             <Button
@@ -276,6 +327,7 @@ export function App() {
             </Button>
           )}
           <IconButton
+            className={styles.themeButton}
             label={t('theme.label', { choice: t(`theme.${theme}`) })}
             icon={THEME_ICON[theme]}
             onClick={() => setTheme(nextTheme)}
@@ -428,6 +480,28 @@ export function App() {
           }
         />
       )}
+      {settings && (
+        <SettingsDialog
+          session={session}
+          state={state}
+          theme={theme}
+          onTheme={setTheme}
+          onTour={() => void startTour()}
+          onBoards={() => setHome(true)}
+          onClose={() => setSettings(false)}
+        />
+      )}
+      {tour !== null && (
+        <Tour
+          at={tour}
+          onStart={() => void startTour()}
+          onSkip={() => endTour('skipped')}
+          onGo={setTour}
+          onShow={showStop}
+          onFinish={() => endTour('done')}
+        />
+      )}
+      <UpgradeDialog />
       {exporting && <ExportDialog editor={editor} session={session} onClose={() => setExporting(false)} />}
     </div>
   );

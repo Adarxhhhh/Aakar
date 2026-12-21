@@ -71,6 +71,10 @@
     justify-content: flex-end;
     margin-inline-start: 0;
   }
+  /* The colours are one choice away in Settings and on Shift Alt D, and the bar is one button short without it. */
+  .themeButton {
+    display: none;
+  }
   .name {
     position: absolute;
     overflow: hidden;

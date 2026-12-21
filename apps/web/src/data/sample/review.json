@@ -1,0 +1,248 @@
+{
+  "meta": {
+    "t": "meta",
+    "schemaVersion": 1,
+    "confidence": "medium",
+    "assumptions": [
+      "This feedback was written by hand for the sample board. No model or service produced it."
+    ]
+  },
+  "steps": [
+    {
+      "t": "step",
+      "stepId": "requirements",
+      "coverage": "full",
+      "summary": "The scope is short and the numbers are stated, so every later choice has something to be measured against.",
+      "criteria": [
+        {
+          "id": "functional_scope",
+          "score": 4,
+          "evidence": "Two features are chosen: make a short link and follow it."
+        },
+        {
+          "id": "nonfunctional_quantified",
+          "score": 3,
+          "evidence": "Latency and availability have figures. Consistency is not mentioned."
+        },
+        {
+          "id": "estimation_used",
+          "score": 4,
+          "evidence": "The read to write ratio is what justifies the cache."
+        },
+        {
+          "id": "clarification_and_scope",
+          "score": 3,
+          "evidence": "Custom aliases are set aside, but expiry is not decided."
+        }
+      ],
+      "didWell": [
+        { "text": "Reads are put at about a hundred times writes, early, and the design follows from it." }
+      ],
+      "gaps": [
+        {
+          "id": "req-expiry",
+          "severity": "minor",
+          "title": "Expiry is not decided",
+          "detail": "It is not said whether a short link lives for ever or can run out."
+        }
+      ],
+      "suggestions": [
+        {
+          "id": "requirements-1",
+          "priority": 3,
+          "kind": "clarify",
+          "title": "Say whether links expire",
+          "why": "It changes how the link store is kept and cleaned.",
+          "how": "Ask, and write the answer beside the other requirements."
+        }
+      ],
+      "followUps": ["What should happen when someone follows a link that has been removed?"]
+    },
+    {
+      "t": "step",
+      "stepId": "core_entities",
+      "coverage": "full",
+      "summary": "The two things that matter, a link and a click, are named, with who owns them.",
+      "criteria": [
+        { "id": "coverage", "score": 3, "evidence": "Link and click are both named." },
+        { "id": "relationships", "score": 3, "evidence": "A click belongs to one link." },
+        { "id": "identifiers_and_ownership", "score": 3, "evidence": "The short code is the key of a link." }
+      ],
+      "didWell": [
+        {
+          "text": "The short code is named as the key, which the store and the cache both use.",
+          "targets": ["n2"]
+        }
+      ],
+      "gaps": [],
+      "suggestions": [],
+      "followUps": []
+    },
+    {
+      "t": "step",
+      "stepId": "api",
+      "coverage": "partial",
+      "summary": "Both calls are there. What comes back when something goes wrong is not.",
+      "criteria": [
+        { "id": "requirement_coverage", "score": 4, "evidence": "One call makes a link, one follows it." },
+        {
+          "id": "resource_design",
+          "score": 3,
+          "evidence": "The resources are nouns and the verbs fit them."
+        },
+        { "id": "safety_and_contracts", "score": 2, "evidence": "No limits and no error answers are given." }
+      ],
+      "didWell": [
+        {
+          "text": "Following a link answers with a redirect, which keeps the service small.",
+          "targets": ["n4"]
+        }
+      ],
+      "gaps": [
+        {
+          "id": "api-errors",
+          "severity": "major",
+          "title": "No answers for a bad or a missing code",
+          "detail": "A code that does not exist, or a long address that is not valid, has no answer written.",
+          "targets": ["n4"]
+        }
+      ],
+      "suggestions": [
+        {
+          "id": "api-1",
+          "priority": 2,
+          "kind": "add",
+          "title": "Write the answers for a missing code and for too many requests",
+          "why": "A short-link service is open to anyone, so these are the answers it gives most.",
+          "how": "Add a not-found answer, a rate-limit answer and an invalid-address answer beside the two calls.",
+          "targets": ["n4"]
+        }
+      ],
+      "followUps": []
+    },
+    {
+      "t": "step",
+      "stepId": "data_flow",
+      "coverage": "full",
+      "summary": "The path of a click and the path of a new link both follow the arrows.",
+      "criteria": [
+        {
+          "id": "matches_diagram",
+          "score": 4,
+          "evidence": "Each step of the written flow is an arrow on the board."
+        },
+        {
+          "id": "async_and_failure_paths",
+          "score": 3,
+          "evidence": "Counting clicks is kept off the path of the redirect."
+        }
+      ],
+      "didWell": [
+        {
+          "text": "Counting is done through a stream, so a slow counter never slows a redirect.",
+          "targets": ["n9", "n7"]
+        }
+      ],
+      "gaps": [],
+      "suggestions": [],
+      "followUps": []
+    },
+    {
+      "t": "step",
+      "stepId": "high_level_design",
+      "coverage": "full",
+      "summary": "A small design that fits the numbers: a cache in front of a replicated store, and counting kept apart.",
+      "criteria": [
+        {
+          "id": "requirement_coverage",
+          "score": 4,
+          "evidence": "Both features and the click count are on the board."
+        },
+        {
+          "id": "component_fit_and_justification",
+          "score": 4,
+          "evidence": "A cache for reads, a store of keys and values, a stream for counting."
+        },
+        { "id": "data_path_clarity", "score": 4, "evidence": "Arrows run from the browser to the data." },
+        { "id": "simplicity", "score": 3, "evidence": "Nothing is there without a reason." },
+        {
+          "id": "spofs_and_resilience",
+          "score": 3,
+          "evidence": "The store is replicated. The range allocator has no second copy shown."
+        }
+      ],
+      "didWell": [
+        {
+          "text": "The cache sits between the service and the store, which is where reads need it.",
+          "targets": ["n1", "n4", "n2"]
+        }
+      ],
+      "gaps": [
+        {
+          "id": "hld-allocator",
+          "severity": "major",
+          "title": "The range allocator is a single point",
+          "detail": "Every new link asks it for a range of codes, and only one is drawn.",
+          "targets": ["n6"]
+        }
+      ],
+      "suggestions": [
+        {
+          "id": "high_level_design-1",
+          "priority": 1,
+          "kind": "change",
+          "title": "Show how the allocator survives losing a machine",
+          "why": "Without it no new link can be made, though following one still works.",
+          "how": "Draw a second copy, or say that each service keeps a spare range for a while.",
+          "tradeoffs": "A spare range wastes a few codes when a service stops, which costs almost nothing.",
+          "targets": ["n6"]
+        }
+      ],
+      "followUps": ["What happens to a code range when the service that took it is restarted?"]
+    },
+    {
+      "t": "step",
+      "stepId": "deep_dives",
+      "coverage": "partial",
+      "summary": "One dive is worked through well. A second would show how the design copes under load.",
+      "criteria": [
+        {
+          "id": "depth_and_tradeoffs",
+          "score": 3,
+          "evidence": "Two ways to make codes are compared, and one chosen."
+        },
+        {
+          "id": "relevance_to_nfrs",
+          "score": 3,
+          "evidence": "It answers the need for codes that cannot be guessed."
+        },
+        { "id": "quantification", "score": 2, "evidence": "The size of a range is not given." },
+        {
+          "id": "failure_and_operations",
+          "score": 2,
+          "evidence": "What happens when the cache is cold is not described."
+        }
+      ],
+      "didWell": [
+        {
+          "text": "The choice of codes from ranges is argued against hashing, with the reason.",
+          "targets": ["n6"]
+        }
+      ],
+      "gaps": [],
+      "suggestions": [
+        {
+          "id": "deep_dives-1",
+          "priority": 2,
+          "kind": "add",
+          "title": "Work through a cold cache",
+          "why": "After a restart every read goes to the store at once, and that is when stores fall over.",
+          "how": "Give the number of reads a second, say what the store can take, and name a way to warm the cache or slow the first requests.",
+          "targets": ["n1", "n2"]
+        }
+      ],
+      "followUps": []
+    }
+  ],
+  "cross": { "t": "cross", "inconsistencies": [], "risks": [], "unclear": [] }
+}

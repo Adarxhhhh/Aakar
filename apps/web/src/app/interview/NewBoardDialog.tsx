@@ -18,6 +18,7 @@ import { BriefFields, BriefText, isBlank } from './Brief';
 import styles from './interview.module.css';
 import { Button } from '../ui/Button';
 import { ProblemList } from './ProblemList';
+import { loadLevel } from '../settings/prefs';
 
 const TIMES = ['35', '45', '60', ''] as const;
 
@@ -41,7 +42,7 @@ export function NewBoardDialog({
   const [statement, setStatement] = useState('');
   const [edited, setEdited] = useState<ProblemBrief | null>(null);
   const [rewriting, setRewriting] = useState(false);
-  const [level, setLevel] = useState<Level>('senior');
+  const [level, setLevel] = useState<Level>(loadLevel);
   const [frameworkId, setFrameworkId] = useState(DEFAULT_FRAMEWORK);
   const [time, setTime] = useState<(typeof TIMES)[number]>('45');
   const [mode, setMode] = useState<BoardSetup['mode']>('practice');

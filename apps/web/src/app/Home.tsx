@@ -9,7 +9,6 @@ import type { Session, SessionState } from '../storage/session';
 import styles from './App.module.css';
 import { download } from './download';
 import { useSubmitted } from './feedback/useSubmitted';
-import { FolderPanel } from './FolderPanel';
 import { ProblemList } from './interview/ProblemList';
 import { useThumbnails } from './thumbnails';
 
@@ -210,13 +209,6 @@ export function Home({
             );
           })}
         </ul>
-        {state.storable && (
-          <FolderPanel
-            session={session}
-            state={state}
-            onOpen={(name) => take(() => session.openFromFolder(name))}
-          />
-        )}
         {state.usage && (
           <p className={styles.usage}>
             {t('boards.usage', { used: sizeOf(state.usage.used), quota: sizeOf(state.usage.quota) })}

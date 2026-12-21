@@ -1,10 +1,17 @@
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
 import { meaningAssets } from './build/meaningAssets.ts';
 import { problemParts } from './build/problemParts.ts';
 import { aakarShell } from './build/shellPlugin.ts';
 
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
+
 export default defineConfig({
+  // The release's number, for Settings, About (`shared/version.ts`).
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(version) },
   // Relative base, so one build works on GitHub Pages sub-paths and at a domain root.
   base: './',
   // The sentence model's runtime is given as separate files beside it (see `public/ort/`), so the copy that its

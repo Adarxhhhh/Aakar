@@ -13,6 +13,7 @@ import styles from './feedback.module.css';
 import { CompareView } from './CompareView';
 import { useLocalModel } from '../localmodel/useLocalModel';
 import { canPickFolder } from './packet';
+import { isSample } from '../../review/sampleMark';
 import type { Reviews } from './useReviews';
 
 interface Shared {
@@ -273,6 +274,7 @@ function ReviewView({
   const root = useRef<HTMLDivElement>(null);
   const shared = { editor, reviews, record };
   const { events, scores, input, engine } = record;
+  const sample = isSample(record);
   const steps = stepEvents(events);
   const overall = eventOf(events, 'overall');
   const cross = eventOf(events, 'cross');
@@ -319,7 +321,8 @@ function ReviewView({
     <div ref={root}>
       {engine === 'builtin' && <p className={styles.banner}>{t('feedback.banner')}</p>}
       {engine === 'builtin' && noMeaning && <p className={styles.banner}>{t('feedback.noMeaning')}</p>}
-      {engine === 'manual' && <p className={styles.banner}>{t('feedback.manualBanner')}</p>}
+      {engine === 'manual' && !sample && <p className={styles.banner}>{t('feedback.manualBanner')}</p>}
+      {sample && <p className={styles.banner}>{t('feedback.sampleBanner')}</p>}
       {engine === 'local' && (
         <p className={styles.banner}>{t('feedback.localBanner', { model: record.model ?? '' })}</p>
       )}
@@ -436,8 +439,8 @@ function ReviewView({
       )}
       <footer className={interview.note}>
         {[
-          t(`feedback.engine.${engine}`),
-          record.model,
+          t(`feedback.engine.${sample ? 'sample' : engine}`),
+          sample ? undefined : record.model,
           record.options &&
             t('feedback.options', {
               tone: t(`preflight.tones.${record.options.tone}`),
@@ -499,7 +502,7 @@ export function FeedbackPanel({
                 <option key={one.id} value={one.id}>
                   {t('feedback.entry', {
                     number: i + 1,
-                    engine: t(`feedback.engine.${one.engine}`),
+                    engine: t(`feedback.engine.${isSample(one) ? 'sample' : one.engine}`),
                     score: one.scores.overall,
                   })}
                 </option>

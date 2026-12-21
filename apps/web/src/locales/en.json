@@ -316,7 +316,9 @@
     "outline": "Show or hide the outline",
     "submit": "Submit for feedback",
     "selfReview": "Self review",
-    "localModel": "Set up a local model for written feedback"
+    "localModel": "Set up a local model for written feedback",
+    "settings": "Settings",
+    "tour": "Take the tour"
   },
   "connect": {
     "label": "Add a component",
@@ -758,7 +760,8 @@
       "builtin": "Built-in check",
       "local": "Local model",
       "manual": "Manual (pasted)",
-      "self": "Self review"
+      "self": "Self review",
+      "sample": "Sample feedback"
     },
     "tabNew": "Feedback (new)",
     "manualBanner": "This was written by a chat of your own and pasted in. {{appName}} worked out the scores from its criteria, and did not check its reasoning.",
@@ -783,7 +786,8 @@
     "writingCancel": "Stop writing",
     "localNone": "The written explanation is not available this time; the findings above are complete.",
     "localStopped": "Stopped. The built-in result is unchanged.",
-    "localFailed": "The local model could not be started. The built-in result is unchanged, and copy and paste still works."
+    "localFailed": "The local model could not be started. The built-in result is unchanged, and copy and paste still works.",
+    "sampleBanner": "Sample feedback, not AI-generated. It was written by hand for this sample board, to show what feedback looks like."
   },
   "selfReview": {
     "open": "Self review",
@@ -1020,5 +1024,96 @@
     "detail": "Details: {{detail}}",
     "tryAnyway": "Try anyway",
     "looking": "Looking at what this device can run…"
+  },
+  "settings": {
+    "open": "Settings",
+    "title": "Settings",
+    "close": "Close",
+    "general": "General",
+    "theme": "Colours",
+    "language": "Language",
+    "languageNote": "English is the only language so far. Every word of the app is in one file, so that anyone can add another.",
+    "level": "Usual level",
+    "defaults": "These are what a new board and a request for feedback start with. You can change them each time.",
+    "data": "Your data",
+    "dataNote": "Everything is kept in this browser, on this device. Nothing is sent anywhere. Export a copy now and then.",
+    "shortcuts": "Shortcuts",
+    "advanced": "Advanced",
+    "showAdvanced": "Show technical options",
+    "tourAgain": "Show the tour again",
+    "about": "About",
+    "version": "Version {{version}}",
+    "licence": "{{appName}} is free and open source, under the MIT licence. It is not hosted anywhere and has no account, no tracking and no paid service.",
+    "credits": "Made with these open-source parts",
+    "delete": "Delete all my data",
+    "deleteTitle": "Delete everything?",
+    "deleteWhat": "This removes every board, review, template, setting, saved copy and downloaded model from this browser, and the app's offline copy of itself. It cannot be undone.",
+    "deleteKept": "Files you exported, and any folder you chose for folder sync, are not touched. The app starts again as if it were new.",
+    "deleteKeep": "Keep my data",
+    "deleteConfirm": "Yes, delete everything",
+    "deleting": "Deleting…",
+    "deleteSome": "Most of it is gone, but this could not be removed: {{parts}}. Close any other tab of this app and try again, or clear the site's data in your browser's settings.",
+    "reload": "Start again",
+    "parts": {
+      "databases": "saved boards",
+      "caches": "saved copies and models",
+      "workers": "offline copy",
+      "preferences": "preferences"
+    },
+    "keys": {
+      "palette": "Find anything",
+      "submit": "Submit for feedback",
+      "step": "Go to a step",
+      "wheel": "Components",
+      "dock": "Show or hide the side panel",
+      "undo": "Undo and redo",
+      "fit": "See everything",
+      "tools": "Tools: box, diamond, oval, arrow, line, pencil, text, frame, eraser, pointer, picture",
+      "group": "Group",
+      "theme": "Change the colours",
+      "help": "Show this list"
+    }
+  },
+  "upgrade": {
+    "title": "Keep a copy before updating?",
+    "text": "This update changes how your boards are stored. Nothing is deleted, but a copy made now is one that no update has touched.",
+    "without": "Update without a copy",
+    "failed": "The copy could not be made. You can try again, or update without one."
+  },
+  "tour": {
+    "welcome": "Welcome",
+    "offer": "Would you like a one-minute look around a sample board? It holds a good design and some feedback written by hand, so you can see where everything is.",
+    "start": "Show me around",
+    "skip": "No thanks, skip",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Done",
+    "count": "Step {{n}} of {{total}}",
+    "card": {
+      "title": "The starting point",
+      "text": "Choosing a problem shows what it is, what to ask the interviewer and what scale to expect, before anything is drawn.",
+      "show": "Show the card"
+    },
+    "palette": {
+      "title": "Components",
+      "text": "Press the slash key, or Components, and type a name such as cache or queue. Click the one in the middle to place it.",
+      "show": "Open the components"
+    },
+    "drawing": {
+      "title": "Drawing and joining",
+      "text": "Draw boxes with R and arrows with A. Or hover over a shape, pull one of its dots out to empty space and choose a component: it arrives already joined."
+    },
+    "steps": {
+      "title": "Steps",
+      "text": "The bar under the top shows the steps of an interview. Pick one with Alt and a number, and what you draw and write belongs to it. A timer is there if you want it."
+    },
+    "submit": {
+      "title": "Feedback",
+      "text": "Submit for feedback checks your board on this computer and says what is covered and what is missing. This is a sample, written by hand. Yours comes from the built-in check.",
+      "show": "See the sample feedback"
+    }
+  },
+  "sample": {
+    "title": "Sample: a link shortener"
   }
 }
