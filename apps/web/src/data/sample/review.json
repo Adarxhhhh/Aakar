@@ -36,7 +36,9 @@
         }
       ],
       "didWell": [
-        { "text": "Reads are put at about a hundred times writes, early, and the design follows from it." }
+        {
+          "text": "Reads are put at about a hundred times writes, early, and the design follows from it."
+        }
       ],
       "gaps": [
         {
@@ -64,9 +66,21 @@
       "coverage": "full",
       "summary": "The two things that matter, a link and a click, are named, with who owns them.",
       "criteria": [
-        { "id": "coverage", "score": 3, "evidence": "Link and click are both named." },
-        { "id": "relationships", "score": 3, "evidence": "A click belongs to one link." },
-        { "id": "identifiers_and_ownership", "score": 3, "evidence": "The short code is the key of a link." }
+        {
+          "id": "coverage",
+          "score": 3,
+          "evidence": "Link and click are both named."
+        },
+        {
+          "id": "relationships",
+          "score": 3,
+          "evidence": "A click belongs to one link."
+        },
+        {
+          "id": "identifiers_and_ownership",
+          "score": 3,
+          "evidence": "The short code is the key of a link."
+        }
       ],
       "didWell": [
         {
@@ -84,13 +98,21 @@
       "coverage": "partial",
       "summary": "Both calls are there. What comes back when something goes wrong is not.",
       "criteria": [
-        { "id": "requirement_coverage", "score": 4, "evidence": "One call makes a link, one follows it." },
+        {
+          "id": "requirement_coverage",
+          "score": 4,
+          "evidence": "One call makes a link, one follows it."
+        },
         {
           "id": "resource_design",
           "score": 3,
           "evidence": "The resources are nouns and the verbs fit them."
         },
-        { "id": "safety_and_contracts", "score": 2, "evidence": "No limits and no error answers are given." }
+        {
+          "id": "safety_and_contracts",
+          "score": 2,
+          "evidence": "No limits and no error answers are given."
+        }
       ],
       "didWell": [
         {
@@ -163,8 +185,16 @@
           "score": 4,
           "evidence": "A cache for reads, a store of keys and values, a stream for counting."
         },
-        { "id": "data_path_clarity", "score": 4, "evidence": "Arrows run from the browser to the data." },
-        { "id": "simplicity", "score": 3, "evidence": "Nothing is there without a reason." },
+        {
+          "id": "data_path_clarity",
+          "score": 4,
+          "evidence": "Arrows run from the browser to the data."
+        },
+        {
+          "id": "simplicity",
+          "score": 3,
+          "evidence": "Nothing is there without a reason."
+        },
         {
           "id": "spofs_and_resilience",
           "score": 3,
@@ -216,7 +246,11 @@
           "score": 3,
           "evidence": "It answers the need for codes that cannot be guessed."
         },
-        { "id": "quantification", "score": 2, "evidence": "The size of a range is not given." },
+        {
+          "id": "quantification",
+          "score": 2,
+          "evidence": "The size of a range is not given."
+        },
         {
           "id": "failure_and_operations",
           "score": 2,
@@ -244,5 +278,36 @@
       "followUps": []
     }
   ],
-  "cross": { "t": "cross", "inconsistencies": [], "risks": [], "unclear": [] }
+  "cross": {
+    "t": "cross",
+    "inconsistencies": [],
+    "risks": [],
+    "unclear": []
+  },
+  "overall": {
+    "t": "overall",
+    "summary": "A sound, small design for a link shortener: the numbers come first and the cache, the store and the click counting each follow from them. What is left is to make the code allocator survive a failure, to write the answers for bad requests, and to work through a cold cache.",
+    "strengths": [
+      "Reads are put at about a hundred times writes, early, and the design follows from it.",
+      "Counting clicks is kept off the path of a redirect, through a stream.",
+      "The cache sits between the service and the store, where reads need it."
+    ],
+    "priorities": [
+      {
+        "stepId": "high_level_design",
+        "title": "Show how the allocator survives losing a machine",
+        "why": "Without it no new link can be made, though following one still works."
+      },
+      {
+        "stepId": "deep_dives",
+        "title": "Work through a cold cache",
+        "why": "After a restart every read goes to the store at once, and that is when stores fall over."
+      },
+      {
+        "stepId": "api",
+        "title": "Write the answers for a missing code and for too many requests",
+        "why": "A short-link service is open to anyone, so these are the answers it gives most."
+      }
+    ]
+  }
 }

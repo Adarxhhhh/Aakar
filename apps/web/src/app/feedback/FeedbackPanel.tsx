@@ -65,9 +65,18 @@ function ChatPacket({ reviews }: Readonly<{ reviews: Reviews }>) {
   );
 }
 
+/** Feedback that a model or a person's chat wrote, as against the built-in check or a hand-written sample. */
+const writtenByAnother = (record: ReviewRecord) =>
+  record.engine === 'local' || (record.engine === 'manual' && !isSample(record));
+
 function Chips({ reviews, record, targets }: Readonly<Shared & { targets?: readonly string[] }>) {
   const { t } = useTranslation();
-  if (!targets?.length) return null;
+  if (!targets?.length) {
+    // A comment written by a model or a chat says where it is on the board, or says that it is not (section 15.4, item 9).
+    return writtenByAnother(record) ? (
+      <span className={styles.notShown}>{t('feedback.notShown')}</span>
+    ) : null;
+  }
   const clear = () => reviews.highlight(record, []);
   return (
     <span className={styles.chips}>
@@ -531,7 +540,14 @@ export function FeedbackPanel({
           {t(status === 'writing' ? 'feedback.writingCancel' : 'feedback.cancel')}
         </button>
       )}
-      {!current && status === 'idle' && <p className={interview.note}>{t('feedback.none')}</p>}
+      {!current && status === 'idle' && (
+        <>
+          <p className={interview.note}>{t('feedback.none')}</p>
+          <button type="button" className={app.primary} onClick={() => void reviews.submit()}>
+            {t('feedback.submit')}
+          </button>
+        </>
+      )}
       {current && (
         <div className={styles.row}>
           {reviews.pins.length > 0 && (

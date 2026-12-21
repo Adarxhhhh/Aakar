@@ -324,7 +324,10 @@ test('keeps a reply pasted in from a chat of the person’s own', async ({ page,
     coverage: 'partial',
     summary: 'A start.',
     criteria: step.criteria.map(({ id }) => ({ id, score: 3, evidence: 'Seen on the board.' })),
-    didWell: [{ text: 'A service is drawn.', targets: [given.graph.nodes[0]!.id, 'n999'] }],
+    didWell: [
+      { text: 'A service is drawn.', targets: [given.graph.nodes[0]!.id, 'n999'] },
+      { text: 'It is small and clear.' },
+    ],
     gaps: [],
     suggestions: [],
     followUps: [],
@@ -347,6 +350,9 @@ test('keeps a reply pasted in from a chat of the person’s own', async ({ page,
   await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await expect(panel(page)).toContainText('written by a chat of your own');
   await expect(panel(page).locator('footer')).toContainText('Manual (pasted)');
+  // A comment from a chat points at something on the board, or says that it does not (item 9); n999 was dropped.
+  await expect(panel(page).getByText('Not shown on the board').first()).toBeAttached();
+  await expect(panel(page).getByText('n999')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

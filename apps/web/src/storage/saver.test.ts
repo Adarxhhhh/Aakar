@@ -95,3 +95,28 @@ describe('autosave', () => {
     expect(saver.pending).toBe(false);
   });
 });
+
+describe('the cost of a save (section 14.2)', () => {
+  // The database here does no work, so what is timed is the part that the page's own thread must do: finding what
+  // changed among 2,000 elements and putting it together. The browser writes it to disk on its own thread.
+  it('is under 20 ms of the page thread for a change among 2,000 elements, and for fifty', async () => {
+    vi.useRealTimers();
+    const { rect, move, saver, engine } = saving();
+    const ids = Array.from({ length: 2000 }, (_, i) => rect((i % 50) * 20, Math.floor(i / 50) * 20).id);
+    await saver.flush();
+    const timed = async (change: () => void) => {
+      change();
+      const started = performance.now();
+      await saver.flush();
+      return performance.now() - started;
+    };
+    // The first run warms the code up, as a page that has been open a while would have.
+    await timed(() => move(ids[0]!));
+    const one = await timed(() => move(ids[1]!));
+    const fifty = await timed(() =>
+      engine.dispatch({ type: 'moveElements', ids: ids.slice(100, 150), dx: 1, dy: 0 }),
+    );
+    expect(one).toBeLessThan(20);
+    expect(fifty).toBeLessThan(20);
+  });
+});

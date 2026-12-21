@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readAakar } from '../../files/aakar.ts';
-import { stepEvents } from '../../review/events.ts';
+import { eventOf, stepEvents } from '../../review/events.ts';
 import review from './review.json';
 import { isSample, SAMPLE_REVIEW } from '../../review/sampleMark.ts';
 import { sampleBoard, sampleFile } from './sample.ts';
@@ -26,6 +26,8 @@ describe('the sample board and its feedback', () => {
     const written = JSON.stringify(review).match(/"n\d+"/g)?.length ?? 0;
     expect(JSON.stringify(kept).match(/"n\d+"/g)?.length).toBe(written);
     expect(record!.scores.overall).toBeGreaterThan(60);
+    // The summary is the one written by hand, not one put together by the app.
+    expect(eventOf(record!.events, 'overall')?.summary).toBe(review.overall.summary);
   });
 
   it('says in its own words that no model wrote it', () => {

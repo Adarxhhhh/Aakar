@@ -26,7 +26,10 @@ export async function sampleBoard(title: string, id: string, now: number): Promi
   };
   const data: BoardData = { ...read, meta, createdAt: now, updatedAt: now };
   const made = buildReview(data, { now });
-  const events = manualEvents([review.meta, ...review.steps, review.cross] as ReviewEvent[], made.input);
+  const events = manualEvents(
+    [review.meta, ...review.steps, review.cross, review.overall] as ReviewEvent[],
+    made.input,
+  );
   const record = await recordOf(made, events, { id, now, engine: 'manual', model: SAMPLE_REVIEW });
   return { ...data, reviews: [record] };
 }

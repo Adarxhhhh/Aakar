@@ -21,7 +21,9 @@
   "error": {
     "title": "Something went wrong on our side.",
     "safe": "Your saved work is still on this device.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "try": "Reloading usually puts it right.",
+    "details": "Details"
   },
   "framed": "For your safety, {{name}} does not run inside another page. Open it in its own tab.",
   "tool": {
@@ -790,7 +792,8 @@
     "localNone": "The written explanation is not available this time; the findings above are complete.",
     "localStopped": "Stopped. The built-in result is unchanged.",
     "localFailed": "The local model could not be started. The built-in result is unchanged, and copy and paste still works.",
-    "sampleBanner": "Sample feedback, not AI-generated. It was written by hand for this sample board, to show what feedback looks like."
+    "sampleBanner": "Sample feedback, not AI-generated. It was written by hand for this sample board, to show what feedback looks like.",
+    "notShown": "Not shown on the board"
   },
   "selfReview": {
     "open": "Self review",
