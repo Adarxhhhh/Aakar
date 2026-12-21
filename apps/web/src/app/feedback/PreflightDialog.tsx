@@ -5,6 +5,7 @@ import { buildPrompt, DEPTHS, promptTokens, TONES } from '../../ai/prompt';
 import { LEVELS } from '../../interview/frameworks';
 import type { ReviewEvent } from '../../review/events';
 import { pictureNames } from '../../review/packet';
+import type { ReviewOptions } from '../../review/record';
 import { COMPACT_TOKENS, estimateTokens } from '../../serialize/compact';
 import { buildReview, type Review } from '../../serialize/reviewInput';
 import type { ReviewImage } from '../../serialize/types';
@@ -31,7 +32,7 @@ interface Props {
   flight: Preflighting;
   onCancel: () => void;
   onBuiltin: (review: Review) => void;
-  onSaveManual: (review: Review, events: ReviewEvent[]) => void;
+  onSaveManual: (review: Review, events: ReviewEvent[], options: ReviewOptions) => void;
 }
 
 export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: Readonly<Props>) {
@@ -56,13 +57,13 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: R
 
   useEffect(() => dialog.current?.showModal(), []);
 
-  const { board, now, review: first } = flight;
+  const { board, now, review: first, previous } = flight;
   const stepIds = first.input.framework.steps.map((step) => step.id).filter((id) => chosen.has(id));
   const { review, heavy } = useMemo(() => {
-    const whole = buildReview(board, { now, stepIds, level });
+    const whole = buildReview(board, { now, stepIds, level, previous });
     const long = engine === 'manual' && estimateTokens(whole.input) > TOO_LONG;
     return {
-      review: long ? buildReview(board, { now, stepIds, level, compactTo: COMPACT_TOKENS }) : whole,
+      review: long ? buildReview(board, { now, stepIds, level, compactTo: COMPACT_TOKENS, previous }) : whole,
       heavy: long,
     };
     // `stepIds` is made fresh each time; what it is made from is what matters.
@@ -116,7 +117,7 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: R
           initial={pasting.initial}
           onBack={() => setPasting(null)}
           onCancel={onCancel}
-          onSave={(events) => onSaveManual(review, events)}
+          onSave={(events) => onSaveManual(review, events, { tone, depth, deep })}
         />
       ) : (
         <form

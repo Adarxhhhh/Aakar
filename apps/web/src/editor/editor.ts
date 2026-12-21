@@ -74,7 +74,8 @@ import {
   unpadded,
   type Handle,
 } from './handles.ts';
-import { freeSpot } from './placing.ts';
+import { freeSpot, CLEARANCE } from './placing.ts';
+import { pinAt, pinMarks, type Pin, type PinMark } from './pins.ts';
 import { nameBox, textBox, type TextBox } from './textBox.ts';
 import { defaultStyles, isDrawTool, TOOLS, type DrawTool, type Tool } from './tools.ts';
 
@@ -377,6 +378,10 @@ export class Editor {
   /** Elements that feedback points at: while hovered, and for a moment after going to them. */
   private pointedOut: readonly string[] = [];
   private pulse: { ids: readonly string[]; start: number | null } | null = null;
+  /** Pins on the board, where an element's pin was last drawn, and what a click on one does. */
+  private pins: readonly Pin[] | null = null;
+  private readonly pinned = new Map<string, Point>();
+  private pinOpened: ((id: string) => void) | null = null;
   private readonly listeners = new Set<(sceneChanged: boolean) => void>();
   private state: UiState;
 
@@ -636,6 +641,67 @@ export class Editor {
     if (!elements.length) return false;
     this.pulse = { ids, start: null };
     this.setViewport(fitBox(commonBounds(elements), this.width, this.height, 1), true, 300);
+    return true;
+  }
+
+  /** Shows numbered pins over the elements that suggestions are about; null takes them away. */
+  showPins(pins: readonly Pin[] | null, opened?: (id: string) => void): void {
+    this.pins = pins?.length ? pins : null;
+    this.pinOpened = opened ?? null;
+    this.pinned.clear();
+    this.emit(false);
+  }
+
+  /** Where the pins are, for painting. */
+  pinMarks(): PinMark[] {
+    return this.pins ? pinMarks(this.pins, (id) => this.engine.get(id), this.pinned) : [];
+  }
+
+  /** Takes a press on a pin as a click on it. False if the press was not on one. */
+  pressPin(input: { x: number; y: number }): boolean {
+    if (!this.pins) return false;
+    const mark = pinAt(this.pinMarks(), this.viewport, [input.x, input.y]);
+    if (!mark) return false;
+    this.pinOpened?.(mark.id);
+    return true;
+  }
+
+  /**
+   * Puts a sticky note beside the elements, with the words on it and a note on where they came from. It is
+   * one undoable step. False if the board cannot be changed.
+   */
+  addNote(words: string, near: readonly string[], from: string): boolean {
+    if (this.readOnly) return false;
+    this.finish();
+    const around = this.present(near);
+    const [width, height] = SIZES.note;
+    const where = around.length ? commonBounds(around) : this.clearView();
+    const wanted = {
+      x: where.x + where.width + CLEARANCE / 2,
+      y: where.y,
+      width,
+      height,
+    };
+    const view = {
+      x: where.x - 400,
+      y: where.y - 400,
+      width: where.width + 800,
+      height: where.height + 800,
+    };
+    const spot = freeSpot(wanted, this.taken(false), view, around.length ? [1, 0] : undefined);
+    const made = buildComponent('sticky_note', {
+      env: this.env,
+      looks: this.looks(),
+      centre: [spot.x + width / 2, spot.y + height / 2],
+      label: words,
+    }).map((element) => {
+      const sd = element.customData?.sd;
+      return sd && 'kind' in sd
+        ? { ...element, customData: { ...element.customData, sd: { ...sd, notes: from } } }
+        : element;
+    });
+    this.placeElements(made, false);
+    this.reveal(spot);
     return true;
   }
 

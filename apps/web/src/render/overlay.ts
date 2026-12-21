@@ -20,6 +20,8 @@ export interface Overlay extends Surface {
   marks?: readonly { at: Point; colour: string; number: number }[];
   /** What feedback points at. */
   spotlight?: { elements: readonly Element[]; strength: number };
+  /** Numbered pins at the top right of what feedback is about. */
+  pins?: readonly { at: Point; shift: number; number: number; dim: boolean }[];
   /** The laser pointer's path, with how faded each point is. */
   laser?: readonly { at: Point; age: number; starts: boolean }[];
 }
@@ -188,6 +190,32 @@ function paintSpotlight(ctx: CanvasRenderingContext2D, { viewport, spotlight, ac
   ctx.restore();
 }
 
+const PIN = 10;
+
+/** A round pin with its number; a dashed ring and no fill say that its element is gone. */
+function paintPins(ctx: CanvasRenderingContext2D, { viewport, pins = [], accent }: Overlay): void {
+  if (!pins.length) return;
+  ctx.save();
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { at, shift, number, dim } of pins) {
+    const [x, y] = toScreen(viewport, at);
+    ctx.beginPath();
+    ctx.arc(x + shift, y, PIN, 0, Math.PI * 2);
+    ctx.globalAlpha = dim ? 0.6 : 1;
+    ctx.fillStyle = dim ? '#ffffff' : accent;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.setLineDash(dim ? [3, 2] : []);
+    ctx.strokeStyle = dim ? '#6b6b73' : '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = dim ? '#6b6b73' : '#ffffff';
+    ctx.fillText(String(number), x + shift, y + 0.5);
+  }
+  ctx.restore();
+}
+
 export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): void {
   const { width, height, dpr } = overlay;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -200,4 +228,5 @@ export function paintOverlay(ctx: CanvasRenderingContext2D, overlay: Overlay): v
   paintGuides(ctx, overlay);
   paintLaser(ctx, overlay);
   paintMarks(ctx, overlay);
+  paintPins(ctx, overlay);
 }

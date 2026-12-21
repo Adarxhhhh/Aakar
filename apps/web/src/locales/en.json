@@ -756,7 +756,18 @@
     "tabNew": "Feedback (new)",
     "manualBanner": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
     "interrupted": "Interrupted: no feedback came back for this step.",
-    "interruptedChip": "Interrupted"
+    "interruptedChip": "Interrupted",
+    "showPins": "Show pins on the board",
+    "hidePins": "Hide pins",
+    "pinNumber": "Pin {{number}}",
+    "targetRemoved": "Target removed: something this points at is no longer on the board.",
+    "stickyNote": "Copy as sticky note",
+    "noteFailed": "A sticky note could not be added, because this board cannot be changed here.",
+    "exportMarkdown": "Export as Markdown",
+    "exportHtml": "Export as printable HTML",
+    "options": "{{tone}}, {{depth}}, {{how}}",
+    "byStep": "one prompt for each step",
+    "inOne": "one prompt for the board"
   },
   "selfReview": {
     "open": "Self review",
@@ -846,5 +857,34 @@
     "copyRepair": "Copy a repair request",
     "back": "Back",
     "interrupted": "Steps with no feedback are kept as interrupted, and are left out of the score."
+  },
+  "compare": {
+    "start": "Compare with an earlier review",
+    "back": "Back to the review",
+    "title": "Comparing two reviews",
+    "from": "Earlier",
+    "to": "Later",
+    "overall": "Overall: {{before}} then {{after}} out of 100.",
+    "steps": "Score of each step, out of 4",
+    "step": "Step",
+    "before": "Before",
+    "after": "After",
+    "change": "Change",
+    "up": "up {{amount}}",
+    "down": "down {{amount}}",
+    "same": "no change",
+    "notBoth": "not in both",
+    "resolved": "Resolved",
+    "new": "New",
+    "stillOpen": "Still open",
+    "none": "None.",
+    "trendTitle": "Overall score over time",
+    "trend": "Overall scores, oldest first: {{scores}}"
+  },
+  "report": {
+    "title": "Feedback on {{title}}",
+    "untitled": "a design",
+    "steps": "Steps",
+    "addressed": "Marked as addressed"
   }
 }

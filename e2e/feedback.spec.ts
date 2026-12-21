@@ -393,3 +393,119 @@ test('finds a requirement said in other words, with the meaning model, and asks 
   expect(errors).toEqual([]);
   expect([...contacted]).toEqual([origin]);
 });
+
+test('pins, a sticky note, a second review to compare, and the exports', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'clipboard permissions');
+  test.slow();
+  const errors = watch(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await start(page);
+  await add(page, 'service');
+  await count(page, 1);
+  await submit(page).click();
+
+  // A reply with a suggestion that points at the service, as a chat of the person's own might give.
+  const choose = dialog(page);
+  await choose.getByRole('radio', { name: /Copy and paste/ }).check();
+  await choose.getByRole('button', { name: 'Copy prompt' }).click();
+  // Windows hands text back from the clipboard with CRLF line ends.
+  const prompt = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n');
+  const open = '<review_input>\n';
+  const given = JSON.parse(
+    prompt.slice(prompt.indexOf(open) + open.length, prompt.indexOf('\n</review_input>')),
+  ) as { rubric: Record<string, { criteria: { id: string }[] }>; graph: { nodes: { id: string }[] } };
+  // Nothing has been reviewed yet, so the prompt is not a re-review.
+  expect(prompt).not.toContain('RE-REVIEW');
+  const events = Object.entries(given.rubric).map(([stepId, step]) => ({
+    t: 'step',
+    stepId,
+    coverage: 'partial',
+    summary: 'A start.',
+    criteria: step.criteria.map(({ id }) => ({ id, score: 2, evidence: 'Seen on the board.' })),
+    didWell: [],
+    gaps: [],
+    suggestions: [
+      {
+        id: 'x',
+        priority: 1,
+        kind: 'add',
+        title: `Say more about ${stepId}`,
+        why: 'It is not shown.',
+        how: 'Add it next to the service.',
+        targets: [given.graph.nodes[0]!.id],
+      },
+    ],
+    followUps: [],
+  }));
+  await choose.getByRole('textbox', { name: 'Paste response' }).fill(JSON.stringify({ events }, null, 2));
+  await choose.getByRole('button', { name: 'Save feedback' }).click();
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
+
+  // Pins are for those that point at something; they are an overlay, and the board does not change.
+  const pins = panel(page).getByRole('button', { name: 'Show pins on the board' });
+  await expect(pins).toBeVisible();
+  await pins.click();
+  await expect(panel(page).getByRole('button', { name: 'Hide pins' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await count(page, 1);
+  const first = panel(page).locator('details[data-step]').first();
+  await first.locator('summary').first().click();
+  await expect(first.getByRole('img', { name: 'Pin 1' })).toBeVisible();
+
+  // A sticky note from a suggestion is one step that can be taken back.
+  await first.getByRole('button', { name: 'Copy as sticky note' }).first().click();
+  await expect(page.getByTestId('board-summary')).not.toContainText('Shapes on the board: 1.');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await count(page, 1);
+  await panel(page).getByRole('button', { name: 'Hide pins' }).click();
+  await expect(pins).toBeVisible();
+
+  // The same review, written out.
+  const markdown = page.waitForEvent('download');
+  await panel(page).getByRole('button', { name: 'Export as Markdown' }).click();
+  const md = await markdown;
+  expect(md.suggestedFilename()).toMatch(/-feedback\.md$/);
+  expect(readFileSync(await md.path(), 'utf8')).toContain('# Feedback on');
+  const printable = page.waitForEvent('download');
+  await panel(page).getByRole('button', { name: 'Export as printable HTML' }).click();
+  const html = readFileSync(await (await printable).path(), 'utf8');
+  expect(html).toContain('<!DOCTYPE html>');
+  expect(html).not.toMatch(/<script/i);
+
+  // A second review is told what changed, and the two can be compared.
+  await add(page, 'sql');
+  await count(page, 2);
+  await submit(page).click();
+  // The dialog remembers the last choice. A chat is told what was suggested and what has changed.
+  await choose.getByRole('button', { name: 'Copy prompt' }).click();
+  const again = await page.evaluate(() => navigator.clipboard.readText());
+  expect(again).toContain('RE-REVIEW');
+  expect(again).toContain('Added component');
+  await choose.getByRole('button', { name: 'Back', exact: true }).click();
+  await choose.getByRole('radio', { name: /Built-in check/ }).check();
+  await ask(page);
+  await expect(panel(page).getByRole('combobox', { name: 'Earlier feedback' }).locator('option')).toHaveCount(
+    2,
+    { timeout: FIRST_CHECK },
+  );
+  await panel(page).getByRole('button', { name: 'Compare with an earlier review' }).click();
+  const compare = panel(page).getByRole('heading', { name: 'Comparing two reviews' });
+  await expect(compare).toBeVisible();
+  for (const name of [/^Resolved \(\d+\)$/, /^Still open \(\d+\)$/, /^New \(\d+\)$/]) {
+    await expect(panel(page).getByRole('heading', { name })).toBeVisible();
+  }
+  await expect(panel(page).getByRole('table')).toContainText('Change');
+  await expect(
+    panel(page).getByRole('img', { name: /^Overall scores, oldest first: \d+, \d+$/ }),
+  ).toBeVisible();
+  await accessible(page);
+  await panel(page).getByRole('button', { name: 'Back to the review' }).click();
+  await expect(compare).toBeHidden();
+  expect(errors).toEqual([]);
+});
