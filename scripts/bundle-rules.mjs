@@ -1,3 +1,5 @@
+import models from '../apps/web/src/data/local-models.json' with { type: 'json' };
+
 /** Hosts that may appear as text in the built app. None is contacted; the browser tests prove that. */
 const ALLOWED_HOSTS = new Set([
   'react.dev', // React's error message links
@@ -29,8 +31,24 @@ const LIBRARY_HOSTS = new Set([
   'gist.github.com',
 ]);
 
-/** The name the build gives the sentence model's worker, which holds that library. */
+/**
+ * The hosts a local model is fetched from (`data/local-models.json`). They are in the page's policy, and so in
+ * `index.html` and `_headers`, and as text inside the in-browser model's library, which holds a link for every
+ * model it knows. They may stand in those and nowhere else.
+ */
+const MODEL_HOSTS = new Set(models.allowedHosts.map((origin) => new URL(origin).hostname));
+const MODEL_LIBRARY_HOSTS = new Set([
+  'webgpureport.org',
+  'www.apache.org',
+  'github.com',
+  'raw.githubusercontent.com',
+  'huggingface.co',
+]);
+
+/** The names the build gives the sentence model's worker and the in-browser model's, which hold those libraries. */
 export const LIBRARY_CHUNK = /(^|[\\/])meaningWorker-[\w-]+\.js$/;
+export const MODEL_CHUNK = /(^|[\\/])(webllm|web-llm|webllmWorker)-[\w-]+\.js$/;
+export const POLICY_FILE = /(^|[\\/])(_headers|index\.html)$/;
 
 const FORBIDDEN = [
   {
@@ -68,10 +86,15 @@ export function initialScripts(html, read) {
   return [...found].map((path) => path.slice(1));
 }
 
-export function scanText(text, { library = false } = {}) {
+export function scanText(text, { library = false, model = false, policy = false } = {}) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
   for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {
-    const known = ALLOWED_HOSTS.has(host.toLowerCase()) || (library && LIBRARY_HOSTS.has(host.toLowerCase()));
+    const name = host.toLowerCase();
+    const known =
+      ALLOWED_HOSTS.has(name) ||
+      (library && LIBRARY_HOSTS.has(name)) ||
+      (model && (MODEL_LIBRARY_HOSTS.has(name) || MODEL_HOSTS.has(name))) ||
+      (policy && MODEL_HOSTS.has(name));
     if (!known) problems.push(`unexpected host ${host}`);
   }
   return [...new Set(problems)];

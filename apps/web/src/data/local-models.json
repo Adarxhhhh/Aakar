@@ -1,0 +1,77 @@
+{
+  "library": {
+    "name": "@mlc-ai/web-llm",
+    "version": "0.2.89"
+  },
+  "allowedHosts": ["https://huggingface.co", "https://us.aws.cdn.hf.co", "https://raw.githubusercontent.com"],
+  "libraryRepo": "mlc-ai/binary-mlc-llm-libs",
+  "models": [
+    {
+      "size": "tiny",
+      "id": "gemma3-1b-it-q4f16_1-MLC",
+      "label": "Gemma 3 1B",
+      "repo": "mlc-ai/gemma3-1b-it-q4f16_1-MLC",
+      "lib": "web-llm-models/v0_2_87/base/gemma3-1b-it-q4f16_1_cs512-webgpu.wasm",
+      "memoryMB": 711.07,
+      "licence": {
+        "name": "Gemma Terms of Use",
+        "url": "https://ai.google.dev/gemma/terms"
+      },
+      "revision": "0f6103ed635931ff91a95db543365f0a77cbfb7d",
+      "downloadMB": 602,
+      "integrity": {
+        "config": "sha256-AvtRgPe0AMZaqV1jdXMLVx073IuP9YkBCEy5yNoYt6I=",
+        "model_lib": "sha256-K1H07Rg5+3ZslkLBG+3Yarh7MBYDAPAyQr5uWwBCxJ0=",
+        "tokenizer": {
+          "tokenizer.json": "sha256-RmfyCJUp6OdlfPttHBmRCucf9fKKp6sv8nYzMK/615U=",
+          "tokenizer.model": "sha256-EpnBHXz2Mu87ThGTdQE1itoCG733xHY40TwO6YLy55w="
+        }
+      }
+    },
+    {
+      "size": "light",
+      "id": "Qwen3.5-2B-q4f16_1-MLC",
+      "label": "Qwen3.5 2B",
+      "repo": "mlc-ai/Qwen3.5-2B-q4f16_1-MLC",
+      "lib": "web-llm-models/v0_2_87/base/Qwen3.5-2B-q4f16_1_cs1k-webgpu.wasm",
+      "memoryMB": 2245.44,
+      "thinking": true,
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE"
+      },
+      "revision": "dd74e9c8a20c4546df85c844103bff87b6dcacad",
+      "downloadMB": 1083,
+      "integrity": {
+        "config": "sha256-Q1d7bemkxizw/pxe5XvFLrsvxIfGSiG/eNYkMRhrSwE=",
+        "model_lib": "sha256-87PInFBA5gCYIyAwe/FUMdbbPytxnx1CJA34CKGAP9M=",
+        "tokenizer": {
+          "tokenizer.json": "sha256-X55NSQGpK5l+RjwfRgVQiLbMpcphplItG59kxLuBy0I="
+        }
+      }
+    },
+    {
+      "size": "standard",
+      "id": "Qwen3.5-4B-q4f16_1-MLC",
+      "label": "Qwen3.5 4B",
+      "repo": "mlc-ai/Qwen3.5-4B-q4f16_1-MLC",
+      "lib": "web-llm-models/v0_2_87/base/Qwen3.5-4B-q4f16_1_cs1k-webgpu.wasm",
+      "memoryMB": 3867.82,
+      "thinking": true,
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE"
+      },
+      "revision": "44b42469f9e192814bfd90440e3b377d89ba7a13",
+      "downloadMB": 2390,
+      "integrity": {
+        "config": "sha256-uU1Tv95bSW2NliOb9GhOJLU5QgnlrvkSeGbvpFQ5VlE=",
+        "model_lib": "sha256-Z4sN4KWEAwEQNtMuroLIuBoQqH9qu5Yi7pfbRd+WRks=",
+        "tokenizer": {
+          "tokenizer.json": "sha256-X55NSQGpK5l+RjwfRgVQiLbMpcphplItG59kxLuBy0I="
+        }
+      }
+    }
+  ],
+  "libraryRevision": "b8abdcc3cf23f1ad9ad72c865377d246961ffdc4"
+}

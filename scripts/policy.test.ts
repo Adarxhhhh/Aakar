@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialScripts, LIBRARY_CHUNK, scanText } from './bundle-rules.mjs';
+import { initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, POLICY_FILE, scanText } from './bundle-rules.mjs';
 import { findViolations, isAllowed } from './license-policy.mjs';
 
 const pkg = (name: string) => [{ name }];
@@ -9,6 +9,10 @@ describe('licence policy', () => {
     expect(isAllowed('(MPL-2.0 OR Apache-2.0)')).toBe(true);
     expect(isAllowed('MIT AND GPL-3.0')).toBe(false);
     expect(isAllowed('Unknown')).toBe(false);
+  });
+  it('allows a licence with no conditions, and still not a copyleft one', () => {
+    expect(isAllowed('0BSD')).toBe(true);
+    expect(isAllowed('GPL-3.0-or-later')).toBe(false);
   });
   it('fails on a copyleft dependency', () => {
     expect(findViolations({}, { 'GPL-3.0': pkg('bad') })).toEqual(['bad: GPL-3.0 (development)']);
@@ -72,5 +76,29 @@ describe('bundle rules', () => {
     expect(scanText('"https://api.openai.com/v1"', { library: true })).toContain('AI vendor host');
     expect(LIBRARY_CHUNK.test('/x/dist/assets/meaningWorker-ArwU8IzG.js')).toBe(true);
     expect(LIBRARY_CHUNK.test('/x/dist/assets/index-ArwU8IzG.js')).toBe(false);
+  });
+});
+
+describe('the hosts a local model is fetched from', () => {
+  const hosts = '"https://huggingface.co" "https://us.aws.cdn.hf.co" "https://raw.githubusercontent.com"';
+
+  it("may be named by the page's policy and by the in-browser model's library, and nowhere else", () => {
+    expect(scanText(hosts)).toHaveLength(3);
+    expect(scanText(hosts, { policy: true })).toEqual([]);
+    expect(
+      scanText('"https://huggingface.co/mlc-ai/x" "https://webgpureport.org/"', { model: true }),
+    ).toEqual([]);
+    expect(scanText('"https://example.org"', { model: true, policy: true })).toEqual([
+      'unexpected host example.org',
+    ]);
+    expect(scanText('"https://api.anthropic.com"', { model: true })).toContain('AI vendor host');
+  });
+
+  it('knows its files by name', () => {
+    expect(MODEL_CHUNK.test('/x/dist/assets/webllmWorker-ArwU8IzG.js')).toBe(true);
+    expect(MODEL_CHUNK.test('/x/dist/assets/index-ArwU8IzG.js')).toBe(false);
+    expect(POLICY_FILE.test('/x/dist/_headers')).toBe(true);
+    expect(POLICY_FILE.test('/x/dist/index.html')).toBe(true);
+    expect(POLICY_FILE.test('/x/dist/assets/index-ArwU8IzG.js')).toBe(false);
   });
 });
