@@ -17,12 +17,21 @@ import review from './review.json';
 /** The sample board, named as asked, with its feedback. `id` is the review's and `now` its time. */
 export async function sampleBoard(title: string, id: string, now: number): Promise<BoardData> {
   const read = await readAakar(board, now);
-  // The built-in problem, so that the Starting point card is the real one.
+  // The built-in problem with its card, as the New board dialog makes it, so that the Starting point card is the real one.
   const problem = PROBLEMS.find((one) => one.id === 'bitly');
   const meta = {
     ...read.meta,
     title,
-    ...(problem ? { problem: { id: problem.id, title: problem.title, summary: problem.summary } } : {}),
+    ...(problem
+      ? {
+          problem: {
+            id: problem.id,
+            title: problem.title,
+            summary: problem.summary,
+            brief: { ...problem.brief },
+          },
+        }
+      : {}),
   };
   const data: BoardData = { ...read, meta, createdAt: now, updatedAt: now };
   const made = buildReview(data, { now });

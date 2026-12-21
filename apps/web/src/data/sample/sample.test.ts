@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readAakar } from '../../files/aakar.ts';
+import { briefSchema } from '../../interview/problems.ts';
 import { eventOf, stepEvents } from '../../review/events.ts';
 import review from './review.json';
 import { isSample, SAMPLE_REVIEW } from '../../review/sampleMark.ts';
@@ -9,6 +10,13 @@ describe('the sample board and its feedback', () => {
   it('is the built-in Bitly problem, with a design drawn on it', async () => {
     const board = await sampleBoard('Sample', 'rev1', 1000);
     expect(board.meta.problem.id).toBe('bitly');
+    // The card is the problem's own, with every part of it, so the Problem tab has something to show.
+    const card = briefSchema.parse(board.meta.problem.brief);
+    expect(card.source).toBe('built_in');
+    expect(card.whatItIs.length).toBeGreaterThan(20);
+    expect(card.keyActions.length).toBeGreaterThan(3);
+    expect(card.scaleNotes.length).toBeGreaterThan(1);
+    expect(card.askTheInterviewer.length).toBeGreaterThan(1);
     expect(board.meta.title).toBe('Sample');
     expect(board.elements.filter((element) => !element.isDeleted).length).toBeGreaterThan(10);
   });

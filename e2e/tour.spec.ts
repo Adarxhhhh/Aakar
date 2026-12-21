@@ -55,6 +55,12 @@ test('walks five stops over a sample board, with feedback marked as written by h
   await accessible(page);
 
   await card(page).getByRole('button', { name: 'Show the card', exact: true }).click();
+  // The card is the problem's own: what it is, what to ask the interviewer and the scale, not an empty form.
+  const notes = page.getByRole('complementary', { name: 'Interview notes' });
+  await expect(notes.getByText(/turns a long web address into a short one/)).toBeVisible();
+  await expect(notes.getByRole('heading', { name: 'Worth asking the interviewer' })).toBeVisible();
+  await expect(notes.getByRole('heading', { name: 'Scale', exact: true })).toBeVisible();
+  await expect(notes.getByText('Nothing written yet.')).toHaveCount(0);
   await expect(card(page).getByRole('button', { name: 'Next', exact: true })).toBeVisible();
   await card(page).getByRole('button', { name: 'Next', exact: true }).click();
 
