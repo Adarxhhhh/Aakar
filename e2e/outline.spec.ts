@@ -41,6 +41,8 @@ async function add(page: Page, words: string) {
 
 async function command(page: Page, words: string) {
   await page.keyboard.press('ControlOrMeta+k');
+  // Typed before the search has the focus, the first letters go to the page instead and the wrong command runs.
+  await expect(page.getByLabel('Search for anything')).toBeFocused();
   await page.keyboard.type(words);
   await page.keyboard.press('Enter');
 }
