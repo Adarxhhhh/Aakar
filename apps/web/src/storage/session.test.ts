@@ -518,6 +518,24 @@ describe('reviews', () => {
     db.close();
   });
 
+  it('come back with their board when a removal is undone', async () => {
+    const name = fresh();
+    const open = await shapes(name);
+    const id = state(open).boardId!;
+    await open.session.saveReview(id, await review(open, 'one'));
+    const undo = await open.session.removeWithUndo(id);
+    expect(undo).not.toBeNull();
+    expect((await open.session.boards()).map((board) => board.id)).not.toContain(id);
+    await undo!();
+    expect((await open.session.boards()).map((board) => board.id)).toContain(id);
+    await open.session.open(id);
+    expect((await open.session.reviews()).map((one) => one.id)).toEqual(['one']);
+    expect(state(open).meta.title).toBeTruthy();
+    // Undoing twice puts nothing back a second time.
+    await undo!();
+    expect((await open.session.boards()).filter((board) => board.id === id)).toHaveLength(1);
+  });
+
   it('are not written by a tab that is only looking', async () => {
     const name = fresh();
     const first = await shapes(name);

@@ -85,6 +85,22 @@ test('shows every board with its picture, to search, sort, open and delete', asy
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(cards(page)).toHaveCount(1);
 
+  // A board can be brought back, with its drawing.
+  await expect(page.getByText('Deleted “Video upload”.')).toBeVisible();
+  expect((await axe(page)).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByText('Deleted “Video upload”.')).toBeHidden();
+  await page.getByRole('button', { name: 'Delete Video upload' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await page
+    .getByText('Deleted “Video upload”.')
+    .locator('..')
+    .getByRole('button', { name: 'Dismiss' })
+    .click();
+  await expect(page.getByText('Deleted “Video upload”.')).toBeHidden();
+
   // A reload keeps the list on show.
   await page.reload();
   await expect(cards(page)).toHaveCount(1);

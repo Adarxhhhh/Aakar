@@ -324,6 +324,30 @@ export class Session {
     return this.updateMeta((meta) => (isUsed(meta.timer) ? { ...meta, timer: reset(meta.timer) } : meta));
   }
 
+  /**
+   * Removes a board, and returns a way to bring it back as it was, or null if it could not be read first. The way
+   * back is good for as long as the page is open and nothing else has taken the board's name.
+   */
+  async removeWithUndo(id: string): Promise<(() => Promise<void>) | null> {
+    let data: BoardData | undefined;
+    try {
+      await this.flush();
+      data = this.db ? await readBoard(this.db, id) : undefined;
+    } catch (error) {
+      logError('board not read before removing', error);
+    }
+    await this.remove(id);
+    const db = this.db;
+    if (!data || !db) return null;
+    const saved = data;
+    return () =>
+      this.inTurn(async () => {
+        if (await db.boards.get(id)) return;
+        await createBoard(db, id, saved);
+        this.boardsChanged();
+      });
+  }
+
   /** Removes a board for good. A copy of it in the folder stays there. */
   remove(id: string): Promise<void> {
     return this.inTurn(async () => {

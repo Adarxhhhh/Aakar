@@ -366,7 +366,10 @@
     "confirm": "Delete “{{title}}” for good? A copy in your folder, if there is one, stays there.",
     "keep": "Keep it",
     "inUse": "That board is open in another tab. Close it there first.",
-    "problems": "Start from a problem"
+    "problems": "Start from a problem",
+    "deleted": "Deleted “{{title}}”.",
+    "undo": "Undo",
+    "dismiss": "Dismiss"
   },
   "save": {
     "saved": "Saved {{time}}",
