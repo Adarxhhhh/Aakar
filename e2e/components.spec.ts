@@ -237,6 +237,8 @@ test('keeps the sums with the board and puts them on it', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: 'Calculator' }).click();
   await expect(sums.getByRole('textbox', { name: 'Daily active users' })).toHaveValue('10000000');
+  // The shapes come back a moment after the notes do, and the file is made from what is on the board.
+  await count(page, 1);
   const [box] = meanings((await exported(page)).elements);
   expect(box).toEqual({ kind: 'capacity_box' });
   expect(seen.errors).toEqual([]);
