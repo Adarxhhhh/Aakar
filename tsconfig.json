@@ -25,6 +25,7 @@
     "e2e",
     "bench",
     "scripts",
+    "packages/*/lib",
     "*.config.ts"
   ],
   "exclude": ["apps/web/build/sw.template.js"]
