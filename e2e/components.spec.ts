@@ -22,6 +22,23 @@ function watch(page: Page) {
 const canvas = (page: Page) => page.getByRole('img', { name: 'Drawing canvas' });
 const count = (page: Page, n: number) =>
   expect(page.getByTestId('board-summary')).toContainText(`Shapes on the board: ${n}.`);
+
+/** How many shapes the database holds for the boards: the label can say Saved for an earlier save of the notes. */
+const stored = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const opening = indexedDB.open('aakar');
+        opening.onerror = () => reject(new Error('The database did not open.'));
+        opening.onsuccess = () => {
+          const reading = opening.result.transaction('elements').objectStore('elements').count();
+          reading.onsuccess = () => {
+            opening.result.close();
+            resolve(reading.result);
+          };
+        };
+      }),
+  );
 const saved = (page: Page) => expect(page.getByTestId('save-status')).toContainText('Saved');
 const library = (page: Page) => page.getByRole('complementary', { name: 'Components', exact: true });
 const find = (page: Page) => page.getByRole('searchbox', { name: 'Find a component' });
@@ -233,6 +250,7 @@ test('keeps the sums with the board and puts them on it', async ({ page }) => {
   await sums.getByRole('button', { name: 'Insert on board' }).click();
   await count(page, 1);
   await saved(page);
+  await expect.poll(() => stored(page)).toBe(1);
 
   await page.reload();
   await page.getByRole('button', { name: 'Calculator' }).click();
