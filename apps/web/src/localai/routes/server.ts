@@ -6,8 +6,37 @@
 import { z } from 'zod';
 import { cancelled, classify, RouteError, type Ask, type Generator } from '../route.ts';
 
-/** An address the page may call, as a base such as `http://127.0.0.1:11434/v1`, or `null` for anything else. */
-export function loopbackBase(input: string): string | null {
+/** Where the `aakar` command passes three fixed paths to the person's own Ollama (section 10.8). */
+export const COMMAND_PATH = '/ollama';
+/** The header the command puts on every answer, which is how the page knows that it is the one answering. */
+const COMMAND_HEADER = 'x-aakar-command';
+
+/** The command's base, on the page's own origin, so that the browser needs no set-up of Ollama's allowed origins. */
+export const commandBase = (origin: string): string => `${origin}${COMMAND_PATH}/v1`;
+
+/**
+ * The command's base if this page was served by it, or `null`. A page served by anything else has no such path,
+ * and nothing is asked of any other address.
+ */
+export async function findCommand(origin: string, signal: AbortSignal): Promise<string | null> {
+  try {
+    const response = await fetch(`${origin}${COMMAND_PATH}/api/tags`, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(3_000)]),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+    void response.body?.cancel();
+    return response.headers.get(COMMAND_HEADER) === '1' ? commandBase(origin) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * An address the page may call, as a base such as `http://127.0.0.1:11434/v1`, or `null` for anything else.
+ * `own` is the page's own origin: the command's path there is kept as it is, since it is not a cross-origin call.
+ */
+export function loopbackBase(input: string, own?: string): string | null {
   let url: URL;
   try {
     url = new URL(input.trim());
@@ -16,6 +45,7 @@ export function loopbackBase(input: string): string | null {
   }
   if (url.protocol !== 'http:' || url.username || url.password || url.search || url.hash) return null;
   if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') return null;
+  if (own !== undefined && url.origin === own) return url.href.replace(/\/+$/, '');
   url.hostname = '127.0.0.1';
   return url.href.replace(/\/+$/, '');
 }
@@ -39,9 +69,10 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 
 /** The models the server says it has: Ollama's own list first, then the OpenAI one. Throws if neither answers. */
 export async function listServerModels(base: string, signal: AbortSignal): Promise<string[]> {
-  const origin = new URL(base).origin;
+  // Ollama's own list sits beside its `/v1`, at `/api/tags`; the command's is at the same place under its path.
+  const root = base.replace(/\/v1$/, '');
   let last: unknown;
-  for (const url of [`${origin}/api/tags`, `${base}/models`]) {
+  for (const url of [`${root}/api/tags`, `${base}/models`]) {
     try {
       const read = models.safeParse(await getJson(url, signal));
       if (read.success) {

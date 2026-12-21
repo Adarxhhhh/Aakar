@@ -373,7 +373,7 @@
     "off": "This browser is not saving boards",
     "readOnly": "Read only",
     "failed": "That could not be saved.",
-    "persist": "Your boards are kept in this browser, on this device only. Aakar has asked the browser not to clear them when space runs low.",
+    "persist": "Your boards are kept in this browser, on this device only. {{appName}} has asked the browser not to clear them when space runs low.",
     "nearlyFull": "Storage is {{percent}}% full. Export your boards to keep a copy.",
     "stuck": "This board has changes that could not be saved, so it stays open. Export it to keep a copy."
   },
@@ -391,8 +391,8 @@
   "file": {
     "refused": {
       "size": "That file is too large. The limit is 50 MB for a board and 200 MB for an archive.",
-      "type": "That is not an Aakar board or archive.",
-      "version": "That file was made by a newer version of Aakar. Reload to update, then try again.",
+      "type": "That is not an {{appName}} board or archive.",
+      "version": "That file was made by a newer version of {{appName}}. Reload to update, then try again.",
       "invalid": "That file is damaged or has been altered, so nothing was imported.",
       "picture": "A picture in that file is not valid, so nothing was imported.",
       "storage": "An archive needs storage, which this browser is not offering.",
@@ -682,7 +682,7 @@
   },
   "packet": {
     "title": "Get a second opinion from a chat",
-    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. Aakar does not send anything. To keep the reply with your board, copy it, then choose Submit for feedback and Copy and paste.",
+    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. {{appName}} does not send anything. To keep the reply with your board, copy it, then choose Submit for feedback and Copy and paste.",
     "folder": "Save to a folder",
     "zip": "Download as a .zip",
     "privacy": "The prompt holds your problem, notes and drawing, so pick a chat you are happy to share them with.",
@@ -761,7 +761,7 @@
       "self": "Self review"
     },
     "tabNew": "Feedback (new)",
-    "manualBanner": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
+    "manualBanner": "This was written by a chat of your own and pasted in. {{appName}} worked out the scores from its criteria, and did not check its reasoning.",
     "interrupted": "Interrupted: no feedback came back for this step.",
     "interruptedChip": "Interrupted",
     "showPins": "Show pins on the board",
@@ -871,7 +871,7 @@
     "refused": "Your browser would not copy it. Select the text below and copy it by hand.",
     "byHand": "Text to copy by hand",
     "reply": "Paste response",
-    "twice": "Nothing is read until you paste it here. Only the feedback is kept; its scores are worked out by Aakar.",
+    "twice": "Nothing is read until you paste it here. Only the feedback is kept; its scores are worked out by {{appName}}.",
     "read": "Read feedback on {{found}} of {{total}} steps.",
     "save": "Save feedback",
     "saveWhat": "Save what I have",
@@ -955,7 +955,8 @@
     "finding": "Looking…",
     "pick": "Model",
     "useServer": "Use this model",
-    "serverInstall": "Install Ollama, then run this in a terminal. Aakar never installs or starts anything.",
+    "serverInstall": "Install Ollama, then run this in a terminal. {{appName}} never installs or starts anything.",
+    "viaCommand": "This page was opened by the aakar command, which passes your requests to Ollama on this computer. It passes nothing else, and you do not need to set up Ollama's allowed origins.",
     "serverExamples": "For example",
     "serverOrigins": "If the browser blocks the call, Ollama has to allow this page's address.",
     "serverOriginsLink": "Ollama's notes on allowed origins",

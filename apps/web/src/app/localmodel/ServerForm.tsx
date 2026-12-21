@@ -1,7 +1,7 @@
 /** The person's own server (section 10.11): an address on this computer, the models it has, and one to use. */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loopbackBase, listServerModels } from '../../localai/routes/server';
+import { findCommand, loopbackBase, listServerModels } from '../../localai/routes/server';
 import app from '../App.module.css';
 import interview from '../interview/interview.module.css';
 import { useLocalModel } from './useLocalModel';
@@ -20,8 +20,21 @@ export function ServerForm() {
   const [chosen, setChosen] = useState(manager.server?.model ?? '');
   const [finding, setFinding] = useState(false);
   const [problem, setProblem] = useState<'address' | 'unreachable' | 'none' | null>(null);
+  const [viaCommand, setViaCommand] = useState(false);
 
-  const base = loopbackBase(address);
+  // Served by the `aakar` command: its same-origin path reaches the person's Ollama, so the browser needs no set-up of
+  // Ollama's allowed origins. A saved address, or one typed meanwhile, is left as it is.
+  useEffect(() => {
+    const ask = new AbortController();
+    void findCommand(location.origin, ask.signal).then((found) => {
+      if (!found) return;
+      setViaCommand(true);
+      if (!manager.server) setAddress((now) => (now === DEFAULT_ADDRESS ? found : now));
+    });
+    return () => ask.abort();
+  }, [manager]);
+
+  const base = loopbackBase(address, location.origin);
 
   async function find() {
     if (!base) return setProblem('address');
@@ -92,6 +105,7 @@ export function ServerForm() {
           ollama pull {name}
         </code>
       ))}
+      {viaCommand && <p className={interview.note}>{t('localModel.viaCommand')}</p>}
       <p className={interview.note}>
         {t('localModel.serverOrigins')}{' '}
         <a href={FAQ} target="_blank" rel="noopener noreferrer">
