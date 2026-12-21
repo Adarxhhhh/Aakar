@@ -18,7 +18,17 @@ const unsafeSinks = [
 ];
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/dist-bench/**', 'coverage/**', 'playwright-report/**', 'test-results/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/dist-bench/**',
+      'apps/web/public/ort/**',
+      'apps/web/public/models/**',
+      'coverage/**',
+      'playwright-report/**',
+      'test-results/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -34,7 +44,9 @@ export default tseslint.config(
   },
   {
     files: ['apps/web/build/sw.template.js'],
-    languageOptions: { globals: { ...globals.serviceworker, __PRECACHE__: 'readonly' } },
+    languageOptions: {
+      globals: { ...globals.serviceworker, __PRECACHE__: 'readonly', __MEANING__: 'readonly' },
+    },
   },
   {
     // Architecture rule 1: the engine, renderer, editor and serializer never import from React or the app shell.

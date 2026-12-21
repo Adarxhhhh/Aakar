@@ -340,3 +340,47 @@ test('keeps a reply pasted in from a chat of the person’s own', async ({ page,
   await expect(panel(page).locator('footer')).toContainText('Manual (pasted)');
   expect(errors).toEqual([]);
 });
+
+test('finds a requirement said in other words, with the meaning model, and asks the network for nothing', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors = watch(page);
+  const contacted = new Set<string>();
+  page.on('request', (request) => {
+    if (request.url().startsWith('http')) contacted.add(new URL(request.url()).origin);
+  });
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
+  const origin = new URL(page.url()).origin;
+
+  await page.getByRole('button', { name: 'Boards', exact: true }).click();
+  await page.getByRole('button', { name: 'New board', exact: true }).click();
+  const naming = page.getByRole('dialog', { name: 'New board' });
+  const problem = naming.getByRole('textbox', { name: 'Problem', exact: true });
+  await problem.fill('Bitly');
+  await problem.press('Enter');
+  await expect(naming).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Board name' })).toHaveValue('Bitly');
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await add(page, 'service');
+  await count(page, 1);
+
+  await panel(page).getByRole('tab', { name: 'Notes' }).click();
+  // Nothing here shares a word with “links that stop working after a date”; the meaning does.
+  await panel(page)
+    .getByRole('textbox', { name: 'Functional requirements 1' })
+    .fill('A link is dead once the date its owner chose has come');
+  await submit(page).click();
+  await dialog(page).getByRole('group', { name: 'Steps to evaluate' }).getByRole('checkbox').first().check();
+  await ask(page);
+
+  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('matching words, meaning and shapes');
+  await expect(panel(page)).not.toContainText('Meaning matching was not available');
+  await panel(page).locator('details[data-step="requirements"] summary').first().click();
+  await expect(panel(page)).toContainText('matched your wording');
+  await accessible(page);
+  expect(errors).toEqual([]);
+  expect([...contacted]).toEqual([origin]);
+});

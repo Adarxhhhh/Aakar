@@ -14,6 +14,24 @@ const ALLOWED_HOSTS = new Set([
  */
 const ALLOWED_LINKS = /https?:\/\/(tinyurl\.com\/y2uuvskb|bit\.ly\/2kdckMn)(?![\w/?#-])/g;
 
+/**
+ * Hosts that appear as text inside the sentence-model library, in its documentation links and its defaults
+ * (`huggingface.co` for models, `cdn.jsdelivr.net` for the runtime). Allowed in that library's own chunk and
+ * nowhere else. None is contacted: remote models are switched off and the runtime is given its own address
+ * (`apps/web/src/check/embed.ts`), and the browser tests watch every request.
+ */
+const LIBRARY_HOSTS = new Set([
+  'web.dev',
+  'huggingface.co',
+  'developer.mozilla.org',
+  'cdn.jsdelivr.net',
+  'github.com',
+  'gist.github.com',
+]);
+
+/** The name the build gives the sentence model's worker, which holds that library. */
+export const LIBRARY_CHUNK = /(^|[\\/])meaningWorker-[\w-]+\.js$/;
+
 const FORBIDDEN = [
   {
     rule: 'AI vendor host',
@@ -50,10 +68,11 @@ export function initialScripts(html, read) {
   return [...found].map((path) => path.slice(1));
 }
 
-export function scanText(text) {
+export function scanText(text, { library = false } = {}) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
   for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {
-    if (!ALLOWED_HOSTS.has(host.toLowerCase())) problems.push(`unexpected host ${host}`);
+    const known = ALLOWED_HOSTS.has(host.toLowerCase()) || (library && LIBRARY_HOSTS.has(host.toLowerCase()));
+    if (!known) problems.push(`unexpected host ${host}`);
   }
   return [...new Set(problems)];
 }

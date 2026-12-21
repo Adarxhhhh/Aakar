@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialScripts, scanText } from './bundle-rules.mjs';
+import { initialScripts, LIBRARY_CHUNK, scanText } from './bundle-rules.mjs';
 import { findViolations, isAllowed } from './license-policy.mjs';
 
 const pkg = (name: string) => [{ name }];
@@ -62,5 +62,15 @@ describe('bundle rules', () => {
   });
   it('accepts namespace and loopback addresses', () => {
     expect(scanText('"http://www.w3.org/2000/svg" http://127.0.0.1:11434')).toEqual([]);
+  });
+
+  it('lets the sentence-model library name its own default hosts, and no other file', () => {
+    const text = '"https://huggingface.co" "https://cdn.jsdelivr.net/npm/x"';
+    expect(scanText(text)).toEqual(['unexpected host huggingface.co', 'unexpected host cdn.jsdelivr.net']);
+    expect(scanText(text, { library: true })).toEqual([]);
+    expect(scanText('"https://example.org"', { library: true })).toEqual(['unexpected host example.org']);
+    expect(scanText('"https://api.openai.com/v1"', { library: true })).toContain('AI vendor host');
+    expect(LIBRARY_CHUNK.test('/x/dist/assets/meaningWorker-ArwU8IzG.js')).toBe(true);
+    expect(LIBRARY_CHUNK.test('/x/dist/assets/index-ArwU8IzG.js')).toBe(false);
   });
 });

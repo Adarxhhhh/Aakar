@@ -78,10 +78,10 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 | Risk                                                                                            | Plan                                                                                         |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Content is the largest token cost: 52 briefs and about 1,200 check items.                       | Phases 10, 13 and 14 hold content only, in batches that are committed as they go.            |
-| `@huggingface/transformers` may pull in `sharp`, whose libvips binary is LGPL.                  | Check before adding it (phase 15). Exclude it, or raise it with you.                         |
+| `@huggingface/transformers` may pull in `sharp`, whose libvips binary is LGPL.                  | Done in phase 15: `sharp` and `onnxruntime-node` are removed by `overrides` (D101).          |
 | Anything else served from the same local address (127.0.0.1:4173) could read the stored boards. | Run nothing else on that port; choose a less common port for the `aakar` command (phase 18). |
 | Model downloads redirect to CDN hosts that must be in `connect-src`.                            | Read the real hosts in phase 17; the network test enforces the list.                         |
-| A 23 MB model in the offline precache.                                                          | Cache it separately from the app shell (phase 15).                                           |
+| A 23 MB model in the offline precache.                                                          | Done in phase 15: its own cache, `aakar-meaning-<hash>` (D99).                               |
 | 60 fps at 2,000 elements.                                                                       | Benchmark from phase 3, not at the end.                                                      |
 | Some required tests need hardware or accounts that are not here.                                | Left unticked and reported until you can run them.                                           |
 
@@ -165,13 +165,19 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
   an answer to the same prompt, so the two do not drift.
 - Version 1.0.0 was tagged after phase 8, at the maintainer's request. The release work of phase 19 is still
   to come.
-- [ ] Phase 15 (M7d), first part: the evaluator's prompts in `ai/prompts/`, the copy-and-paste bridge (copy the
-      prompt, a paste box that reads a whole, cut or split reply, a repair request, one prompt for each step),
-      and the pre-flight dialog in front of Submit (D92 to D95). Section 15.4 item 7 needs a person to paste into a
-      real chat, so it is not ticked. Still to do: the bundled meaning judge and item 20.
+- [x] Phase 15 (M7d): done, for review. The evaluator's prompts in `ai/prompts/`, the copy-and-paste bridge
+      (copy the prompt, a paste box that reads a whole, cut or split reply, a repair request, one prompt for
+      each step) and the pre-flight dialog in front of Submit (D92 to D95). The bundled meaning judge: a
+      sentence model in a worker, fetched at build and pinned by SHA-256, kept in its own offline cache, with
+      vectors for all 52 problems in git (D96 to D103). `pnpm check:meaning` runs the real model on 52 reworded
+      boards. Section 15.4 item 20 is met in the terms of D103 (reworded by label, so an easy test of meaning;
+      the 0.005 margin is asserted for the paraphrase set only). **Item 7 is not ticked**: it needs a person to
+      paste into a real chat. Known and not mine: stray `* 2.*` copies in the working tree make
+      `designs.test.ts` and `analysis.test.ts` fail until they are deleted.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
   **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
-  which drops what names nothing and adds up the scores. Add "meaning" to the banner and the assumption line.
+  which drops what names nothing and adds up the scores.
+- Phase 17 notes: the local model's cache can join `aakar-meaning-` (D99). `trusted-types` and `wasm-unsafe-eval` are set (D100).
 - Phase 15 notes: the matcher's stemmer reads "rating" as "rate", so a rate limiter on the board meets it.
 - Phase 15 notes: pictures come from `planImages` and `reviewImages`; pass `compactTo: COMPACT_TOKENS` for a
   pasted prompt. `previousReview` is typed and left empty until phase 16.

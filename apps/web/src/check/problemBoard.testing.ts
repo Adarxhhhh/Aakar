@@ -261,3 +261,70 @@ export function thinBoardOf(problem: ListedProblem): BoardData {
     core_entities: { entities: [{ name: capital(problem.checks.entities[0]!.aliases[0]!) }] },
   });
 }
+
+/**
+ * The good board with each thing said by what it is, and not by the words the list looks for: "making a short
+ * link" where the good board says "shorten". The drawing is the same. Only a judge of meaning can see that the
+ * notes say what the list asks for.
+ */
+export function rewordedBoardOf(problem: ListedProblem): BoardData {
+  const { checks } = problem;
+  const good = goodBoardOf(problem);
+  const said = (label: string) => capital(label);
+  const notes = good.notes as Record<string, unknown> & {
+    requirements: {
+      functional: string[];
+      nonFunctional: { text: string; target: string }[];
+      outOfScope: string[];
+    };
+  };
+  const asked = (criterion: string) => checks.requirements.filter((one) => one.criterion === criterion);
+  const rest = checks.requirements.filter(
+    (one) => !['nonfunctional_quantified', 'clarification_and_scope'].includes(one.criterion!),
+  );
+  return {
+    ...good,
+    meta: { ...good.meta, title: `${problem.title}: reworded board` },
+    notes: {
+      ...notes,
+      requirements: {
+        ...notes.requirements,
+        functional: rest.map((one) => said(one.label)),
+        nonFunctional: asked('nonfunctional_quantified').map((one) => ({
+          text: said(one.label),
+          target: '99.9%',
+        })),
+        outOfScope: asked('clarification_and_scope').map((one) => said(one.label)),
+      },
+      core_entities: {
+        entities: checks.entities.map((one) => ({
+          name: said(one.label),
+          description: 'Has an id and belongs to one owner, with many records',
+          keyFields: ['id'],
+        })),
+      },
+      api: {
+        endpoints: checks.api.map(({ label, method = 'POST' }) => ({
+          method: method as Method,
+          path: `/${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`,
+          request: `{ ${label} }`,
+          response: `returns the result of ${label}`,
+        })),
+        auth: 'Token, with an idempotency key on writes',
+        pagination: 'cursor',
+      },
+      deep_dives: {
+        topics: checks.deepDives.map((one) => ({
+          title: said(one.label),
+          notes: `${said(one.label)}, sized for 10000 requests a second`,
+          tradeoffs:
+            'This rather than the simpler way, because it holds at this scale, at the cost of more moving parts.',
+        })),
+        wrapUp: {
+          failureModes: 'Retry with a timeout, then fail over to a replica',
+          monitoring: 'Alert on the error rate',
+        },
+      },
+    },
+  } as BoardData;
+}

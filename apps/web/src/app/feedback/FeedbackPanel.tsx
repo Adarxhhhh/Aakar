@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
+import checkMessages from '../../data/check-messages.json';
 import { PROBLEMS } from '../../interview/library';
 import { eventOf, stepEvents, type Finding, type StepEvent } from '../../review/events';
 import type { ReviewRecord } from '../../review/record';
@@ -238,6 +239,8 @@ function ReviewView({
   const overall = eventOf(events, 'overall');
   const cross = eventOf(events, 'cross');
   const notes = PROBLEMS.find((one) => one.id === problemId)?.referenceNotes;
+  const noMeaning =
+    eventOf(events, 'meta')?.assumptions.includes(checkMessages.assumptions.noMeaning) ?? false;
   const titleOf = (stepId: string) =>
     input.framework.steps.find((step) => step.id === stepId)?.title ?? stepId;
   const toggle = (stepId: string, now: boolean) =>
@@ -258,6 +261,7 @@ function ReviewView({
   return (
     <div ref={root}>
       {engine === 'builtin' && <p className={styles.banner}>{t('feedback.banner')}</p>}
+      {engine === 'builtin' && noMeaning && <p className={styles.banner}>{t('feedback.noMeaning')}</p>}
       {engine === 'manual' && <p className={styles.banner}>{t('feedback.manualBanner')}</p>}
       <section className={styles.overview} aria-label={t('feedback.overview')}>
         <span className={styles.readiness} data-readiness={readiness(scores.overall)}>

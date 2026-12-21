@@ -7,3 +7,6 @@ playwright-report
 test-results
 fixtures
 apps/web/src/ai/prompts
+apps/web/public/ort
+apps/web/public/models
+apps/web/src/data/vectors

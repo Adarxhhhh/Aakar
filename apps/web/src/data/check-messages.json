@@ -1,7 +1,8 @@
 {
   "assumptions": {
-    "method": "This check matches words and shapes only.",
-    "noList": "This problem has no list of expected parts, so only general checks were run."
+    "method": "This check matches words, meaning and shapes only.",
+    "noList": "This problem has no list of expected parts, so only general checks were run.",
+    "noMeaning": "Meaning matching was not available this time, so only words and shapes were matched."
   },
   "summary": {
     "none": "Nothing is recorded for {{step}} yet.",
@@ -13,7 +14,8 @@
     "seen": "Seen: {{list}}.",
     "partly": "Partly seen: {{list}}.",
     "notSeen": "Not seen yet: {{list}}.",
-    "nothing": "Nothing here yet."
+    "nothing": "Nothing here yet.",
+    "via": "{{label}} (matched your wording: “{{words}}”)"
   },
   "point": "Seen: {{label}}.",
   "gap": "Not seen yet: {{label}}",
@@ -202,5 +204,6 @@
   "manual": {
     "assumption": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
     "overall": "The reply gave no summary of its own, so this one is put together from the {{answered}} of {{total}} steps it answered."
-  }
+  },
+  "pointVia": "Seen: {{label}}, in your wording “{{words}}”."
 }

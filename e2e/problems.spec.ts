@@ -65,6 +65,8 @@ async function practise(page: Page, { title, brief }: (typeof problems)[number])
   await expect(panel(page).getByRole('region', { name: 'Overview' })).toContainText('out of 100');
   await expect(panel(page).locator('details[data-step]')).toHaveCount(6);
   await expect(panel(page)).not.toContainText('no list of expected parts');
+  // The meaning model ran, from the files the service worker holds, with no network.
+  await expect(panel(page)).not.toContainText('Meaning matching was not available');
 }
 
 test.describe.configure({ mode: 'parallel' });

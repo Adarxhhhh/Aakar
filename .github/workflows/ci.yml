@@ -29,6 +29,9 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm check:licenses
+      # `check:meaning` first fetches the sentence model and checks it against its pinned SHA-256; it is kept out of git.
+      - run: pnpm build:vectors --check
+      - run: pnpm check:meaning
       - run: pnpm build
       - run: pnpm check:bundle
       - run: pnpm exec playwright install --with-deps

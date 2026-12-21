@@ -686,7 +686,8 @@
   "feedback": {
     "submit": "Submit for feedback",
     "submitShort": "Submit",
-    "banner": "This check looks for the expected parts by matching words and shapes. It can miss good ideas, and it cannot judge trade-offs in depth.",
+    "banner": "This check looks for the expected parts by matching words, meaning and shapes. It can still miss good ideas, and it cannot judge trade-offs in depth. Add a local model for that.",
+    "noMeaning": "Meaning matching was not available this time, so only words and shapes were matched.",
     "loading": "Reading your design carefully...",
     "empty": "There is nothing on the board yet. Add a first component, then submit again.",
     "failed": "The check did not finish. Your board is safe. Please try again.",

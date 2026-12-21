@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { check } from '../../check/run';
 import type { Editor } from '../../editor/editor';
 import { browserEnvironment } from '../../engine';
-import { loadChecks } from '../../interview/library';
+import { loadChecks, loadVectors } from '../../interview/library';
 import type { BoardData } from '../../files/board';
 import { recordOf } from '../../review/build';
 import type { ReviewEvent } from '../../review/events';
@@ -90,8 +90,11 @@ export function useReviews(editor: Editor, session: Session, state: SessionState
     const now = Date.now();
     const review = given ?? buildReview(board, { now });
     if (review.input.lints.some((lint) => lint.severity === 'error')) return null;
-    const checks = await loadChecks(board.meta.problem.id);
-    const events = await check({ input: review.input, checks }, signal);
+    const [checks, vectors] = await Promise.all([
+      loadChecks(board.meta.problem.id),
+      loadVectors(board.meta.problem.id),
+    ]);
+    const events = await check({ input: review.input, checks, vectors }, signal);
     const id = browserEnvironment.id();
     return { review, seen: await recordOf(review, events, { id, now, engine: 'builtin' }) };
   };

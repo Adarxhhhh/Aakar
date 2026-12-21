@@ -4,3 +4,12 @@ packages:
 savePrefix: ''
 # Supply chain: ignore releases younger than a day; no dependency may run install scripts.
 minimumReleaseAge: 1440
+# The meaning judge runs in the browser, so transformers.js is not given the parts it uses on a server: `sharp`
+# (its libvips is LGPL) and `onnxruntime-node` (native binaries).
+overrides:
+  sharp: '-'
+  onnxruntime-node: '-'
+# protobufjs (read by onnxruntime-web) has an install script that only tidies its own command line tools.
+# It is left unrun, as every install script is here.
+allowBuilds:
+  protobufjs: false

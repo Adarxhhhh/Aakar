@@ -19,11 +19,14 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "bench": "playwright test --config bench/playwright.config.ts",
+    "fetch:model": "node scripts/fetch-model.mjs",
+    "build:vectors": "node scripts/build-vectors.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:problems": "vitest run problemFiles",
+    "check:meaning": "node scripts/fetch-model.mjs && vitest run --config vitest.meaning.config.ts",
     "audit": "pnpm audit --audit-level low",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:licenses && pnpm build && pnpm check:bundle && pnpm e2e"
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:licenses && pnpm build:vectors --check && pnpm check:meaning && pnpm build && pnpm check:bundle && pnpm e2e"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

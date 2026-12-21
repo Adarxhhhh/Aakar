@@ -8,3 +8,6 @@ playwright-report/
 .DS_Store
 PROMPT.md
 .env*
+# Fetched by `pnpm fetch:model`, pinned by scripts/model.json.
+apps/web/public/models/
+apps/web/public/ort/

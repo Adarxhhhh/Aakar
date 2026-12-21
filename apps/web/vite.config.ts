@@ -1,11 +1,28 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
+import { meaningAssets } from './build/meaningAssets.ts';
 import { problemParts } from './build/problemParts.ts';
 import { aakarShell } from './build/shellPlugin.ts';
 
 export default defineConfig({
   // Relative base, so one build works on GitHub Pages sub-paths and at a domain root.
   base: './',
-  plugins: [react(), problemParts(), aakarShell()],
-  build: { sourcemap: false, assetsInlineLimit: 0 },
+  // The sentence model's runtime is given as separate files beside it (see `public/ort/`), so the copy that its
+  // library would otherwise bundle with itself, 27 MB of WebAssembly, is not built in as well.
+  resolve: { conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions] },
+  plugins: [react(), problemParts(), meaningAssets(), aakarShell()],
+  build: {
+    sourcemap: false,
+    assetsInlineLimit: 0,
+    rollupOptions: {
+      output: {
+        // The meaning judge's vectors are kept apart, so that the service worker can keep them with the model
+        // and not fetch them again for every release of the app.
+        assetFileNames: (asset) =>
+          asset.originalFileNames.some((name) => name.includes('data/vectors/'))
+            ? 'meaning/vectors/[name]-[hash][extname]'
+            : 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
 });

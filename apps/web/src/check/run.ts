@@ -1,41 +1,23 @@
 /** Starts the check's worker, and does without one where there is none to be had. */
 import type { ReviewEvent } from '../review/events.ts';
 import { logError } from '../shared/logger.ts';
+import { corpusOf } from './corpus.ts';
+import { frameworkOf } from '../interview/frameworks.ts';
+import { judgeMeaning } from './meaningRun.ts';
+import { meaningUnits, type Meaning, type VectorFile } from './meaning.ts';
+import { trustedUrl } from './trusted.ts';
 import type { CheckRequest } from './worker.ts';
 import workerUrl from './worker.ts?worker&url';
-
-interface TrustedTypesFactory {
-  createPolicy(
-    name: string,
-    rules: { createScriptURL(url: string): string },
-  ): { createScriptURL(url: string): string };
-}
 
 /** Far longer than any board takes; past it something is wrong. */
 const PATIENCE = 30_000;
 
-let address: string | undefined;
-
-/** The CSP requires Trusted Types; this policy allows exactly one script URL, and is made once. */
-function trustedUrl(): string {
-  if (address !== undefined) return address;
-  const factory = (window as Window & { trustedTypes?: TrustedTypesFactory }).trustedTypes;
-  const policy = factory?.createPolicy('aakar-check', {
-    createScriptURL: (url) => {
-      if (url !== workerUrl) throw new TypeError('Unexpected worker URL');
-      return url;
-    },
-  });
-  address = policy ? policy.createScriptURL(workerUrl) : workerUrl;
-  return address;
-}
-
-const here = async ({ input, checks }: CheckRequest) =>
-  (await import('./builtin.ts')).runCheck(input, checks);
+const here = async ({ input, checks, meaning }: CheckRequest) =>
+  (await import('./builtin.ts')).runCheck(input, checks, meaning);
 
 function inWorker(request: CheckRequest, signal: AbortSignal): Promise<ReviewEvent[]> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(trustedUrl(), { type: 'module' });
+    const worker = new Worker(trustedUrl('aakar-check', workerUrl), { type: 'module' });
     const done = () => {
       clearTimeout(timer);
       signal.removeEventListener('abort', cancel);
@@ -57,7 +39,32 @@ function inWorker(request: CheckRequest, signal: AbortSignal): Promise<ReviewEve
   });
 }
 
-export async function check(request: CheckRequest, signal: AbortSignal): Promise<ReviewEvent[]> {
+/** What is asked of the check: the board, the problem's list, and where there is one, its vectors. */
+export interface CheckInput extends Omit<CheckRequest, 'meaning'> {
+  vectors?: VectorFile['items'];
+}
+
+/**
+ * The words are matched in one thread and the meaning in another. The meaning is only asked for where the
+ * problem has a list and vectors; if it cannot be had, the check goes on with the words and says so.
+ */
+export async function check(
+  { vectors, ...request }: CheckInput,
+  signal: AbortSignal,
+): Promise<ReviewEvent[]> {
+  let meaning: Meaning | null | undefined;
+  if (request.checks && vectors) {
+    const units = meaningUnits(corpusOf(request.input, frameworkOf(request.input.framework.id)));
+    meaning = await judgeMeaning(
+      units.map((unit) => unit.text),
+      vectors,
+      signal,
+    );
+  }
+  return run({ ...request, meaning }, signal);
+}
+
+async function run(request: CheckRequest, signal: AbortSignal): Promise<ReviewEvent[]> {
   if (typeof Worker === 'undefined') return here(request);
   try {
     return await inWorker(request, signal);

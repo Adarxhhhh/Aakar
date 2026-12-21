@@ -4,7 +4,8 @@
  */
 const directives: readonly (readonly [string, string])[] = [
   ['default-src', "'self'"],
-  ['script-src', "'self'"],
+  // WebAssembly is compiled for the meaning judge's runtime (D7); no script may be written as text.
+  ['script-src', "'self' 'wasm-unsafe-eval'"],
   ['style-src', "'self'"],
   ['img-src', "'self' data: blob:"],
   ['font-src', "'self'"],
@@ -15,7 +16,7 @@ const directives: readonly (readonly [string, string])[] = [
   ['base-uri', "'none'"],
   ['form-action', "'none'"],
   ['require-trusted-types-for', "'script'"],
-  ['trusted-types', 'aakar-sw aakar-check'],
+  ['trusted-types', 'aakar-sw aakar-check aakar-meaning'],
 ];
 
 const join = (list: readonly (readonly [string, string])[]) => list.map(([k, v]) => `${k} ${v}`).join('; ');

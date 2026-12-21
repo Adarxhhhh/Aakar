@@ -13,6 +13,7 @@ import { across } from './across.ts';
 import { analysed, problemCap } from './analysis.ts';
 import { corpusOf, type Corpus, type Unit } from './corpus.ts';
 import { fill } from './fill.ts';
+import { keyOf, levelOf, meaningUnits, nearest, type Meaning, type MeaningUnit } from './meaning.ts';
 import { DIVES, ENOUGH, explained, mistakeCap, mistakes, pathCap, type Explained } from './judgement.ts';
 import {
   inScope,
@@ -35,7 +36,18 @@ interface Check extends Seen {
   required?: boolean;
   /** For a deep dive that was named: how far it was explained. */
   explained?: Explained;
+  /** The words that were taken to say it, where they matched in meaning and not in words. */
+  via?: string;
 }
+
+/** What the meaning judge found: how near each item is to each piece of text, and which pieces count here. */
+interface Judged0 {
+  rows: Meaning;
+  units: readonly MeaningUnit[];
+}
+
+/** How much of the wording that matched is shown. */
+const SHOWN = 80;
 
 /**
  * How much of a criterion the problem's own parts are worth beside the general checks of a design: more
@@ -53,7 +65,28 @@ function expected(
   input: ReviewInput,
   corpus: Corpus,
   units: readonly Unit[],
+  meaning?: Judged0,
 ): Check[] {
+  const scope = new Set(units);
+  /**
+   * What the meaning judge adds to a match by words: it can raise an item, and never lowers one. Wording in
+   * the notes alone counts for at most half of what belongs on the diagram.
+   */
+  const lift = (seen: Seen, key: string, onDiagram: boolean) => {
+    const found = meaning && nearest(meaning.rows[key], meaning.units, scope);
+    if (!found) return { seen };
+    const { owner, text } = found.unit;
+    const written = onDiagram && !owner.diagram;
+    const level = levelOf(found.similarity);
+    const value = written ? (Math.min(level, 0.5) as 0 | 0.5 | 1) : level;
+    if (value <= seen.value) return { seen };
+    const raised: Seen = {
+      value,
+      targets: owner.ref ? [owner.ref] : [],
+      ...(written ? { notesOnly: true } : {}),
+    };
+    return { seen: raised, via: text.length > SHOWN ? `${text.slice(0, SHOWN - 1)}…` : text, owner };
+  };
   const item = (
     seen: Seen,
     one: { id: string; label: string; hint: string },
@@ -69,10 +102,10 @@ function expected(
   });
   if (group === 'components') {
     return checks.components.flatMap((one) => {
-      const seen = matchComponent(one.anyOf, input.graph, units);
+      const { seen, via } = lift(matchComponent(one.anyOf, input.graph, units), keyOf(group, one.id), true);
       // An optional part counts when it is there, and nothing is said when it is not.
       if (!seen.value && !one.required) return [];
-      return [item(seen, one, { required: one.required })];
+      return [item(seen, one, { required: one.required, ...(via ? { via } : {}) })];
     });
   }
   if (group === 'flows') {
@@ -85,14 +118,18 @@ function expected(
   }
   return checks[group].map((one) => {
     const extra = { weight: one.weight ?? 1, criterion: one.criterion };
-    const seen = matchWords(one.aliases, units);
-    if (group !== 'deepDives' || !seen.value) return item(seen, one, extra);
+    const word = matchWords(one.aliases, units);
+    const { seen, via, owner } = lift(word, keyOf(group, one.id), false);
+    const shown = via ? { via } : {};
+    if (group !== 'deepDives' || !seen.value) return item(seen, one, { ...extra, ...shown });
     // Naming a deep dive is not working through it: the best explanation of it counts.
-    const [best] = sayingAny(one.aliases, units)
+    const said = word.value ? sayingAny(one.aliases, units) : owner ? [owner] : [];
+    const [best] = said
       .map((unit) => explained(unit.passage ?? unit, input.level))
       .sort((a, b) => b.counts - a.counts);
-    const value = best!.counts === 1 ? 1 : 0.5;
-    return item({ ...seen, value }, one, { ...extra, explained: best });
+    // What was only near in meaning is no more than partly seen, however well it is explained.
+    const value = best!.counts === 1 && seen.value === 1 ? 1 : 0.5;
+    return item({ ...seen, value }, one, { ...extra, ...shown, explained: best });
   });
 }
 
@@ -163,7 +200,9 @@ function criterionScore({ own, rest, ownShare }: Weighed, level: ReviewInput['le
   return Math.round(4 * met);
 }
 
-const list = (checks: readonly Check[]) => checks.map((check) => check.label).join('; ');
+const named = (check: Check) =>
+  check.via ? fill(messages.evidence.via, { label: check.label, words: check.via }) : check.label;
+const list = (checks: readonly Check[]) => checks.map(named).join('; ');
 
 function evidence(checks: readonly Check[]): string {
   const parts = (
@@ -219,7 +258,13 @@ interface Judged {
   met: Check[];
 }
 
-function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemChecks | undefined): Judged {
+function judge(
+  step: Step,
+  input: ReviewInput,
+  corpus: Corpus,
+  checks: ProblemChecks | undefined,
+  meaning: Judged0 | undefined,
+): Judged {
   const units = inScope(corpus, step.id);
   // What was done for this step. A component drawn while another step happened to be chosen is not
   // writing for that step, so only the steps judged on the drawing count it.
@@ -232,7 +277,7 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
   // Estimates count where the framework asks whether they were made.
   const estimated = step.criteria.find((criterion) => criterion.signals.includes('estimates'))?.id;
   const items = (
-    checks ? step.checks.flatMap((group) => expected(group, checks, input, corpus, units)) : []
+    checks ? step.checks.flatMap((group) => expected(group, checks, input, corpus, units, meaning)) : []
   ).map((item) => (item.group === 'estimates' ? { ...item, criterion: estimated } : item));
   const criteria = input.rubric[step.id]!.criteria;
   const known = new Set(criteria.map((criterion) => criterion.id));
@@ -339,9 +384,12 @@ function judge(step: Step, input: ReviewInput, corpus: Corpus, checks: ProblemCh
       summary: fill(messages.summary[status], values),
       criteria: scored,
       didWell: content
-        ? met
-            .slice(0, LIMITS.didWell)
-            .map((check) => ({ text: fill(messages.point, { label: check.label }), ...targets(check) }))
+        ? met.slice(0, LIMITS.didWell).map((check) => ({
+            text: check.via
+              ? fill(messages.pointVia, { label: check.label, words: check.via })
+              : fill(messages.point, { label: check.label }),
+            ...targets(check),
+          }))
         : [],
       gaps: content
         ? [...blockers, ...lacking.map(gap)].slice(0, LIMITS.gaps)
@@ -393,14 +441,24 @@ function summing(
   return { t: 'overall', summary: words, strengths, priorities };
 }
 
-export function runCheck(input: ReviewInput, checks?: ProblemChecks): ReviewEvent[] {
+/**
+ * `meaning` is how near the board's wording is to each item, from the meaning judge. Left out, the check goes
+ * by words alone; `null` says the judge was asked and could not run, and the result says so.
+ */
+export function runCheck(
+  input: ReviewInput,
+  checks?: ProblemChecks,
+  meaning?: Meaning | null,
+): ReviewEvent[] {
   const framework = frameworkOf(input.framework.id);
   const corpus = corpusOf(input, framework);
   const steps = framework.steps.filter((step) => input.rubric[step.id]);
-  const judged = steps.map((step) => ({ step, ...judge(step, input, corpus, checks) }));
-  const { method, noList } = messages.assumptions;
+  const judging = meaning ? { rows: meaning, units: meaningUnits(corpus) } : undefined;
+  const judged = steps.map((step) => ({ step, ...judge(step, input, corpus, checks, judging) }));
+  const { method, noList, noMeaning } = messages.assumptions;
+  const said = [method, ...(checks ? [] : [noList]), ...(meaning === null && checks ? [noMeaning] : [])];
   return [
-    { t: 'meta', schemaVersion: 1, confidence: 'low', assumptions: checks ? [method] : [method, noList] },
+    { t: 'meta', schemaVersion: 1, confidence: 'low', assumptions: said },
     ...judged.map((one) => one.event),
     across(input, steps),
     summing(judged, input),
