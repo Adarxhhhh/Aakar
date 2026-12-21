@@ -204,7 +204,7 @@ function Offer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manager]);
 
-  if (!caps) return <p aria-busy="true">{t('localModel.testing')}</p>;
+  if (!caps) return <p aria-busy="true">{t('localModel.looking')}</p>;
   const routes: RouteId[] = [
     ...(caps.chrome !== 'unavailable' ? (['chrome'] as const) : []),
     ...(caps.webgpu ? (['webllm'] as const) : []),

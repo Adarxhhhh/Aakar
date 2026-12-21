@@ -1017,6 +1017,7 @@
       "label": "Local model: {{state}}"
     },
     "detail": "Details: {{detail}}",
-    "tryAnyway": "Try anyway"
+    "tryAnyway": "Try anyway",
+    "looking": "Looking at what this device can run…"
   }
 }

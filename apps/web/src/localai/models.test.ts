@@ -93,3 +93,16 @@ describe('suggesting a size', () => {
     expect(nextSmaller('tiny', [])).toBeNull();
   });
 });
+
+describe('the document about local models', () => {
+  const text = readFileSync(new URL('../../../../docs/LOCAL-MODELS.md', import.meta.url), 'utf8');
+
+  it('lists every model, its licence and every host it is fetched from', () => {
+    for (const model of LOCAL_MODELS) {
+      expect(text).toContain(model.id);
+      expect(text).toContain(model.licence.name);
+      expect(text).toContain(model.licence.url);
+    }
+    for (const host of ALLOWED_HOSTS) expect(text).toContain(host);
+  });
+});
