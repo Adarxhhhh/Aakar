@@ -203,6 +203,15 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       `127.0.0.1`. `APP_NAME` is the one spelling, with a test that finds a stray one. `pnpm check:command` packs
       the command (29 MB), unpacks it elsewhere and runs it. **Section 15.4 items 10, 22 and 23 are met. Item 14 is not
       ticked**: nothing is published, which is the maintainer's (steps in `docs/COMMAND.md`), and it needs a Windows PC.
+- [x] Phase 19 (M10): done, for review (D141 to D154). Settings with **Delete all my data** (folder sync moved into it),
+      a copy offered before a database version that rewrites stored data (none yet), a first-run tour over a sample
+      board with hand-written feedback, Undo for a deleted board, two-finger pinch, pictures of the rough drawing, the
+      top bar at 390 px, gentler errors and empty states, and the documents of a release (`PRIVACY.md`, `SECURITY.md`,
+      `CONTRIBUTING.md`, `NOTICE.md`, a README for newcomers, `docs/RELEASE-CHECKLIST.md` with a version proposal of
+      1.3.0, and release notes). 1,362 unit and property tests pass, and the browser tests pass in three engines.
+      **Section 15.4 items 6, 9, 11, 16 and 17 are met.** Item 12 is not ticked: frame rates and the review pictures' time
+      are `pnpm bench`'s, which was not run. Items 13 and 19 are unticked and have steps in the checklist, as do 2, 5, 14
+      and 21. Nothing is tagged, pushed or published. The rough-drawing pictures exist for macOS only.
 - UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
