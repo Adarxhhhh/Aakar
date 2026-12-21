@@ -27,6 +27,17 @@ export interface ReviewRecord {
   scores: Scores;
   /** Suggestions the user has marked as dealt with. */
   addressed: string[];
+  /** What was asked for, where a person chose it: tone, depth, and one prompt for each step or one for all. */
+  options?: ReviewOptions;
+}
+
+export const TONE_NAMES = ['supportive', 'balanced', 'bar-raiser'] as const;
+export const DEPTH_NAMES = ['concise', 'detailed'] as const;
+export interface ReviewOptions {
+  tone: (typeof TONE_NAMES)[number];
+  depth: (typeof DEPTH_NAMES)[number];
+  /** One prompt for each step (deep) instead of one for the whole board. */
+  deep: boolean;
 }
 
 /** The newest of a board's reviews that go into its file. */
@@ -90,6 +101,9 @@ const rowSchema = z.strictObject({
   // Kept for whoever reads the file; worked out afresh here.
   scores: z.unknown(),
   addressed: z.array(name).max(1000),
+  options: z
+    .strictObject({ tone: z.enum(TONE_NAMES), depth: z.enum(DEPTH_NAMES), deep: z.boolean() })
+    .optional(),
 });
 
 const stepsOf = (input: ReviewInput): ScoredStep[] =>

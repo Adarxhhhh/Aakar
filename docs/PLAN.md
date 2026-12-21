@@ -173,6 +173,13 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       boards. Section 15.4 item 20 is met in the terms of D103 (reworded by label, so an easy test of meaning;
       the 0.005 margin is asserted for the paraphrase set only). **Item 7 is ticked**: the maintainer pasted a prompt into a real chat and the
       reply back, and it saved as Manual (pasted). The stray `* 2.*` copies that broke two test files were deleted.
+- [x] Phase 16 (M8): done, for review. **Show pins** with numbers over the board and a click that opens the
+      suggestion, **Copy as sticky note**, the re-review digest and prompt addendum, the compare view (score
+      changes, Resolved, Still open and New, a line of overall scores) and exports as Markdown and as a page
+      to print (D112 to D117). 1,122 unit and property tests pass, and the browser tests pass in three
+      engines (one Firefox picture-picker test is slow under load and passes alone). No section 15.4 item
+      is due. Not built: pins in a picture export (D112). The built-in check names no targets, so pins and
+      Locate show for pasted replies only until phase 17.
 - UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
@@ -182,8 +189,6 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 - Phase 15 notes: the matcher's stemmer reads "rating" as "rate", so a rate limiter on the board meets it.
 - Phase 15 notes: pictures come from `planImages` and `reviewImages`; pass `compactTo: COMPACT_TOKENS` for a
   pasted prompt. `previousReview` is typed and left empty until phase 16.
-- Phase 16 notes: `addressed` is already stored; add tone, depth and run mode to the record's schema when
-  the dialog can set them.
 - Phase 17 notes: add the **Get written feedback with a local model** link under the built-in result.
 - Phase 17 notes: add **Describe this product for me** to the Starting point card (section 6.2).
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.

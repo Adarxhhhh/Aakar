@@ -7,6 +7,7 @@ import { frameworkOf, type Level } from '../interview/frameworks.ts';
 import { briefSchema } from '../interview/problems.ts';
 import { spent } from '../interview/timer.ts';
 import { compact } from './compact.ts';
+import { digestOf, type PreviousReview } from './digest.ts';
 import { buildSceneGraph, type BuiltGraph } from './graph.ts';
 import { lint } from './lints.ts';
 import { buildRubric } from './rubric.ts';
@@ -24,6 +25,8 @@ export interface ReviewOptions {
   now?: number;
   /** Shrink to about this many tokens, for pasting into a chat window. */
   compactTo?: number;
+  /** An earlier review of this board, for a digest of what has changed since (section 9.6). */
+  previous?: PreviousReview;
 }
 
 export interface Review {
@@ -101,6 +104,7 @@ export function buildReview(board: BoardData, options: ReviewOptions = {}): Revi
     }),
     images: [...(options.images ?? [])],
     rubric: buildRubric(framework, level, options.stepIds ?? framework.steps.map((step) => step.id)),
+    ...(options.previous ? { previousReview: digestOf(options.previous, graph) } : {}),
   };
   return { input: options.compactTo ? compact(input, options.compactTo) : input, ids };
 }

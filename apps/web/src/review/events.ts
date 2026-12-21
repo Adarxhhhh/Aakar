@@ -113,6 +113,8 @@ const some = <T extends z.ZodType>(item: T, most: number) =>
         .slice(0, most),
     );
 const refs = some(z.string().max(16), 50);
+/** The names an earlier review gave its suggestions: a step's id and a number. */
+const earlier = some(z.string().max(80), 20);
 
 const finding = z.object({
   id: words(80),
@@ -131,7 +133,7 @@ const suggestion = z.object({
   how: prose,
   tradeoffs: prose.optional(),
   targets: refs,
-  resolves: refs,
+  resolves: earlier,
 });
 
 const score = z

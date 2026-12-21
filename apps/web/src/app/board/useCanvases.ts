@@ -91,6 +91,7 @@ export function useCanvases(
         marquee: editor.marquee,
         guides: editor.guides,
         laser,
+        pins: editor.pinMarks(),
       });
       if (animating) invalidate(true);
       else if (spotlight.pulsing) invalidate(false);
@@ -164,6 +165,8 @@ export function useCanvases(
       event.preventDefault();
       // Lets a half-typed field apply itself, and gives the shortcuts back to the board.
       (document.activeElement as HTMLElement | null)?.blur();
+      // A pin is something on top of the board, so a press on one does not reach what is under it.
+      if (event.button === 0 && editor.pressPin(local(event))) return;
       pointer = event.pointerId;
       overlay.setPointerCapture(event.pointerId);
       editor.pointerDown(input(event));

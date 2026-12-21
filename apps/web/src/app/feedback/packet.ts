@@ -3,6 +3,7 @@ import { zipSync, type Zippable } from 'fflate';
 import type { BoardData } from '../../files/board';
 import { packetFiles, packetFolder, type PacketFile } from '../../review/packet';
 import { COMPACT_TOKENS } from '../../serialize/compact';
+import type { PreviousReview } from '../../serialize/digest';
 import { buildReview } from '../../serialize/reviewInput';
 import { download } from '../download';
 import { boardPictures, pngOf } from './pictures';
@@ -16,10 +17,14 @@ const picker = (): Picker | undefined => (window as { showDirectoryPicker?: Pick
 export const canPickFolder = (): boolean => picker() !== undefined;
 
 /** Nothing on the board: nothing to take anywhere. */
-export async function makePacket(board: BoardData, now: number): Promise<PacketFile[]> {
+export async function makePacket(
+  board: BoardData,
+  now: number,
+  previous?: PreviousReview,
+): Promise<PacketFile[]> {
   if (!board.elements.some((element) => !element.isDeleted)) return [];
   const images = await boardPictures(board);
-  const { input } = buildReview(board, { now, compactTo: COMPACT_TOKENS });
+  const { input } = buildReview(board, { now, compactTo: COMPACT_TOKENS, previous });
   return packetFiles(input, images, images.map(pngOf));
 }
 
@@ -51,7 +56,11 @@ async function put(folder: Directory, path: string, bytes: Uint8Array): Promise<
  * folder is asked for first, because the browser only allows that straight after a click.
  * Returns the folder's name, or null if the person backed out or there was nothing to save.
  */
-export async function saveToFolder(board: BoardData, now: number): Promise<string | null> {
+export async function saveToFolder(
+  board: BoardData,
+  now: number,
+  previous?: PreviousReview,
+): Promise<string | null> {
   const pick = picker();
   if (!pick) return null;
   let parent: Directory;
@@ -61,7 +70,7 @@ export async function saveToFolder(board: BoardData, now: number): Promise<strin
     if (error instanceof DOMException && error.name === 'AbortError') return null;
     throw error;
   }
-  const files = await makePacket(board, now);
+  const files = await makePacket(board, now, previous);
   if (!files.length) return null;
   const name = await freeName(parent, packetFolder(board.meta.title, new Date(now)));
   const folder = await parent.getDirectoryHandle(name, { create: true });
@@ -70,8 +79,12 @@ export async function saveToFolder(board: BoardData, now: number): Promise<strin
 }
 
 /** Where a folder cannot be picked, or the person prefers one file. */
-export async function saveAsZip(board: BoardData, now: number): Promise<string | null> {
-  const files = await makePacket(board, now);
+export async function saveAsZip(
+  board: BoardData,
+  now: number,
+  previous?: PreviousReview,
+): Promise<string | null> {
+  const files = await makePacket(board, now, previous);
   if (!files.length) return null;
   const name = packetFolder(board.meta.title, new Date(now));
   const zippable: Zippable = {};

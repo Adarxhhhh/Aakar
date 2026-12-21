@@ -75,7 +75,7 @@ export function App() {
   const panel = usePanel();
   const ui = useUi(editor);
   const framework = frameworkOf(state.meta.frameworkId);
-  const reviews = useReviews(editor, session, state);
+  const reviews = useReviews(editor, session, state, () => panel.show('feedback'));
   const submitted = useSubmitted(session, state);
 
   useEffect(() => applyTheme(theme), [theme]);
@@ -377,7 +377,7 @@ export function App() {
           flight={reviews.preflight}
           onCancel={reviews.closePreflight}
           onBuiltin={(review) => void reviews.runBuiltin(review)}
-          onSaveManual={(review, events) => void reviews.saveManual(review, events)}
+          onSaveManual={(review, events, options) => void reviews.saveManual(review, events, options)}
         />
       )}
       {reviews.rating && (

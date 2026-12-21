@@ -92,7 +92,8 @@ export type Rubric = Record<
 /** Filled in when a board is submitted again (section 9.6). */
 export interface PreviousReviewDigest {
   stepScores: Record<string, number>;
-  suggestions: { title: string; addressed: boolean }[];
+  /** `id` is the one the earlier review's suggestion is known by, for `resolves` to name. */
+  suggestions: { id: string; title: string; addressed: boolean }[];
   changes: string[];
 }
 

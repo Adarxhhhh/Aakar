@@ -10,6 +10,7 @@ import pictures from './prompts/pictures.md?raw';
 import repair from './prompts/repair.md?raw';
 import reply from './prompts/reply.md?raw';
 import replyStep from './prompts/reply-step.md?raw';
+import rereview from './prompts/rereview.md?raw';
 import schemas from './prompts/schemas.md?raw';
 import system from './prompts/system.md?raw';
 import user from './prompts/user.md?raw';
@@ -83,6 +84,8 @@ function build(input: ReviewInput, options: PromptOptions, only: readonly string
     output: one ? text(replyStep) : text(reply),
     event_schemas: text(schemas),
   });
+  // Only a board that was reviewed before is told so (section 11.7).
+  const again = input.previousReview ? `\n\n${text(rereview)}` : '';
   const given = {
     ...input,
     images: [],
@@ -93,7 +96,9 @@ function build(input: ReviewInput, options: PromptOptions, only: readonly string
     step_ids: only.join(', '),
     reply: one ? text(replyStep) : text(reply),
   });
-  return [instructions, `PICTURES\n${pictureNote(options.pictures ?? [])}`, message].join('\n\n');
+  return [`${instructions}${again}`, `PICTURES\n${pictureNote(options.pictures ?? [])}`, message].join(
+    '\n\n',
+  );
 }
 
 /** Every step in one prompt, to be answered in one reply. */

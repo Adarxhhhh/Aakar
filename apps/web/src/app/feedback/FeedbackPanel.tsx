@@ -10,6 +10,7 @@ import { readiness, statusOf } from '../../review/score';
 import app from '../App.module.css';
 import interview from '../interview/interview.module.css';
 import styles from './feedback.module.css';
+import { CompareView } from './CompareView';
 import { canPickFolder } from './packet';
 import type { Reviews } from './useReviews';
 
@@ -17,6 +18,17 @@ interface Shared {
   editor: Editor;
   reviews: Reviews;
   record: ReviewRecord;
+}
+
+/** The ids on a review whose elements have since been deleted, as one string so that it can be compared. */
+function removedKey(editor: Editor, { ids }: ReviewRecord): string {
+  return Object.entries(ids)
+    .filter(([, element]) => {
+      const found = editor.engine.get(element);
+      return !found || found.isDeleted;
+    })
+    .map(([id]) => id)
+    .join(' ');
 }
 
 /** How a chip speaks of an element: its id, and its words if it has any. */
@@ -99,13 +111,28 @@ function Findings({ items, ...shared }: Readonly<Shared & { items: readonly Find
 
 function Suggestions({ step, ...shared }: Readonly<Shared & { step: StepEvent }>) {
   const { t } = useTranslation();
-  const { record, reviews } = shared;
+  const { record, reviews, editor } = shared;
+  const readOnly = useSyncExternalStore(editor.subscribe, () => editor.ui().readOnly);
+  const gone = useSyncExternalStore(editor.subscribe, () => removedKey(editor, record));
+  const removed = new Set(gone.split(' '));
+  const numbers = new Map(reviews.pins.map((pin) => [pin.id, pin.number]));
   return (
     <ul className={styles.list}>
       {step.suggestions.map((one) => {
         const done = record.addressed.includes(one.id);
+        const pin = numbers.get(one.id);
+        const missing = (one.targets ?? []).filter((id) => removed.has(id));
         return (
-          <li key={one.id} data-done={done || undefined}>
+          <li key={one.id} data-done={done || undefined} data-suggestion={one.id}>
+            {pin !== undefined && reviews.pinsOn && (
+              <span
+                className={styles.pinNumber}
+                role="img"
+                aria-label={t('feedback.pinNumber', { number: pin })}
+              >
+                {pin}
+              </span>
+            )}
             <strong>{one.title}</strong>
             <span className={interview.note}>
               {' '}
@@ -115,6 +142,7 @@ function Suggestions({ step, ...shared }: Readonly<Shared & { step: StepEvent }>
             {one.how && <p>{one.how}</p>}
             {one.tradeoffs && <p>{t('feedback.tradeoffs', { words: one.tradeoffs })}</p>}
             <Chips {...shared} targets={one.targets} />
+            {missing.length > 0 && <p className={styles.removed}>{t('feedback.targetRemoved')}</p>}
             <span className={styles.row}>
               {one.targets && (
                 <button
@@ -125,6 +153,14 @@ function Suggestions({ step, ...shared }: Readonly<Shared & { step: StepEvent }>
                   {t('feedback.locate')}
                 </button>
               )}
+              <button
+                type="button"
+                className={app.button}
+                disabled={readOnly}
+                onClick={() => reviews.addNote(record, one)}
+              >
+                {t('feedback.stickyNote')}
+              </button>
               <label className={app.check}>
                 <input
                   type="checkbox"
@@ -251,6 +287,25 @@ function ReviewView({
       else next.delete(stepId);
       return next;
     });
+  // A pin clicked on the board opens its suggestion and brings it into view.
+  const focused = reviews.focus;
+  const [opened, setOpened] = useState<typeof focused>(null);
+  if (focused && focused !== opened) {
+    setOpened(focused);
+    const stepId = steps.find((one) => one.suggestions.some((s) => s.id === focused.suggestion))?.stepId;
+    if (stepId) toggle(stepId, true);
+  }
+  const done = useRef<typeof focused>(null);
+  useEffect(() => {
+    if (!focused || done.current === focused) return;
+    done.current = focused;
+    const found = root.current?.querySelector(`[data-suggestion="${CSS.escape(focused.suggestion)}"]`);
+    found?.scrollIntoView({ block: 'center' });
+    found?.classList.add(styles.picked!);
+    reviews.clearFocus();
+    // The card has been opened by the time this runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focused]);
   const goTo = (stepId: string) => {
     toggle(stepId, true);
     const card = root.current?.querySelector(`[data-step="${CSS.escape(stepId)}"]`);
@@ -362,7 +417,17 @@ function ReviewView({
         </details>
       )}
       <footer className={interview.note}>
-        {[t(`feedback.engine.${engine}`), record.model, new Date(record.createdAt).toLocaleString()]
+        {[
+          t(`feedback.engine.${engine}`),
+          record.model,
+          record.options &&
+            t('feedback.options', {
+              tone: t(`preflight.tones.${record.options.tone}`),
+              depth: t(`preflight.depths.${record.options.depth}`),
+              how: t(record.options.deep ? 'feedback.byStep' : 'feedback.inOne'),
+            }),
+          new Date(record.createdAt).toLocaleString(),
+        ]
           .filter(Boolean)
           .join(' · ')}
       </footer>
@@ -378,6 +443,9 @@ export function FeedbackPanel({
   const { t } = useTranslation();
   const { current, list, status } = reviews;
   const readOnly = useSyncExternalStore(editor.subscribe, () => editor.ui().readOnly);
+  const [comparing, setComparing] = useState(false);
+  // Comparing needs two reviews; with fewer, it is back to the one.
+  const comparable = list.length > 1 && current !== null;
 
   // No outline is left behind when the tab is closed with the pointer over a chip.
   useEffect(() => () => editor.highlight([]), [editor]);
@@ -430,6 +498,34 @@ export function FeedbackPanel({
       )}
       {!current && status === 'idle' && <p className={interview.note}>{t('feedback.none')}</p>}
       {current && (
+        <div className={styles.row}>
+          {reviews.pins.length > 0 && (
+            <button
+              type="button"
+              className={app.button}
+              aria-pressed={reviews.pinsOn}
+              onClick={() => reviews.setPinsOn(!reviews.pinsOn)}
+            >
+              {t(reviews.pinsOn ? 'feedback.hidePins' : 'feedback.showPins')}
+            </button>
+          )}
+          {comparable && !comparing && (
+            <button type="button" className={app.button} onClick={() => setComparing(true)}>
+              {t('compare.start')}
+            </button>
+          )}
+          <button type="button" className={app.button} onClick={() => reviews.exportReview(current, 'md')}>
+            {t('feedback.exportMarkdown')}
+          </button>
+          <button type="button" className={app.button} onClick={() => reviews.exportReview(current, 'html')}>
+            {t('feedback.exportHtml')}
+          </button>
+        </div>
+      )}
+      {comparable && comparing && (
+        <CompareView list={list} initial={current.id} onClose={() => setComparing(false)} />
+      )}
+      {current && !(comparable && comparing) && (
         <ReviewView
           key={current.id}
           editor={editor}
