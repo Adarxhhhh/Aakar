@@ -4,6 +4,8 @@ const BASE = 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: './e2e',
+  // Pictures of the board, one set for each engine. Kept outside `e2e/` so that they are found wherever the tests are copied to.
+  snapshotPathTemplate: 'e2e-snapshots/{testFileName}/{arg}-{projectName}{ext}',
   forbidOnly: Boolean(process.env.CI),
   // In CI, failures also show up as annotations on the run.
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],

@@ -1,6 +1,7 @@
 /** Sizes the two canvases, repaints them when the editor changes, and forwards input to it. */
 import { useEffect, type RefObject } from 'react';
 import type { Editor, PointerInput } from '../../editor/editor';
+import { Pinch } from '../../editor/pinch';
 import { framePoints } from '../../editor/handles';
 import { corners } from '../../engine';
 import { BitmapCache } from '../../render/cache';
@@ -159,7 +160,26 @@ export function useCanvases(
 
     // One pointer at a time: a second finger or a resting palm must not steer the gesture.
     let pointer: number | null = null;
+    // Two fingers pan and zoom, and draw nothing.
+    const twoFingers = new Pinch();
+    const isTouch = (event: PointerEvent) => event.pointerType === 'touch';
+    const grab = (event: PointerEvent) => {
+      // A pointer that is already gone, as with an event made by a test, cannot be captured, and needs no capture.
+      try {
+        overlay.setPointerCapture(event.pointerId);
+      } catch {
+        // Moves are still heard while the finger is over the board.
+      }
+    };
     const onDown = (event: PointerEvent) => {
+      if (isTouch(event) && twoFingers.down(event.pointerId, [local(event).x, local(event).y])) {
+        event.preventDefault();
+        // What the first finger had begun is taken back, so that a pinch never leaves a mark.
+        if (pointer !== null) editor.cancel();
+        pointer = null;
+        grab(event);
+        return;
+      }
       // The right button is for the menu.
       if (pointer !== null || event.button === 2) return;
       event.preventDefault();
@@ -168,18 +188,29 @@ export function useCanvases(
       // A pin is something on top of the board, so a press on one does not reach what is under it.
       if (event.button === 0 && editor.pressPin(local(event))) return;
       pointer = event.pointerId;
-      overlay.setPointerCapture(event.pointerId);
+      grab(event);
       editor.pointerDown(input(event));
     };
     const onMove = (event: PointerEvent) => {
+      if (isTouch(event) && twoFingers.blocked) {
+        const { x, y } = local(event);
+        const change = twoFingers.move(event.pointerId, [x, y]);
+        if (change) {
+          editor.pan(change.dx, change.dy);
+          editor.zoomBy(change.factor, change.at);
+        }
+        return;
+      }
       if (pointer === null || pointer === event.pointerId) editor.pointerMove(input(event));
     };
     const onUp = (event: PointerEvent) => {
+      if (isTouch(event)) twoFingers.up(event.pointerId);
       if (pointer !== event.pointerId) return;
       pointer = null;
       editor.pointerUp(input(event));
     };
     const onCancel = (event: PointerEvent) => {
+      if (isTouch(event)) twoFingers.up(event.pointerId);
       if (pointer !== event.pointerId) return;
       pointer = null;
       editor.cancel();
@@ -237,7 +268,10 @@ export function useCanvases(
       if (used) event.preventDefault();
     };
     const onKeyUp = (event: KeyboardEvent) => editor.keyUp(event);
-    const onBlur = () => editor.keyUp({ code: 'Space' });
+    const onBlur = () => {
+      editor.keyUp({ code: 'Space' });
+      twoFingers.reset();
+    };
 
     const unsubscribe = editor.subscribe(invalidate);
     const sizes = new ResizeObserver(resize);
