@@ -135,28 +135,18 @@ test('fits a phone: the wheel fills the width and gets out of the way, and style
   await accessible(page);
 });
 
-test('on a short screen the templates open as a card of their own, and the wheel leaves nothing behind', async ({
+test('on a short screen the controls lie in a strip above the wheel, and the wheel leaves nothing behind', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
   await start(page);
   await open(page).click();
   await expect(wheel(page)).toBeVisible();
-  const groups = wheel(page).getByRole('button', { name: 'Clients', exact: true });
-  const tall = (await groups.boundingBox())!.height;
-
-  await wheel(page).getByText('Templates', { exact: true }).click();
-  const first = wheel(page).getByRole('button', { name: 'Cache-aside read path' });
-  await expect(first).toBeVisible();
-  // Opening them does not squeeze the groups above, and the card is the front of what is there.
-  expect((await groups.boundingBox())!.height).toBe(tall);
-  const card = (await first.boundingBox())!;
-  expect(card.y).toBeGreaterThan((await groups.boundingBox())!.y + tall);
-  const top = await first.evaluate((button) => {
-    const at = button.getBoundingClientRect();
-    return document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2) === button;
-  });
-  expect(top).toBe(true);
+  const search = (await wheel(page).getByRole('searchbox', { name: 'Find a component' }).boundingBox())!;
+  const groups = (await wheel(page).getByRole('button', { name: 'Clients', exact: true }).boundingBox())!;
+  // The groups sit in a row under the search, at their full height.
+  expect(groups.y).toBeGreaterThan(search.y + search.height);
+  expect(groups.height).toBeGreaterThanOrEqual(24);
   await accessible(page);
 
   await wheel(page).getByRole('button', { name: 'Close library' }).click();

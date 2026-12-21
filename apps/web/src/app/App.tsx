@@ -319,9 +319,6 @@ export function App() {
             wheelWanted && (
               <Dial
                 editor={editor}
-                session={session}
-                boardId={state.boardId}
-                selected={ui.selected}
                 find={sidebar.find}
                 open={sidebar.open}
                 onClose={sidebar.close}

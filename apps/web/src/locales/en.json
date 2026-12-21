@@ -216,16 +216,7 @@
     "turn": "Scroll, drag or use the up and down keys to turn the wheel.",
     "matches_one": "{{count}} match",
     "matches_other": "{{count}} matches",
-    "broken": "The component list could not be read. You can still draw boxes and name them.",
-    "templates": "Templates",
-    "save": "Save selection as template",
-    "saveHint": "Select some shapes to keep them as a template.",
-    "templateName": "Template name",
-    "keep": "Save",
-    "remove": "Remove template {{name}}",
-    "reallyRemove": "Really remove template {{name}}",
-    "sure": "Remove?",
-    "notSaved": "That template could not be saved. Your board is unchanged."
+    "broken": "The component list could not be read. You can still draw boxes and name them."
   },
   "inspector": {
     "about": "Details of {{name}}",

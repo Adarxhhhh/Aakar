@@ -271,34 +271,6 @@ test('finds things from anywhere with the command palette', async ({ page }) => 
   expect(seen.errors).toEqual([]);
 });
 
-test('inserts a template and saves a selection as another', async ({ page }) => {
-  const seen = watch(page);
-  await open(page);
-  await library(page).getByText('Templates', { exact: true }).click();
-  await library(page).getByRole('button', { name: 'Cache-aside read path' }).click();
-  await expect(page.getByTestId('board-summary')).not.toContainText('Shapes on the board: 0.');
-  const placed = (await exported(page)).elements.length;
-
-  await library(page).getByRole('button', { name: 'Save selection as template' }).click();
-  await library(page).getByRole('textbox', { name: 'Template name' }).fill('Mine');
-  await library(page).getByRole('textbox', { name: 'Template name' }).press('Enter');
-  const mine = library(page).getByRole('button', { name: 'Mine', exact: true });
-  await expect(mine).toBeVisible();
-  await accessible(page);
-
-  await page.reload();
-  await page.getByRole('button', { name: 'Components', exact: true }).click();
-  await library(page).getByText('Templates', { exact: true }).click();
-  await mine.click();
-  await saved(page);
-  expect((await exported(page)).elements).toHaveLength(placed * 2);
-
-  await library(page).getByRole('button', { name: 'Remove template Mine' }).click();
-  await library(page).getByRole('button', { name: 'Really remove template Mine' }).click();
-  await expect(mine).toHaveCount(0);
-  expect(seen.errors).toEqual([]);
-});
-
 test('has readable panels in the dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page);

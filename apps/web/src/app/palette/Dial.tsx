@@ -1,20 +1,16 @@
 /**
  * The component library (section 5.3) as half a wheel on the board's left edge. The components sit as
  * capsules round the arc and the wheel turns, by wheel, drag, arrow keys or search, to bring one to the
- * middle. Inside the curve are the search, the groups and the templates.
+ * middle. Inside the curve are the search and the groups.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
 import { COMPONENTS, GROUPS, type ComponentDef } from '../../palette/catalogue';
 import { search } from '../../palette/search';
-import { TEMPLATES } from '../../palette/templates';
-import type { Session } from '../../storage/session';
 import { COMPONENT_MIME } from '../board/useClipboard';
 import { ComponentIcon } from './ComponentIcon';
-import { insertSaved } from './insert';
 import styles from './palette.module.css';
-import { useTemplates } from './useTemplates';
 
 const CHOICES = COMPONENTS.map((def) => ({ def, label: def.name, words: [...def.tech, ...def.also] }));
 const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 };
@@ -36,110 +32,6 @@ export function techNamed(def: ComponentDef, query: string): string | undefined 
   return wanted.length > 2 ? def.tech.find((tech) => tech.toLowerCase().startsWith(wanted)) : undefined;
 }
 
-function SaveTemplate({
-  editor,
-  session,
-  selected,
-  onSaved,
-}: Readonly<{ editor: Editor; session: Session; selected: number; onSaved: () => void }>) {
-  const { t } = useTranslation();
-  const [name, setName] = useState<string | null>(null);
-
-  if (name === null || !selected) {
-    return (
-      <>
-        <button type="button" className={styles.button} disabled={!selected} onClick={() => setName('')}>
-          {t('palette.save')}
-        </button>
-        {!selected && <p className={styles.hint}>{t('palette.saveHint')}</p>}
-      </>
-    );
-  }
-  return (
-    <form
-      className={styles.saving}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!name.trim()) return;
-        void session.saveTemplate(name).then((saved) => {
-          if (!saved) session.notify({ key: 'palette.notSaved' });
-          onSaved();
-        });
-        setName(null);
-        editor.finish();
-      }}
-    >
-      <input
-        className={styles.input}
-        aria-label={t('palette.templateName')}
-        placeholder={t('palette.templateName')}
-        maxLength={60}
-        value={name}
-        // Opened by the button just pressed, so this is where the typing goes.
-        ref={(input) => input?.focus()}
-        onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setName(null);
-        }}
-      />
-      <button type="submit" className={styles.button} disabled={!name.trim()}>
-        {t('palette.keep')}
-      </button>
-    </form>
-  );
-}
-
-function Templates({
-  editor,
-  session,
-  boardId,
-  selected,
-}: Readonly<{ editor: Editor; session: Session; boardId: string | null; selected: number }>) {
-  const { t } = useTranslation();
-  const [saved, refresh] = useTemplates(session, boardId);
-  const [removing, setRemoving] = useState<string | null>(null);
-
-  return (
-    <details className={styles.group}>
-      <summary>{t('palette.templates')}</summary>
-      <div className={styles.drop}>
-        <ul className={styles.list}>
-          {TEMPLATES.map((template) => (
-            <li key={template.id}>
-              <button type="button" className={styles.row} onClick={() => editor.insertTemplate(template)}>
-                {template.name}
-              </button>
-            </li>
-          ))}
-          {saved.map((template) => (
-            <li key={template.id} className={styles.saved}>
-              <button type="button" className={styles.row} onClick={() => void insertSaved(editor, template)}>
-                {template.name}
-              </button>
-              {/* Asked twice, since a template cannot be brought back. */}
-              <button
-                type="button"
-                className={styles.remove}
-                aria-label={t(removing === template.id ? 'palette.reallyRemove' : 'palette.remove', {
-                  name: template.name,
-                })}
-                onBlur={() => setRemoving(null)}
-                onClick={() => {
-                  if (removing !== template.id) setRemoving(template.id);
-                  else void session.removeTemplate(template.id).then(refresh);
-                }}
-              >
-                {removing === template.id ? t('palette.sure') : '×'}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <SaveTemplate editor={editor} session={session} selected={selected} onSaved={refresh} />
-      </div>
-    </details>
-  );
-}
-
 /** A group's first component, as a place to turn the wheel to. */
 const FIRST_OF = new Map(GROUPS.map((group) => [group.id, COMPONENTS.indexOf(group.components[0]!)]));
 
@@ -150,18 +42,12 @@ interface Choice {
 
 export function Dial({
   editor,
-  session,
-  boardId,
-  selected,
   find,
   open,
   onClose,
   onPlaced,
 }: Readonly<{
   editor: Editor;
-  session: Session;
-  boardId: string | null;
-  selected: number;
   /** Goes up each time the search is asked for. */
   find: number;
   open: boolean;
@@ -344,7 +230,6 @@ export function Dial({
             <p className={styles.hint}>{t('palette.turn')}</p>
           </>
         )}
-        <Templates editor={editor} session={session} boardId={boardId} selected={selected} />
       </div>
       <div className={styles.orbit}>
         <ul id="component-list" className={styles.ring} aria-label={t('palette.components')}>
