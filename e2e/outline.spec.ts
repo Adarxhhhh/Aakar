@@ -69,9 +69,11 @@ test('builds, renames and takes apart a diagram with the keyboard alone', async 
 
   /** Joins the focused row to the one named, through the dialog. */
   const join = async (to: RegExp, label: string) => {
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
     const connect = outline(page).getByRole('button', { name: 'Connect to…' });
+    // The buttons work on the row that has the focus, and know it a moment after it has.
+    await expect(connect).toBeEnabled();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     // Safari does not give buttons the focus on Tab.
     if (!(await connect.evaluate((node) => node === document.activeElement))) await connect.focus();
     await page.keyboard.press('Enter');
@@ -94,6 +96,7 @@ test('builds, renames and takes apart a diagram with the keyboard alone', async 
   await expect(row(page, 'Service to SQL database: query')).toBeVisible();
 
   await row(page, 'Service').focus();
+  await expect(outline(page).getByRole('button', { name: 'Rename', exact: true })).toBeEnabled();
   await page.keyboard.press('F2');
   const name = page.getByRole('dialog').getByRole('textbox', { name: 'Name' });
   await expect(name).toBeFocused();
