@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, POLICY_FILE, scanText } from './bundle-rules.mjs';
+import { initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, scanText } from './bundle-rules.mjs';
 
 const dist = fileURLToPath(new URL('../apps/web/dist/', import.meta.url));
 const TEXT = new Set(['.js', '.css', '.html', '.json', '.svg', '.webmanifest', '']);
@@ -18,7 +18,6 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
   for (const problem of scanText(content, {
     library: LIBRARY_CHUNK.test(path),
     model: MODEL_CHUNK.test(path),
-    policy: POLICY_FILE.test(path),
   })) {
     failed = true;
     console.error(`${path}: ${problem}`);

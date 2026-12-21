@@ -32,23 +32,20 @@ const LIBRARY_HOSTS = new Set([
 ]);
 
 /**
- * The hosts a local model is fetched from (`data/local-models.json`). They are in the page's policy, and so in
- * `index.html` and `_headers`, and as text inside the in-browser model's library, which holds a link for every
- * model it knows. They may stand in those and nowhere else.
+ * The hosts a local model is fetched from (`data/local-models.json`), and the places its licences and set-up notes
+ * are linked: the page's policy names them, so they may stand in any file. None is contacted before Download is
+ * pressed; the browser tests prove that.
  */
-const MODEL_HOSTS = new Set(models.allowedHosts.map((origin) => new URL(origin).hostname));
-const MODEL_LIBRARY_HOSTS = new Set([
-  'webgpureport.org',
-  'www.apache.org',
-  'github.com',
-  'raw.githubusercontent.com',
-  'huggingface.co',
-]);
+for (const origin of models.allowedHosts) ALLOWED_HOSTS.add(new URL(origin).hostname);
+for (const { licence } of models.models) ALLOWED_HOSTS.add(new URL(licence.url).hostname);
+ALLOWED_HOSTS.add('docs.ollama.com'); // the link to Ollama's notes on allowed origins
+
+/** Text inside the in-browser model's library, which holds a link for every model it knows. Allowed in its chunks alone. */
+const MODEL_LIBRARY_HOSTS = new Set(['webgpureport.org', 'www.apache.org', 'github.com']);
 
 /** The names the build gives the sentence model's worker and the in-browser model's, which hold those libraries. */
 export const LIBRARY_CHUNK = /(^|[\\/])meaningWorker-[\w-]+\.js$/;
 export const MODEL_CHUNK = /(^|[\\/])(webllm|web-llm|webllmWorker)-[\w-]+\.js$/;
-export const POLICY_FILE = /(^|[\\/])(_headers|index\.html)$/;
 
 const FORBIDDEN = [
   {
@@ -86,15 +83,14 @@ export function initialScripts(html, read) {
   return [...found].map((path) => path.slice(1));
 }
 
-export function scanText(text, { library = false, model = false, policy = false } = {}) {
+export function scanText(text, { library = false, model = false } = {}) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
   for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {
     const name = host.toLowerCase();
     const known =
       ALLOWED_HOSTS.has(name) ||
       (library && LIBRARY_HOSTS.has(name)) ||
-      (model && (MODEL_LIBRARY_HOSTS.has(name) || MODEL_HOSTS.has(name))) ||
-      (policy && MODEL_HOSTS.has(name));
+      (model && MODEL_LIBRARY_HOSTS.has(name));
     if (!known) problems.push(`unexpected host ${host}`);
   }
   return [...new Set(problems)];

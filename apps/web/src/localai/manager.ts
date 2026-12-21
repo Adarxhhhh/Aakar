@@ -9,6 +9,7 @@ import {
   CHROME_LABEL,
   cancelled,
   classify,
+  RouteError,
   isCancel,
   ROUTES,
   type FailureKind,
@@ -61,6 +62,8 @@ export interface LocalState {
   label: string | null;
   /** Whether the browser has agreed to keep the download. `null` until asked. */
   kept: boolean | null;
+  /** The outcome of the last test the person asked for. */
+  tested: 'ok' | 'bad' | null;
   capabilities: Capabilities | null;
 }
 
@@ -75,6 +78,7 @@ const NONE: LocalState = {
   failure: null,
   label: null,
   kept: null,
+  tested: null,
   capabilities: null,
 };
 
@@ -186,21 +190,20 @@ export class LocalModelManager {
     return this.saved.server;
   }
 
-  /** What is remembered, checked against what is really there. Safe to call more than once. */
+  /**
+   * What is remembered. The stored files are not looked at here, as that would load the library for a model that may
+   * not be wanted this visit; they are looked at when the model is woken, and nothing is fetched then without a click.
+   */
   async init(): Promise<void> {
     if (this.started) return;
     this.started = true;
     const { route, size, server, ready, started } = this.saved;
     if (route === 'webllm' && size) {
       const model = modelOf(size);
-      if (ready && (await this.deps.isDownloaded(model))) {
+      if (ready)
         return this.set({ phase: 'ready', route, size, label: model.label, totalMB: model.downloadMB });
-      }
-      if (started || ready) {
-        // Stored data was cleared, or a download stopped midway: what is stored is carried on from.
-        this.save({ ready: false, started: true });
-        return this.set({ phase: 'paused', route, size, totalMB: model.downloadMB });
-      }
+      // A download stopped midway: what is stored is carried on from when the person presses Resume.
+      if (started) return this.set({ phase: 'paused', route, size, totalMB: model.downloadMB });
     } else if (route === 'chrome' && ready) {
       if ((await this.deps.chromeAvailability()) === 'available') {
         return this.set({ phase: 'ready', route, label: CHROME_LABEL });
@@ -315,18 +318,35 @@ export class LocalModelManager {
     }
   }
 
+  /** A short prompt and a tiny JSON task. Throws if the model does not do them. */
+  private async ask(generator: Generator, signal: AbortSignal): Promise<void> {
+    const said = await generator.generate({
+      system: 'You answer with one JSON object and nothing else.',
+      user: 'Return {"ok": true, "word": "ready"}.',
+      schema: SELF_SCHEMA,
+      maxTokens: 40,
+      signal,
+    });
+    const object = firstObject(said) as { ok?: unknown } | undefined;
+    if (object?.ok !== true) throw new Error('The model did not answer the small test.');
+  }
+
+  /** Runs the small test again, for the Test button. */
+  async test(): Promise<boolean> {
+    this.set({ tested: null });
+    try {
+      await this.ask(await this.model(), new AbortController().signal);
+      this.set({ tested: 'ok' });
+    } catch {
+      this.set({ tested: 'bad' });
+    }
+    return this.state.tested === 'ok';
+  }
+
   private async selfTest(generator: Generator, run: AbortController, size: Size | undefined): Promise<void> {
     this.set({ phase: 'testing', fraction: 1 });
     try {
-      const said = await generator.generate({
-        system: 'You answer with one JSON object and nothing else.',
-        user: 'Return {"ok": true, "word": "ready"}.',
-        schema: SELF_SCHEMA,
-        maxTokens: 40,
-        signal: run.signal,
-      });
-      const object = firstObject(said) as { ok?: unknown } | undefined;
-      if (object?.ok !== true) throw new Error('The model did not answer the small test.');
+      await this.ask(generator, run.signal);
     } catch (error) {
       generator.close();
       if (isCancel(error) || run.signal.aborted) throw error;
@@ -457,19 +477,25 @@ export class LocalModelManager {
     this.waking = (async () => {
       try {
         let made: Generator;
-        if (route === 'webllm' && size)
+        if (route === 'webllm' && size) {
+          // Waking is reading from storage. If the files are not all there, nothing is fetched until Resume is pressed.
+          if (!(await this.deps.isDownloaded(modelOf(size)))) {
+            this.save({ ready: false, started: true });
+            this.set({ phase: 'paused', totalMB: modelOf(size).downloadMB });
+            throw new RouteError('network', 'The downloaded model is no longer in storage.');
+          }
           made = await this.deps.loadWebllm(modelOf(size), {
             onProgress: () => undefined,
             signal: run.signal,
           });
-        else if (route === 'chrome') made = await this.deps.openChrome(() => undefined, run.signal);
+        } else if (route === 'chrome') made = await this.deps.openChrome(() => undefined, run.signal);
         else made = this.deps.openServer(this.saved.server?.base ?? '', this.saved.server?.model ?? '');
         this.generator = made;
         this.touch();
         this.set({ phase: 'ready' });
         return made;
       } catch (error) {
-        this.set({ phase: 'ready' });
+        if (this.state.phase === 'waking') this.set({ phase: 'ready' });
         throw error;
       } finally {
         this.waking = null;

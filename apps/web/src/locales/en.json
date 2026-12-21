@@ -315,7 +315,8 @@
     "problem": "New board: {{name}}",
     "outline": "Show or hide the outline",
     "submit": "Submit for feedback",
-    "selfReview": "Self review"
+    "selfReview": "Self review",
+    "localModel": "Set up a local model for written feedback"
   },
   "connect": {
     "label": "Add a component",
@@ -539,7 +540,13 @@
       "built_in": "Built in",
       "drafted_by_model": "Drafted by a model; check it",
       "written_by_user": "Written by you"
-    }
+    },
+    "describe": "Describe this product for me",
+    "describing": "Writing a draft…",
+    "waking": "Waking the model…",
+    "draftedBy": "Draft written by {{model}}. Please read it and change anything that is not right.",
+    "draftFailed": "No draft this time. You can fill the card in yourself.",
+    "describeAbout": "Sends only the name you typed and the level to the model on this device."
   },
   "guide": {
     "good": "What good looks like",
@@ -767,7 +774,16 @@
     "exportHtml": "Export as printable HTML",
     "options": "{{tone}}, {{depth}}, {{how}}",
     "byStep": "one prompt for each step",
-    "inOne": "one prompt for the board"
+    "inOne": "one prompt for the board",
+    "local": "Get written feedback with a local model",
+    "localAbout": "The scores and findings above stay as they are. A small model on this device puts them in warmer words.",
+    "localBanner": "Built-in check, explained by {{model}} on this device.",
+    "writing": "Writing step {{n}} of {{total}} with {{model}}…",
+    "waking": "Waking the model…",
+    "writingCancel": "Stop writing",
+    "localNone": "The written explanation is not available this time; the findings above are complete.",
+    "localStopped": "Stopped. The built-in result is unchanged.",
+    "localFailed": "The local model could not be started. The built-in result is unchanged, and copy and paste still works."
   },
   "selfReview": {
     "open": "Self review",
@@ -791,6 +807,10 @@
       "manual": {
         "name": "Copy and paste",
         "about": "For a deeper review in a chat window of your own."
+      },
+      "local": {
+        "name": "Local model",
+        "about": "Written feedback from a small model on this device. Free and private."
       }
     },
     "local": "Nothing leaves your device.",
@@ -827,7 +847,9 @@
     "copyPrompt": "Copy prompt",
     "get": "Get feedback",
     "copyInstead": "Copy prompt instead",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "localSetup": "Set up the local model below, then press the button.",
+    "getLocal": "Get written feedback"
   },
   "paste": {
     "title": "Paste the reply",
@@ -886,5 +908,114 @@
     "untitled": "a design",
     "steps": "Steps",
     "addressed": "Marked as addressed"
+  },
+  "localModel": {
+    "title": "Written feedback on this device",
+    "open": "Local model",
+    "offer": "Get written feedback on this device. Free, private, no account.",
+    "privacy": "Your board stays on this device. Nothing is sent anywhere, and nothing is fetched until you press Download.",
+    "routes": "How to run it",
+    "route": {
+      "chrome": {
+        "name": "Chrome's built-in AI",
+        "about": "Chrome already keeps a small model for every site. Nothing is stored here."
+      },
+      "webllm": {
+        "name": "In this browser",
+        "about": "A small open model that runs on your graphics card. One download, then it works offline."
+      },
+      "server": {
+        "name": "A server on this computer",
+        "about": "Your own Ollama, or another OpenAI-compatible server. The app never installs or starts anything."
+      }
+    },
+    "none": "This browser cannot run the small model. Try Chrome or Edge, or keep using the built-in check, which works everywhere.",
+    "size": {
+      "label": "Size",
+      "tiny": "Tiny",
+      "light": "Light",
+      "standard": "Standard"
+    },
+    "sizeAbout": {
+      "tiny": "For an older laptop or little memory. Shorter explanations.",
+      "light": "For most laptops with 8 GB of memory.",
+      "standard": "Better quality, bigger download."
+    },
+    "suggested": "Suggested for this device",
+    "sizeLine": "{{download}} to download, about {{memory}} of graphics memory",
+    "licence": "By pressing Download you accept the licence of {{model}}:",
+    "chromeNote": "Chrome may download its model first, once for all sites. Creating a session needs this click.",
+    "download": "Download",
+    "useChrome": "Use Chrome's AI",
+    "notNow": "Not now",
+    "addressLabel": "Address of your server",
+    "addressHint": "Only addresses on this computer are accepted (127.0.0.1 or localhost).",
+    "addressBad": "That is not an address on this computer.",
+    "find": "Find models",
+    "finding": "Looking…",
+    "pick": "Model",
+    "useServer": "Use this model",
+    "serverInstall": "Install Ollama, then run this in a terminal. Aakar never installs or starts anything.",
+    "serverExamples": "For example",
+    "serverOrigins": "If the browser blocks the call, Ollama has to allow this page's address.",
+    "serverOriginsLink": "Ollama's notes on allowed origins",
+    "serverNone": "The server answered, but has no models.",
+    "progress": "{{done}} of {{total}}, {{left}}",
+    "progressNoTime": "{{done}} of {{total}}",
+    "left": {
+      "under": "less than a minute left",
+      "minutes_one": "about {{count}} minute left",
+      "minutes_other": "about {{count}} minutes left"
+    },
+    "chromeProgress": "Chrome is downloading its model: {{percent}}%.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel",
+    "keepDrawing": "Keep drawing",
+    "paused": "Paused at {{percent}}%. What was saved is kept.",
+    "pausedAgain": "The download stopped before it finished. What was saved is kept, and Resume carries on from it.",
+    "testing": "Checking that it works…",
+    "waking": "Waking the model…",
+    "ready": "Ready: {{model}}",
+    "readyAbout": "Written feedback can now be added to any built-in result. It never changes a score.",
+    "space": "Space used: about {{size}}",
+    "keep": "Keep the download",
+    "keepWhy": "Your browser may clear stored data when space runs low. Asking it to keep the model means you will not have to download it again.",
+    "kept": "The browser will keep it.",
+    "notKept": "The browser did not promise to keep it. It still works, and may need downloading again if space runs low.",
+    "chromeManaged": "Chrome keeps this model for every site. Remove it in Chrome's own settings.",
+    "test": "Test",
+    "testOk": "The model answered the small test.",
+    "testBad": "The model did not pass the small test.",
+    "remove": "Remove downloaded model",
+    "removed": "The model was removed.",
+    "done": "Done",
+    "back": "Back",
+    "tryAgain": "Try again",
+    "useSmaller": "Use {{size}} instead",
+    "copyInstead": "Use copy and paste instead",
+    "builtinStays": "The built-in check and copy and paste still work.",
+    "failure": {
+      "space": "There is not enough room on this device to keep the model. Free some space, or try a smaller size.",
+      "offline": "You are offline. Your board is safe and fully usable, and the built-in check still works. Downloading a model needs a connection.",
+      "gpu": "This browser cannot run the small model. Try Chrome or Edge, or keep using the built-in check, which works everywhere.",
+      "memory": "The model needed more memory than this device could give it.",
+      "blocked": "This page's security rules refused part of the download, so nothing was lost but it could not finish.",
+      "integrity": "The downloaded files were not the ones expected, so they were not used.",
+      "network": "The download stopped before it finished. What was saved is kept, so you can try again from there.",
+      "unreachable": "We could not find a server on this computer. Start Ollama, or choose the small model in the browser.",
+      "selftest": "The model started but did not pass a small test, so it was not used.",
+      "other": "The model could not be set up this time."
+    },
+    "chip": {
+      "downloading": "Downloading {{percent}}%",
+      "paused": "Download paused",
+      "testing": "Testing…",
+      "waking": "Waking the model…",
+      "ready": "Local model ready",
+      "failed": "Local model: needs a look",
+      "label": "Local model: {{state}}"
+    },
+    "detail": "Details: {{detail}}"
   }
 }

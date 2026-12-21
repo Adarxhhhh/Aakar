@@ -1,6 +1,10 @@
 /** The open board's reviews, and making one. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { check } from '../../check/run';
+import { explain, labelled, type Explaining } from '../../localai/explain';
+import { localModel } from '../../localai/browser';
+import { classify, isCancel } from '../../localai/route';
+import { untilVisible } from '../../localai/visible';
 import type { Editor } from '../../editor/editor';
 import { browserEnvironment } from '../../engine';
 import { loadChecks, loadVectors } from '../../interview/library';
@@ -15,7 +19,7 @@ import type { PreviousReview } from '../../serialize/digest';
 import { slug } from '../../files/archive';
 import i18n from '../i18n';
 import { download } from '../download';
-import type { ReviewOptions, ReviewRecord } from '../../review/record';
+import { makeRecord, type ReviewOptions, type ReviewRecord } from '../../review/record';
 import { selfEvents, type Ratings } from '../../review/self';
 import { buildReview, type Review } from '../../serialize/reviewInput';
 import { logError } from '../../shared/logger';
@@ -23,7 +27,24 @@ import { saveAsZip, saveToFolder } from './packet';
 import type { Session, SessionState } from '../../storage/session';
 
 /** `empty`: nothing to check yet. `unsaved`: shown, but the board cannot be written to. */
-export type ReviewStatus = 'idle' | 'preparing' | 'complete' | 'empty' | 'failed' | 'cancelled' | 'unsaved';
+export type ReviewStatus =
+  | 'idle'
+  | 'preparing'
+  | 'writing'
+  | 'complete'
+  | 'empty'
+  | 'failed'
+  | 'cancelled'
+  | 'unsaved'
+  | 'localFailed'
+  | 'localNone';
+
+/** Where written feedback has got to: the step being written, of how many, and by which model. */
+export interface Writing {
+  n: number;
+  total: number;
+  model: string | null;
+}
 
 export interface SelfReviewing {
   review: Review;
@@ -60,6 +81,9 @@ export function useReviews(
   /** A review of a board that could not keep it. */
   const [passing, setPassing] = useState<{ boardId: string; record: ReviewRecord } | null>(null);
   const [preflight, setPreflight] = useState<Preflighting | null>(null);
+  /** The review being written by a local model, with the steps done so far, shown in place of the saved one. */
+  const [live, setLive] = useState<ReviewRecord | null>(null);
+  const [writing, setWriting] = useState<Writing | null>(null);
   const running = useRef<AbortController | null>(null);
   const [pinsOn, setPinsOn] = useState(false);
   /** The suggestion a pin was clicked for; `n` makes the same pin clicked twice count twice. */
@@ -89,6 +113,8 @@ export function useReviews(
     setChosen(null);
     setRating(null);
     setPreflight(null);
+    setLive(null);
+    setWriting(null);
     setPinsOn(false);
     setFocus(null);
   }
@@ -153,9 +179,95 @@ export function useReviews(
     }
   };
 
+  /**
+   * Asks the local model to put a built-in review into words, one step at a time, showing each step as it is written.
+   * Every score and finding stays the built-in check's. A step the model cannot write keeps the check's own wording.
+   */
+  const write = async (source: ReviewRecord, board: string, abort: AbortController) => {
+    const id = browserEnvironment.id();
+    const now = Date.now();
+    let latest: Explaining | undefined;
+    let model: string | null = null;
+    const made = (explained: Explaining) =>
+      makeRecord({
+        ...source,
+        id,
+        createdAt: now,
+        engine: 'local',
+        model: model ?? undefined,
+        events: model ? labelled(explained.events, model) : explained.events,
+        addressed: [],
+      });
+    setStatus('writing');
+    setWriting({ n: 0, total: 0, model: null });
+    try {
+      let generator = await localModel.model();
+      model = generator.label;
+      const hooks = {
+        signal: abort.signal,
+        visible: () => untilVisible(abort.signal),
+        onStart: (_: string, at: number, total: number) => setWriting({ n: at + 1, total, model }),
+        onStep: (explained: Explaining) => {
+          latest = explained;
+          setLive(made(explained));
+        },
+      };
+      let result: Explaining;
+      try {
+        result = await explain(source, generator, hooks);
+      } catch (error) {
+        if (abort.signal.aborted || isCancel(error) || classify(error) !== 'gpu') throw error;
+        // The graphics card was lost: the model is loaded again, once, and carries on from the step it was at.
+        generator = await localModel.reload();
+        model = generator.label;
+        result = await explain(source, generator, hooks, latest);
+      }
+      if (!result.written.length) {
+        setLive(null);
+        return setStatus('localNone');
+      }
+      await keep(board, made(result));
+    } catch (error) {
+      const stopped = abort.signal.aborted || isCancel(error);
+      // What was written before a stop is kept: the rest has the check's own wording, so nothing is missing.
+      if (latest?.written.length) await keep(board, made(latest));
+      else {
+        setLive(null);
+        if (!stopped) {
+          logError('written feedback failed', error);
+          setStatus('localFailed');
+        }
+      }
+    } finally {
+      setWriting(null);
+    }
+  };
+
   return {
     list,
     current,
+    /** What the tab shows: a review being written, or else the one chosen. */
+    shown: live && !list.some((one) => one.id === live.id) ? live : current,
+    writing,
+    /** Puts a built-in review into words with the local model. */
+    explainLocally: async (record: ReviewRecord) => {
+      if (!boardId || running.current) return;
+      const abort = new AbortController();
+      running.current = abort;
+      try {
+        await write(record, boardId, abort);
+      } finally {
+        if (running.current === abort) running.current = null;
+      }
+    },
+    /** The built-in check, then the local model's words for it. */
+    runLocal: (review: Review) => {
+      setPreflight(null);
+      return run(async ({ seen }, board) => {
+        await keep(board, seen);
+        await write(seen, board, running.current!);
+      }, review);
+    },
     status,
     rating,
     choose: setChosen,

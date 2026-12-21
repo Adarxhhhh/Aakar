@@ -6,7 +6,13 @@ import { makeRecord, type ReviewEngine, type ReviewOptions, type ReviewRecord } 
 export async function recordOf(
   { input, ids }: Review,
   events: readonly unknown[],
-  { id, now, engine, options }: { id: string; now: number; engine: ReviewEngine; options?: ReviewOptions },
+  {
+    id,
+    now,
+    engine,
+    options,
+    model,
+  }: { id: string; now: number; engine: ReviewEngine; options?: ReviewOptions; model?: string },
 ): Promise<ReviewRecord> {
   const inputHash = await sha256(new TextEncoder().encode(JSON.stringify(input)));
   return makeRecord({
@@ -18,5 +24,6 @@ export async function recordOf(
     input,
     events,
     ...(options ? { options } : {}),
+    ...(model ? { model } : {}),
   });
 }

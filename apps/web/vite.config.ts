@@ -16,6 +16,12 @@ export default defineConfig({
     assetsInlineLimit: 0,
     rollupOptions: {
       output: {
+        // The in-browser model's library is named for what it is, so that the bundle check knows the chunk that may
+        // hold the addresses it lists (`scripts/bundle-rules.mjs`). Its worker is already named after its file.
+        chunkFileNames: (chunk) =>
+          chunk.moduleIds.some((id) => id.includes('@mlc-ai')) && !chunk.name.startsWith('webllm')
+            ? 'assets/webllm-[hash].js'
+            : 'assets/[name]-[hash].js',
         // The meaning judge's vectors are kept apart, so that the service worker can keep them with the model
         // and not fetch them again for every release of the app.
         assetFileNames: (asset) =>

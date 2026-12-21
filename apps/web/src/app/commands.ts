@@ -26,6 +26,7 @@ export interface AppActions {
   openCalculator: () => void;
   openHome: () => void;
   openExport: () => void;
+  openLocalModel: () => void;
   openBoard: (id: string) => void;
   /** Opens the New board dialog, with a problem already chosen if one is given. */
   newBoard: (problem?: Problem) => void;
@@ -170,6 +171,12 @@ export function commandsFor(sources: CommandSources): Command[] {
     ...onBoard,
     { id: 'newBoard', label: t('boards.new'), run: () => app.newBoard() },
     { id: 'home', label: t('boards.home'), run: app.openHome },
+    {
+      id: 'localModel',
+      label: t('commands.localModel'),
+      words: ['ollama', 'ai', 'download'],
+      run: app.openLocalModel,
+    },
     ...THEME_CHOICES.map((choice) => ({
       id: `theme:${choice}`,
       label: t('theme.label', { choice: t(`theme.${choice}`) }),

@@ -17,11 +17,15 @@ import { BoardName } from './BoardName';
 import { CommandPalette } from './CommandPalette';
 import { ExportDialog } from './ExportDialog';
 import { FeedbackPanel } from './feedback/FeedbackPanel';
+import { loadSettings, saveSettings } from './feedback/preflight';
 import { PreflightDialog } from './feedback/PreflightDialog';
 import { SelfReview } from './feedback/SelfReview';
 import { useReviews } from './feedback/useReviews';
 import { useSubmitted } from './feedback/useSubmitted';
 import { Home } from './Home';
+import { LocalModelDialog } from './localmodel/LocalModelDialog';
+import { ModelChip } from './localmodel/ModelChip';
+import { isReady, useLocalModel } from './localmodel/useLocalModel';
 import { InterviewPanel } from './interview/InterviewPanel';
 import { NewBoardDialog } from './interview/NewBoardDialog';
 import { StepBar } from './interview/StepBar';
@@ -29,6 +33,7 @@ import { usePanel } from './interview/useInterview';
 import { Outline } from './outline/Outline';
 import { Calculator } from './palette/Calculator';
 import { Dial } from './palette/Dial';
+import type { ReviewRecord } from '../review/record';
 import { SaveStatus } from './SaveStatus';
 import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { SessionNotices } from './SessionNotices';
@@ -65,6 +70,9 @@ export function App() {
   const [calculating, setCalculating] = useState(false);
   const calculator = usePresence(calculating);
   const [commanding, setCommanding] = useState(false);
+  /** The local model's window, with the review it was opened to write feedback for, if any. */
+  const [modelWindow, setModelWindow] = useState<{ record?: ReviewRecord } | null>(null);
+  const local = useLocalModel();
   const [outlining, setOutlining] = useState(false);
   /** Set while the New board dialog is open, with the problem it was opened for. */
   const [starting, setStarting] = useState<{ problem?: Problem } | null>(null);
@@ -98,6 +106,16 @@ export function App() {
     if (!canSubmit) return;
     panel.show('feedback');
     void reviews.submit();
+  };
+  /** Written feedback for a built-in review: at once if a model is ready, and otherwise after setting one up. */
+  const writeLocally = (record: ReviewRecord) => {
+    if (isReady(local.state)) void reviews.explainLocally(record);
+    else setModelWindow({ record });
+  };
+  const copyPasteInstead = () => {
+    setModelWindow(null);
+    saveSettings({ ...loadSettings(), engine: 'manual' });
+    submit();
   };
   const selfReview = () => {
     if (!canSubmit) return;
@@ -179,6 +197,7 @@ export function App() {
     openCalculator: () => setCalculating(true),
     openHome: () => setHome(true),
     openExport: () => setExporting(true),
+    openLocalModel: () => setModelWindow({}),
     openBoard: (id: string) => {
       setHome(false);
       void session.open(id);
@@ -241,6 +260,7 @@ export function App() {
               {t('export.open')}
             </Button>
           )}
+          <ModelChip onOpen={() => setModelWindow({})} />
           <span className={styles.sep} aria-hidden="true" />
           {onBoard && (
             <Button
@@ -310,7 +330,12 @@ export function App() {
                 panel={panel}
                 unseen={unseen}
                 feedback={
-                  <FeedbackPanel editor={editor} reviews={reviews} problemId={state.meta.problem.id} />
+                  <FeedbackPanel
+                    editor={editor}
+                    reviews={reviews}
+                    problemId={state.meta.problem.id}
+                    onLocal={writeLocally}
+                  />
                 }
               />
             </Slide>
@@ -377,6 +402,7 @@ export function App() {
           flight={reviews.preflight}
           onCancel={reviews.closePreflight}
           onBuiltin={(review) => void reviews.runBuiltin(review)}
+          onLocal={(review) => void reviews.runLocal(review)}
           onSaveManual={(review, events, options) => void reviews.saveManual(review, events, options)}
         />
       )}
@@ -385,6 +411,21 @@ export function App() {
           rating={reviews.rating}
           onSave={(ratings) => void reviews.saveSelfReview(ratings)}
           onClose={reviews.closeSelfReview}
+        />
+      )}
+      {modelWindow && (
+        <LocalModelDialog
+          onClose={() => setModelWindow(null)}
+          onCopyPaste={copyPasteInstead}
+          onReady={
+            modelWindow.record
+              ? () => {
+                  const { record } = modelWindow;
+                  setModelWindow(null);
+                  if (record) void reviews.explainLocally(record);
+                }
+              : undefined
+          }
         />
       )}
       {exporting && <ExportDialog editor={editor} session={session} onClose={() => setExporting(false)} />}

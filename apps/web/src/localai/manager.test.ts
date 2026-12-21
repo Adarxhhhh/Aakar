@@ -339,13 +339,42 @@ describe('later visits', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('offers to resume when the stored files are gone or a download stopped midway', async () => {
+  it('offers to resume, and fetches nothing, when the stored files are gone by the time it is woken', async () => {
     const first = world();
     await new LocalModelManager(first.deps).downloadWebllm('light');
-    const gone = world({ memory: first.deps.memory, isDownloaded: async () => false });
+    const load = vi.fn(async () => generator());
+    const gone = world({ memory: first.deps.memory, isDownloaded: async () => false, loadWebllm: load });
     const manager = new LocalModelManager(gone.deps);
     await manager.init();
+    await expect(manager.model()).rejects.toThrow();
     expect(manager.snapshot()).toMatchObject({ phase: 'paused', size: 'light' });
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('offers to resume a download that stopped midway, from the start of the next visit', async () => {
+    const first = world({
+      loadWebllm: (_, { signal }) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(cancelled()))),
+    });
+    const before = new LocalModelManager(first.deps);
+    const running = before.downloadWebllm('light');
+    await vi.waitFor(() => expect(before.snapshot().phase).toBe('downloading'));
+    const next = new LocalModelManager(world({ memory: first.deps.memory }).deps);
+    await next.init();
+    expect(next.snapshot()).toMatchObject({ phase: 'paused', size: 'light' });
+    before.pause();
+    await running;
+  });
+
+  it('runs the small test again when asked, and says how it went', async () => {
+    let answer = '{"ok": true, "word": "ready"}';
+    const { deps } = world({ loadWebllm: async () => generator(() => answer) });
+    const manager = new LocalModelManager(deps);
+    await manager.downloadWebllm('light');
+    expect(await manager.test()).toBe(true);
+    answer = 'broken';
+    expect(await manager.test()).toBe(false);
+    expect(manager.snapshot().tested).toBe('bad');
   });
 
   it('reads a damaged memory as nothing set up', async () => {
@@ -382,7 +411,10 @@ describe('later visits', () => {
 
   it('loads the model again once after the device was lost', async () => {
     let loads = 0;
-    const { deps } = world({ loadWebllm: async () => (loads++, generator()) });
+    const { deps } = world({
+      isDownloaded: async () => true,
+      loadWebllm: async () => (loads++, generator()),
+    });
     const manager = new LocalModelManager(deps);
     await manager.downloadWebllm('light');
     await manager.reload();

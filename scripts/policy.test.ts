@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, POLICY_FILE, scanText } from './bundle-rules.mjs';
+import { initialScripts, LIBRARY_CHUNK, MODEL_CHUNK, scanText } from './bundle-rules.mjs';
 import { findViolations, isAllowed } from './license-policy.mjs';
 
 const pkg = (name: string) => [{ name }];
@@ -69,8 +69,9 @@ describe('bundle rules', () => {
   });
 
   it('lets the sentence-model library name its own default hosts, and no other file', () => {
-    const text = '"https://huggingface.co" "https://cdn.jsdelivr.net/npm/x"';
-    expect(scanText(text)).toEqual(['unexpected host huggingface.co', 'unexpected host cdn.jsdelivr.net']);
+    // `huggingface.co` is also a host a model is fetched from, so it may be named anywhere.
+    const text = '"https://web.dev" "https://cdn.jsdelivr.net/npm/x"';
+    expect(scanText(text)).toEqual(['unexpected host web.dev', 'unexpected host cdn.jsdelivr.net']);
     expect(scanText(text, { library: true })).toEqual([]);
     expect(scanText('"https://example.org"', { library: true })).toEqual(['unexpected host example.org']);
     expect(scanText('"https://api.openai.com/v1"', { library: true })).toContain('AI vendor host');
@@ -82,23 +83,18 @@ describe('bundle rules', () => {
 describe('the hosts a local model is fetched from', () => {
   const hosts = '"https://huggingface.co" "https://us.aws.cdn.hf.co" "https://raw.githubusercontent.com"';
 
-  it("may be named by the page's policy and by the in-browser model's library, and nowhere else", () => {
-    expect(scanText(hosts)).toHaveLength(3);
-    expect(scanText(hosts, { policy: true })).toEqual([]);
-    expect(
-      scanText('"https://huggingface.co/mlc-ai/x" "https://webgpureport.org/"', { model: true }),
-    ).toEqual([]);
-    expect(scanText('"https://example.org"', { model: true, policy: true })).toEqual([
-      'unexpected host example.org',
-    ]);
+  it("may be named anywhere, being the page's own allowed hosts, and the library's links only in its chunks", () => {
+    expect(scanText(hosts)).toEqual([]);
+    expect(scanText('"https://ai.google.dev/gemma/terms" "https://docs.ollama.com/faq"')).toEqual([]);
+    expect(scanText('"https://webgpureport.org/"')).toEqual(['unexpected host webgpureport.org']);
+    expect(scanText('"https://webgpureport.org/" "https://github.com/x"', { model: true })).toEqual([]);
+    expect(scanText('"https://example.org"', { model: true })).toEqual(['unexpected host example.org']);
     expect(scanText('"https://api.anthropic.com"', { model: true })).toContain('AI vendor host');
   });
 
   it('knows its files by name', () => {
     expect(MODEL_CHUNK.test('/x/dist/assets/webllmWorker-ArwU8IzG.js')).toBe(true);
+    expect(MODEL_CHUNK.test('/x/dist/assets/webllm-ArwU8IzG.js')).toBe(true);
     expect(MODEL_CHUNK.test('/x/dist/assets/index-ArwU8IzG.js')).toBe(false);
-    expect(POLICY_FILE.test('/x/dist/_headers')).toBe(true);
-    expect(POLICY_FILE.test('/x/dist/index.html')).toBe(true);
-    expect(POLICY_FILE.test('/x/dist/assets/index-ArwU8IzG.js')).toBe(false);
   });
 });

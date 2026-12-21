@@ -11,6 +11,7 @@ import app from '../App.module.css';
 import interview from '../interview/interview.module.css';
 import styles from './feedback.module.css';
 import { CompareView } from './CompareView';
+import { useLocalModel } from '../localmodel/useLocalModel';
 import { canPickFolder } from './packet';
 import type { Reviews } from './useReviews';
 
@@ -265,7 +266,8 @@ function ReviewView({
   reviews,
   record,
   problemId,
-}: Readonly<Shared & { problemId: string | undefined }>) {
+  onLocal,
+}: Readonly<Shared & { problemId: string | undefined; onLocal: (record: ReviewRecord) => void }>) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const root = useRef<HTMLDivElement>(null);
@@ -318,6 +320,9 @@ function ReviewView({
       {engine === 'builtin' && <p className={styles.banner}>{t('feedback.banner')}</p>}
       {engine === 'builtin' && noMeaning && <p className={styles.banner}>{t('feedback.noMeaning')}</p>}
       {engine === 'manual' && <p className={styles.banner}>{t('feedback.manualBanner')}</p>}
+      {engine === 'local' && (
+        <p className={styles.banner}>{t('feedback.localBanner', { model: record.model ?? '' })}</p>
+      )}
       <section className={styles.overview} aria-label={t('feedback.overview')}>
         <span className={styles.readiness} data-readiness={readiness(scores.overall)}>
           {t(`feedback.readiness.${readiness(scores.overall)}`)}
@@ -357,6 +362,19 @@ function ReviewView({
           </>
         )}
       </section>
+      {engine === 'builtin' && (
+        <p>
+          <button
+            type="button"
+            className={styles.link}
+            disabled={reviews.status === 'writing' || reviews.status === 'preparing'}
+            onClick={() => onLocal(record)}
+          >
+            {t('feedback.local')}
+          </button>
+          <span className={interview.note}> {t('feedback.localAbout')}</span>
+        </p>
+      )}
       {input.framework.steps
         .filter((one) => input.rubric[one.id])
         .map((one) => {
@@ -439,9 +457,17 @@ export function FeedbackPanel({
   editor,
   reviews,
   problemId,
-}: Readonly<{ editor: Editor; reviews: Reviews; problemId: string | undefined }>) {
+  onLocal,
+}: Readonly<{
+  editor: Editor;
+  reviews: Reviews;
+  problemId: string | undefined;
+  /** Puts a built-in review into words with a local model, setting one up first if need be. */
+  onLocal: (record: ReviewRecord) => void;
+}>) {
   const { t } = useTranslation();
-  const { current, list, status } = reviews;
+  const { current, shown, list, status, writing } = reviews;
+  const model = useLocalModel().state;
   const readOnly = useSyncExternalStore(editor.subscribe, () => editor.ui().readOnly);
   const [comparing, setComparing] = useState(false);
   // Comparing needs two reviews; with fewer, it is back to the one.
@@ -456,7 +482,7 @@ export function FeedbackPanel({
         <button
           type="button"
           className={app.button}
-          disabled={status === 'preparing' || readOnly}
+          disabled={status === 'preparing' || status === 'writing' || readOnly}
           onClick={() => void reviews.startSelfReview()}
         >
           {t('selfReview.open')}
@@ -488,12 +514,18 @@ export function FeedbackPanel({
         {status === 'empty' && t('feedback.empty')}
         {status === 'failed' && t('feedback.failed')}
         {status === 'cancelled' && t('feedback.cancelled')}
+        {status === 'localFailed' && t('feedback.localFailed')}
+        {status === 'localNone' && t('feedback.localNone')}
+        {status === 'writing' &&
+          (model.phase === 'waking' || !writing?.total
+            ? t('feedback.waking')
+            : t('feedback.writing', { n: writing.n, total: writing.total, model: writing.model ?? '' }))}
         {status === 'unsaved' && t('feedback.unsaved')}
         {status === 'complete' && current && t('feedback.ready', { score: current.scores.overall })}
       </output>
-      {status === 'preparing' && (
+      {(status === 'preparing' || status === 'writing') && (
         <button type="button" className={app.button} onClick={reviews.cancel}>
-          {t('feedback.cancel')}
+          {t(status === 'writing' ? 'feedback.writingCancel' : 'feedback.cancel')}
         </button>
       )}
       {!current && status === 'idle' && <p className={interview.note}>{t('feedback.none')}</p>}
@@ -527,11 +559,12 @@ export function FeedbackPanel({
       )}
       {current && !(comparable && comparing) && (
         <ReviewView
-          key={current.id}
+          key={(shown ?? current).id}
           editor={editor}
           reviews={reviews}
-          record={current}
+          record={shown ?? current}
           problemId={problemId}
+          onLocal={onLocal}
         />
       )}
       <ChatPacket reviews={reviews} />
