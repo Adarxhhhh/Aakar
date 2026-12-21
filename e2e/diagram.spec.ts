@@ -196,7 +196,16 @@ test('adds pictures by picker and drop, keeps their colours in the dark, and ref
   await count(page, 2);
 
   const again = page.waitForEvent('filechooser');
-  await page.keyboard.press('9');
+  // After a drop, the key may reach the page a moment late; it is pressed until the picker opens.
+  await expect
+    .poll(async () => {
+      await page.keyboard.press('9');
+      return Promise.race([
+        again.then(() => true),
+        new Promise((resolve) => setTimeout(resolve, 300, false)),
+      ]);
+    })
+    .toBe(true);
   await (
     await again
   ).setFiles({

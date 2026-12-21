@@ -261,11 +261,14 @@ export function useCanvases(
     readMotion();
     resize();
     readTheme();
-    // A face that will not load must not leave the board blank.
-    void loadFonts().finally(() => {
-      fontsReady = true;
-      invalidate(true);
-    });
+    // A face that will not load must not leave the board blank, nor leave the failure unhandled (a reload
+    // cuts a fetch short, and some browsers then reject it).
+    void loadFonts()
+      .catch(() => undefined)
+      .then(() => {
+        fontsReady = true;
+        invalidate(true);
+      });
     const onFonts = () => {
       cache.clear();
       invalidate(true);
