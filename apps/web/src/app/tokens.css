@@ -17,7 +17,15 @@
   --step-data-flow: #cc79a7;
   --step-high-level-design: #56b4e9;
   --step-deep-dives: #d55e00;
+  --hover: #f1f0ec;
   --radius: 10px;
+  --radius-sm: 7px;
+  --radius-md: 8px;
+  --control: 32px;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.1);
+  --shadow-3: 0 12px 40px rgb(0 0 0 / 0.22);
+  --ease: 140ms cubic-bezier(0.2, 0, 0, 1);
   --canvas-filter: none;
 }
 
@@ -34,6 +42,9 @@
     --success: #83c79a;
     --warn: #dcb466;
     --danger: #e59a93;
+    --hover: #2a2a2f;
+    --shadow-2: 0 4px 16px rgb(0 0 0 / 0.4);
+    --shadow-3: 0 12px 40px rgb(0 0 0 / 0.6);
     --canvas-filter: invert(93%) hue-rotate(180deg);
   }
 }
@@ -50,6 +61,9 @@
   --success: #83c79a;
   --warn: #dcb466;
   --danger: #e59a93;
+  --hover: #2a2a2f;
+  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.4);
+  --shadow-3: 0 12px 40px rgb(0 0 0 / 0.6);
   --canvas-filter: invert(93%) hue-rotate(180deg);
 }
 
@@ -66,6 +80,28 @@ body {
     14px/1.5 'Inter Variable',
     system-ui,
     sans-serif;
+}
+
+/* Slim scrollbars that sit inside rounded panels instead of running hard against their edges. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--muted) 55%, transparent);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 :focus-visible {
   outline: 2px solid var(--accent);

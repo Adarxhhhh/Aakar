@@ -14,7 +14,21 @@
   border-bottom: 1px solid var(--border);
 }
 .topBar {
-  min-height: 48px;
+  min-height: 52px;
+  box-shadow: var(--shadow-1);
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+.sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: var(--border);
 }
 .banner {
   padding-block: 8px;
@@ -22,18 +36,14 @@
 }
 .name {
   flex: none;
-  margin: 0;
-  font-size: 1.15rem;
+  margin: 0 4px 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
+/* The shared button, under the names the rest of the app already uses. */
 .button {
-  font: inherit;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 6px 12px;
-  white-space: nowrap;
-  cursor: pointer;
+  composes: btn from './ui/ui.module.css';
 }
 
 .short {
@@ -41,21 +51,25 @@
 }
 
 /* On a narrow screen the board's name matters more than the app's. */
-@media (max-width: 560px) {
+@media (max-width: 900px) {
   .long {
     display: none;
   }
   .short {
     display: inline;
   }
-  /* First, so that it is never the one pushed off the edge. */
-  .submit {
-    order: -1;
-    margin-inline-start: 0;
-  }
+}
+@media (max-width: 560px) {
+  /* The tools drop to a row of their own, so that the board's name keeps room. */
   .topBar {
-    gap: 8px;
-    padding: 0 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 8px;
+  }
+  .end {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-inline-start: 0;
   }
   .name {
     position: absolute;
@@ -70,14 +84,20 @@
   flex: 1;
   min-width: 0;
   max-width: 28rem;
-  margin-inline-end: auto;
   font: inherit;
+  font-weight: 600;
   color: var(--text);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
   padding: 5px 8px;
   text-overflow: ellipsis;
+  transition:
+    border-color var(--ease),
+    background-color var(--ease);
+}
+.title:hover:enabled:not(:read-only) {
+  background: var(--hover);
 }
 .title:hover:enabled:not(:read-only),
 .title:focus {
@@ -112,27 +132,13 @@
 .last {
   margin-inline-start: auto;
 }
-.primary,
-.danger {
-  font: inherit;
-  color: var(--surface);
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 6px 12px;
-  cursor: pointer;
+.primary {
+  composes: btn primary from './ui/ui.module.css';
 }
 .danger {
-  background: var(--danger);
-  border-color: var(--danger);
+  composes: btn danger from './ui/ui.module.css';
 }
-.primary:disabled,
-.button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.search,
-.field select {
+.search {
   font: inherit;
   color: var(--text);
   background: var(--surface);

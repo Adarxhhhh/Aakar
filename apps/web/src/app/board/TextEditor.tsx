@@ -26,6 +26,7 @@ function Field({ editor, box }: Readonly<{ editor: Editor; box: TextBox }>) {
     <textarea
       ref={field}
       className={styles.textField}
+      data-bare
       aria-label={t('board.text')}
       defaultValue={box.value}
       spellCheck={false}

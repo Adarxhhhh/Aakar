@@ -93,8 +93,7 @@
   flex-direction: column;
   gap: 4px;
 }
-.form input,
-.form select {
+.form input {
   padding: 6px 10px;
   font: inherit;
   color: var(--text);

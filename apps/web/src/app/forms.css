@@ -1,0 +1,251 @@
+/*
+ * Form controls, drawn by the app rather than the browser, so they look the same everywhere and in
+ * both themes. They are still the browser's own elements, so the keyboard, screen readers and
+ * autofill work as they always did. Marks are made of gradients and borders, which take their
+ * colour from the theme and need nothing fetched.
+ */
+
+/* Dropdowns. */
+select:not([multiple]) {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding-block: 4px;
+  padding-inline: 10px 30px;
+  font: inherit;
+  color: var(--text);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position:
+    calc(100% - 15px) 52%,
+    calc(100% - 10px) 52%;
+  background-size: 5px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+select:not([multiple]):dir(rtl) {
+  padding-inline: 10px 30px;
+  background-position:
+    15px 52%,
+    10px 52%;
+}
+select:not([multiple]):hover:enabled {
+  background-color: var(--hover);
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--border));
+}
+select:not([multiple]):disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+/* The list that opens is the browser's, but it follows the theme. */
+option {
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Text fields: the same quiet hover, and a clear ring when typing. The canvas editor opts out. */
+:is(
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file'],
+    [type='color'],
+    [type='hidden']
+  ),
+  textarea,
+  select
+):not([data-bare]) {
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+:is(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='color'],
+      [type='hidden']
+    ),
+    textarea
+  ):not([data-bare], :disabled, :read-only):hover {
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--border));
+}
+:is(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='color'],
+      [type='hidden']
+    ),
+    textarea,
+    select
+  ):not([data-bare]):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* Checkboxes and radio buttons. */
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: 0 4px 0 0;
+  vertical-align: -3px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--muted) 75%, transparent);
+  border-radius: 4px;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']::after,
+input[type='radio']::after {
+  content: '';
+  scale: 0;
+  transition: scale var(--ease);
+}
+input[type='checkbox']::after {
+  width: 4px;
+  height: 8px;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -1px;
+}
+input[type='radio']::after {
+  width: 6px;
+  height: 6px;
+  background: var(--surface);
+  border-radius: 50%;
+}
+input[type='checkbox']:checked,
+input[type='radio']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type='checkbox']:checked::after,
+input[type='radio']:checked::after {
+  scale: 1;
+}
+input[type='checkbox']:hover:enabled,
+input[type='radio']:hover:enabled {
+  border-color: var(--accent);
+}
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Sliders. */
+input[type='range'] {
+  appearance: none;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+  background: transparent;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 999px;
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 999px;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--shadow-1);
+}
+input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--shadow-1);
+}
+input[type='range']:focus-visible {
+  outline: none;
+}
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+input[type='range']:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Things that open and close: a chevron that turns, in place of the browser's triangle. */
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 9px;
+  vertical-align: 1px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  opacity: 0.7;
+  rotate: -45deg;
+  transition: rotate var(--ease);
+}
+summary:dir(rtl)::before {
+  rotate: 135deg;
+}
+details[open] > summary::before {
+  rotate: 45deg;
+}

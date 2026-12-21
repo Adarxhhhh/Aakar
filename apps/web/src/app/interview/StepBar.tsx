@@ -1,14 +1,18 @@
 /** The steps of the interview and its clock, under the top bar (sections 6.3 and 6.4). */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
 import { frameworkOf, stepOf, type Step } from '../../interview/frameworks';
 import { budget, clock, isRunning, NUDGE_AT, spent, stateOf, total } from '../../interview/timer';
+import { STEP_TOKENS } from '../../render/stepColours';
 import type { Session, SessionState } from '../../storage/session';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/icons';
 import styles from './interview.module.css';
 import { useNow, type Panel } from './useInterview';
 
 const NUDGES = 'aakar.nudges';
+// Only for the plain list on a narrow screen, where an option cannot hold a picture.
 const MARKS = { notStarted: '○', inProgress: '◐', done: '✓' } as const;
 
 const nudgesWanted = () => {
@@ -72,8 +76,14 @@ export function StepBar({
 
   return (
     <div className={styles.stepBar}>
-      <button type="button" className={styles.problem} onClick={() => panel.show('problem')}>
-        {meta.problem.title || t('interview.noProblem')}
+      <button
+        type="button"
+        className={styles.problem}
+        data-empty={meta.problem.title ? undefined : true}
+        onClick={() => panel.show('problem')}
+      >
+        <span className={styles.problemName}>{meta.problem.title || t('interview.noProblem')}</span>
+        <Icon name="chevron" size={16} />
       </button>
       <nav className={styles.steps} aria-label={t('interview.steps')}>
         <ol>
@@ -85,6 +95,7 @@ export function StepBar({
                 <button
                   type="button"
                   className={styles.chip}
+                  style={{ '--step': `var(${STEP_TOKENS[index] ?? '--accent'})` } as CSSProperties}
                   aria-current={step.id === active.id ? 'step' : undefined}
                   title={t('interview.stepTitle', { name: step.title, number: index + 1 })}
                   onClick={(event) => {
@@ -92,8 +103,10 @@ export function StepBar({
                     else choose(step.id);
                   }}
                 >
-                  <span aria-hidden="true">{MARKS[statusOf(step)]}</span>
-                  <span>{step.short}</span>
+                  <span className={styles.badge} data-status={statusOf(step)} aria-hidden="true">
+                    {statusOf(step) === 'done' ? <Icon name="check" size={12} /> : index + 1}
+                  </span>
+                  <span className={styles.chipLabel}>{step.short}</span>
                   <span className={styles.hidden}>{t(`interview.state.${statusOf(step)}`)}</span>
                   <span className={styles.time}>{timeOf(step)}</span>
                   {of !== null && (
@@ -123,43 +136,43 @@ export function StepBar({
         ))}
       </select>
       <div className={styles.clock}>
-        <span role="timer" aria-label={t(left === null ? 'interview.elapsed' : 'interview.left')}>
-          {clock(left ?? elapsed)}
+        <span className={styles.timer} data-running={running || undefined}>
+          <Icon name="timer" size={16} />
+          <span role="timer" aria-label={t(left === null ? 'interview.elapsed' : 'interview.left')}>
+            {clock(left ?? elapsed)}
+          </span>
         </span>
         {meta.mode === 'mock' && left !== null && left <= 0 && <strong>{t('interview.timeUp')}</strong>}
-        <button
-          type="button"
-          className={styles.action}
+        <Button
+          size="sm"
+          icon={running ? 'pause' : 'play'}
           disabled={readOnly}
           onClick={() => void (running ? session.pauseTimer() : session.startTimer())}
         >
           {t(running ? 'interview.pause' : 'interview.start')}
-        </button>
+        </Button>
       </div>
-      <button
-        type="button"
-        className={styles.action}
+      <Button
+        size="sm"
+        icon="colours"
+        collapse="wide"
         aria-pressed={stepColours}
         onClick={() => editor.toggleStepColours()}
       >
         {t('interview.colours')}
-      </button>
-      <button type="button" className={styles.action} aria-pressed={panel.open} onClick={panel.toggle}>
+      </Button>
+      <Button size="sm" icon="notes" collapse="wide" aria-pressed={panel.open} onClick={panel.toggle}>
         {t('interview.panel')}
-      </button>
+      </Button>
       {nudge && (
         <output className={styles.nudge}>
           <span>{t('interview.nudge', { name: active.title })}</span>
-          <button
-            type="button"
-            className={styles.action}
-            onClick={() => setDismissed([...dismissed, nudged])}
-          >
+          <Button size="sm" onClick={() => setDismissed([...dismissed, nudged])}>
             {t('interview.dismiss')}
-          </button>
-          <button type="button" className={styles.action} onClick={silence}>
+          </Button>
+          <Button size="sm" onClick={silence}>
             {t('interview.noNudges')}
-          </button>
+          </Button>
         </output>
       )}
     </div>

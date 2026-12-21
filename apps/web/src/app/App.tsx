@@ -33,9 +33,13 @@ import { SaveStatus } from './SaveStatus';
 import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { SessionNotices } from './SessionNotices';
 import { copyPicture, PLAIN, savePicture } from './share';
-import { applyTheme, loadTheme, nextTheme } from './theme';
+import { applyTheme, loadTheme, nextTheme, type ThemeChoice } from './theme';
+import { Button, IconButton } from './ui/Button';
+import type { IconName } from './ui/icons';
 import { useSession } from './useSession';
 import { useSidebar } from './useSidebar';
+
+const THEME_ICON: Record<ThemeChoice, IconName> = { system: 'auto', light: 'sun', dark: 'moon' };
 
 function createEditor(): Editor {
   const editor = new Editor(new Engine(browserEnvironment, canvasMeasure()), browserEnvironment);
@@ -189,69 +193,67 @@ export function App() {
     <div className={styles.shell}>
       <header className={styles.topBar}>
         <h1 className={styles.name}>{APP_NAME}</h1>
-        <button
-          type="button"
-          className={styles.button}
+        <Button
+          icon="boards"
+          collapse
           aria-pressed={home}
           disabled={!state.boardId}
           onClick={() => setHome(!home)}
         >
           {t('boards.open')}
-        </button>
+        </Button>
         {onBoard && <BoardName session={session} state={state} />}
-        {onBoard && !ui.readOnly && (
-          <>
-            <button
-              type="button"
-              className={styles.button}
-              aria-pressed={sidebar.open}
-              onClick={toggleSidebar}
+        <div className={styles.end}>
+          {onBoard && !ui.readOnly && (
+            <>
+              <Button
+                variant="ghost"
+                icon="components"
+                collapse
+                aria-pressed={sidebar.open}
+                onClick={toggleSidebar}
+              >
+                {t('palette.open')}
+              </Button>
+              <Button
+                variant="ghost"
+                icon="calculator"
+                collapse
+                aria-pressed={calculating}
+                onClick={() => setCalculating(!calculating)}
+              >
+                {t('calculator.open')}
+              </Button>
+            </>
+          )}
+          <Button variant="ghost" icon="search" collapse onClick={() => setCommanding(true)}>
+            {t('commands.button')}
+          </Button>
+          {!home && (
+            <Button icon="export" collapse disabled={!exportable} onClick={() => setExporting(true)}>
+              {t('export.open')}
+            </Button>
+          )}
+          <span className={styles.sep} aria-hidden="true" />
+          {onBoard && (
+            <Button
+              variant="primary"
+              icon="send"
+              disabled={ui.readOnly}
+              aria-label={t('feedback.submit')}
+              aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+              onClick={submit}
             >
-              {t('palette.open')}
-            </button>
-            <button
-              type="button"
-              className={styles.button}
-              aria-pressed={calculating}
-              onClick={() => setCalculating(!calculating)}
-            >
-              {t('calculator.open')}
-            </button>
-          </>
-        )}
-        <button type="button" className={styles.button} onClick={() => setCommanding(true)}>
-          {t('commands.button')}
-        </button>
-        {!home && (
-          <button
-            type="button"
-            className={styles.button}
-            disabled={!exportable}
-            onClick={() => setExporting(true)}
-          >
-            {t('export.open')}
-          </button>
-        )}
-        {onBoard && (
-          <button
-            type="button"
-            className={`${styles.primary} ${styles.submit} ${styles.last}`}
-            disabled={ui.readOnly}
-            aria-label={t('feedback.submit')}
-            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-            onClick={submit}
-          >
-            <span className={styles.long}>{t('feedback.submit')}</span>
-            <span className={styles.short}>{t('feedback.submitShort')}</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className={onBoard ? styles.button : `${styles.button} ${styles.last}`}
-          onClick={() => setTheme(nextTheme)}
-        >
-          {t('theme.label', { choice: t(`theme.${theme}`) })}
-        </button>
+              <span className={styles.long}>{t('feedback.submit')}</span>
+              <span className={styles.short}>{t('feedback.submitShort')}</span>
+            </Button>
+          )}
+          <IconButton
+            label={t('theme.label', { choice: t(`theme.${theme}`) })}
+            icon={THEME_ICON[theme]}
+            onClick={() => setTheme(nextTheme)}
+          />
+        </div>
       </header>
       {update && (
         <output className={styles.banner}>

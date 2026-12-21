@@ -7,6 +7,7 @@ import { App } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import i18n from './app/i18n';
 import './app/tokens.css';
+import './app/forms.css';
 import { APP_NAME } from './shared/appName';
 import { isFramed } from './shared/framing';
 

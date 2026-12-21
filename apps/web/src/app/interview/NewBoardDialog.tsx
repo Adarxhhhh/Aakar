@@ -14,6 +14,7 @@ import type { BoardSetup } from '../../storage/session';
 import app from '../App.module.css';
 import { BriefFields, BriefText, isBlank } from './Brief';
 import styles from './interview.module.css';
+import { Button } from '../ui/Button';
 import { ProblemList } from './ProblemList';
 
 const TIMES = ['35', '45', '60', ''] as const;
@@ -92,142 +93,144 @@ export function NewBoardDialog({
           start();
         }}
       >
-        <h2 id="new-board-title">{t('newBoard.title')}</h2>
-        <label className={styles.text}>
-          <span>{t('newBoard.problem')}</span>
-          <input
-            className={styles.input}
-            maxLength={200}
-            placeholder={t('newBoard.problemExample')}
-            value={typed}
-            autoFocus
-            onChange={(event) => name(event.target.value)}
-          />
-        </label>
-        <label className={styles.check}>
-          <input type="checkbox" checked={own} onChange={(event) => setOwn(event.target.checked)} />
-          {t('newBoard.own')}
-        </label>
-        {!own && match.kind === 'close' && named && (
-          <p>
-            <button type="button" className={styles.action} onClick={() => pick(match.problem)}>
-              {t('newBoard.didYouMean', { name: match.problem.title })}
-            </button>
-          </p>
-        )}
-        {!own && !found && (
-          <>
-            {match.kind === 'none' && named && !narrowed && (
-              <p className={styles.suggestions}>
-                {t('newBoard.closest')}
-                {match.suggestions.map((problem) => (
-                  <button
-                    key={problem.id}
-                    type="button"
-                    className={styles.action}
-                    onClick={() => pick(problem)}
-                  >
-                    {problem.title}
-                  </button>
+        <div className={styles.dialogHead}>
+          <h2 id="new-board-title">{t('newBoard.title')}</h2>
+        </div>
+        <div className={styles.dialogBody}>
+          <label className={styles.text}>
+            <span>{t('newBoard.problem')}</span>
+            <input
+              className={styles.input}
+              maxLength={200}
+              placeholder={t('newBoard.problemExample')}
+              value={typed}
+              autoFocus
+              onChange={(event) => name(event.target.value)}
+            />
+          </label>
+          <label className={styles.check}>
+            <input type="checkbox" checked={own} onChange={(event) => setOwn(event.target.checked)} />
+            {t('newBoard.own')}
+          </label>
+          <div className={styles.choices}>
+            <label>
+              {t('newBoard.level')}
+              <select
+                className={styles.input}
+                value={level}
+                onChange={(event) => setLevel(event.target.value as Level)}
+              >
+                {LEVELS.map((one) => (
+                  <option key={one} value={one}>
+                    {t(`level.${one}`)}
+                  </option>
                 ))}
-              </p>
-            )}
-            {/* With a name of one's own, the card comes next, not the whole list. */}
-            {(!named || narrowed) && (
-              <ProblemList problems={PROBLEMS} query={typed} done={done} onPick={pick} />
-            )}
-          </>
-        )}
-        {(own || named) && (
-          <section className={styles.card} aria-label={t('brief.title')}>
-            <h3>{found ? t('brief.titleOf', { name: found.title }) : t('brief.title')}</h3>
-            {!found && (
-              <label className={styles.text}>
-                <span>{t('interview.statement')}</span>
-                <textarea
-                  className={styles.input}
-                  rows={3}
-                  maxLength={10_000}
-                  placeholder={t('interview.statementExample')}
-                  value={statement}
-                  onChange={(event) => setStatement(event.target.value)}
-                />
-              </label>
-            )}
-            {rewriting || !found ? (
-              <BriefFields brief={brief} onChange={setEdited} />
-            ) : (
-              <>
-                <BriefText brief={brief} />
-                <button type="button" className={styles.action} onClick={() => setRewriting(true)}>
-                  {t('brief.edit')}
-                </button>
-              </>
-            )}
-          </section>
-        )}
-        <div className={styles.choices}>
-          <label>
-            {t('newBoard.level')}
-            <select
-              className={styles.input}
-              value={level}
-              onChange={(event) => setLevel(event.target.value as Level)}
-            >
-              {LEVELS.map((one) => (
-                <option key={one} value={one}>
-                  {t(`level.${one}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('newBoard.framework')}
-            <select
-              className={styles.input}
-              value={frameworkId}
-              onChange={(event) => setFrameworkId(event.target.value)}
-            >
-              {FRAMEWORKS.map((one) => (
-                <option key={one.id} value={one.id}>
-                  {one.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('newBoard.time')}
-            <select
-              className={styles.input}
-              value={time}
-              onChange={(event) => setTime(event.target.value as (typeof TIMES)[number])}
-            >
-              {TIMES.map((one) => (
-                <option key={one} value={one}>
-                  {one ? t('newBoard.minutes', { count: Number(one) }) : t('newBoard.untimed')}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('newBoard.mode')}
-            <select
-              className={styles.input}
-              value={mode}
-              onChange={(event) => setMode(event.target.value as BoardSetup['mode'])}
-            >
-              <option value="practice">{t('mode.practice')}</option>
-              <option value="mock">{t('mode.mock')}</option>
-            </select>
-          </label>
+              </select>
+            </label>
+            <label>
+              {t('newBoard.framework')}
+              <select
+                className={styles.input}
+                value={frameworkId}
+                onChange={(event) => setFrameworkId(event.target.value)}
+              >
+                {FRAMEWORKS.map((one) => (
+                  <option key={one.id} value={one.id}>
+                    {one.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('newBoard.time')}
+              <select
+                className={styles.input}
+                value={time}
+                onChange={(event) => setTime(event.target.value as (typeof TIMES)[number])}
+              >
+                {TIMES.map((one) => (
+                  <option key={one} value={one}>
+                    {one ? t('newBoard.minutes', { count: Number(one) }) : t('newBoard.untimed')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('newBoard.mode')}
+              <select
+                className={styles.input}
+                value={mode}
+                onChange={(event) => setMode(event.target.value as BoardSetup['mode'])}
+              >
+                <option value="practice">{t('mode.practice')}</option>
+                <option value="mock">{t('mode.mock')}</option>
+              </select>
+            </label>
+          </div>
+          {!own && match.kind === 'close' && named && (
+            <p>
+              <button type="button" className={styles.action} onClick={() => pick(match.problem)}>
+                {t('newBoard.didYouMean', { name: match.problem.title })}
+              </button>
+            </p>
+          )}
+          {!own && !found && (
+            <>
+              {match.kind === 'none' && named && !narrowed && (
+                <p className={styles.suggestions}>
+                  {t('newBoard.closest')}
+                  {match.suggestions.map((problem) => (
+                    <button
+                      key={problem.id}
+                      type="button"
+                      className={styles.action}
+                      onClick={() => pick(problem)}
+                    >
+                      {problem.title}
+                    </button>
+                  ))}
+                </p>
+              )}
+              {/* With a name of one's own, the card comes next, not the whole list. */}
+              {(!named || narrowed) && (
+                <ProblemList problems={PROBLEMS} query={typed} done={done} onPick={pick} />
+              )}
+            </>
+          )}
+          {(own || named) && (
+            <section className={styles.card} aria-label={t('brief.title')}>
+              <h3>{found ? t('brief.titleOf', { name: found.title }) : t('brief.title')}</h3>
+              {!found && (
+                <label className={styles.text}>
+                  <span>{t('interview.statement')}</span>
+                  <textarea
+                    className={styles.input}
+                    rows={3}
+                    maxLength={10_000}
+                    placeholder={t('interview.statementExample')}
+                    value={statement}
+                    onChange={(event) => setStatement(event.target.value)}
+                  />
+                </label>
+              )}
+              {rewriting || !found ? (
+                <BriefFields brief={brief} onChange={setEdited} />
+              ) : (
+                <>
+                  <BriefText brief={brief} />
+                  <button type="button" className={styles.action} onClick={() => setRewriting(true)}>
+                    {t('brief.edit')}
+                  </button>
+                </>
+              )}
+            </section>
+          )}
         </div>
         <div className={styles.buttons}>
-          <button type="button" className={app.button} onClick={onClose}>
-            {t('newBoard.cancel')}
-          </button>
-          <button type="submit" className={app.primary}>
+          <Button onClick={onClose}>{t('newBoard.cancel')}</Button>
+          <Button type="submit" variant="primary">
             {t('newBoard.start')}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>
