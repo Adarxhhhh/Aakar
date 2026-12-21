@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .choose {
   flex: 1;
@@ -10,21 +10,21 @@
 }
 .state {
   display: block;
-  margin: 8px 0;
+  margin: var(--space-2) 0;
 }
 .state:empty {
   margin: 0;
 }
 .banner {
-  padding: 8px 10px;
-  font-size: 12px;
+  padding: var(--space-2) 10px;
+  font-size: var(--text-xs);
   background: var(--accent-soft);
   border-radius: var(--radius);
 }
 .overview,
 .card {
   margin-block: 10px;
-  padding: 10px 12px;
+  padding: 10px var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow-wrap: anywhere;
@@ -33,20 +33,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   cursor: pointer;
 }
 .card h4 {
-  margin: 10px 0 4px;
+  margin: 10px 0 var(--space-1);
 }
 .readiness,
 .status,
 .severity {
   display: inline-block;
-  padding: 0 8px;
-  font-size: 12px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .readiness[data-readiness='strong'],
 .status[data-status='strong'] {
@@ -61,14 +61,14 @@
 }
 .score {
   margin: 6px 0 2px;
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
 }
 .bar {
   display: block;
   height: 6px;
   overflow: hidden;
   background: var(--accent-soft);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 .bar span {
   display: block;
@@ -80,7 +80,7 @@
   padding-left: 18px;
 }
 .list li {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .list li p {
   margin: 2px 0;
@@ -101,12 +101,16 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .chip:hover {
   background: var(--accent-soft);
@@ -130,8 +134,8 @@
 .criteria li {
   display: grid;
   grid-template-columns: 1fr auto;
-  column-gap: 8px;
-  margin-bottom: 8px;
+  column-gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 .criteria .bar,
 .wide {
@@ -145,7 +149,7 @@
   overflow-y: auto;
 }
 .rating {
-  margin: 8px 0;
+  margin: var(--space-2) 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -154,19 +158,19 @@
 }
 .rating dl div {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .rating dd {
   margin: 0;
 }
 .marks {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
 }
 .marks label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 24px;
   cursor: pointer;
 }
@@ -179,15 +183,15 @@
 
 /* The pre-flight dialog, and pasting a reply. */
 .group {
-  margin: 8px 0;
-  padding: 6px 12px 10px;
+  margin: var(--space-2) 0;
+  padding: 6px var(--space-3) 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 .choice {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 6px 0;
   cursor: pointer;
 }
@@ -197,20 +201,20 @@
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 8px 0;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
 }
 .fields label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .preview {
   max-height: 240px;
-  margin: 8px 0;
-  padding: 8px;
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
   overflow: auto;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--surface-2, var(--bg));
@@ -218,16 +222,16 @@
   border-radius: var(--radius);
 }
 .steps {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   padding-left: 20px;
 }
 .paste {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 12px 0 4px;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 var(--space-1);
 }
 .paste textarea {
   font-family: var(--mono, monospace);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }

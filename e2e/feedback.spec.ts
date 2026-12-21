@@ -9,6 +9,9 @@ const { unzipSync } = createRequire(new URL('../apps/web/package.json', import.m
   unzipSync(data: Uint8Array): Record<string, Uint8Array>;
 };
 
+// The first check of a page loads the meaning model, which a busy machine can take a while over.
+const FIRST_CHECK = 30_000;
+
 function watch(page: Page) {
   const errors: string[] = [];
   page.on('console', (m) => {
@@ -89,7 +92,7 @@ test('checks a board, shows where, and keeps the feedback', async ({ page }) => 
   await accessible(page);
   await ask(page);
 
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await expect(overview(page)).toContainText('out of 100');
   await expect(panel(page)).toContainText('cannot judge trade-offs in depth');
   await accessible(page);
@@ -131,7 +134,7 @@ test('saves a prompt and pictures of the board to take to a chat', async ({ page
   await count(page, 3);
   await page.keyboard.press('ControlOrMeta+Shift+Enter');
   await ask(page);
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
 
   const section = panel(page).getByRole('region', { name: 'Get a second opinion from a chat' });
   await expect(section).toContainText('Aakar does not send anything');
@@ -175,7 +178,7 @@ test('cuts a large board into close-ups that can be read', async ({ page }) => {
   await expect(page.getByTestId('board-summary')).not.toContainText('Shapes on the board: 0.');
   await page.keyboard.press('ControlOrMeta+Shift+Enter');
   await ask(page);
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
 
   const waiting = page.waitForEvent('download');
   await panel(page).getByRole('button', { name: 'Download as a .zip' }).click();
@@ -208,7 +211,7 @@ test('takes a self review and keeps both to choose between', async ({ page }) =>
   await count(page, 1);
   await submit(page).click();
   await ask(page);
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
 
   await panel(page).getByRole('button', { name: 'Self review' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rate your own design' });
@@ -245,7 +248,7 @@ test('fills a problem’s circle once it is submitted', async ({ page }) => {
   await count(page, 1);
   await submit(page).click();
   await ask(page);
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   // The reference notes come out only now.
   await expect(panel(page)).toContainText('Notes on this problem');
 
@@ -276,7 +279,7 @@ test('checks offline, in its worker', async ({ page, context, browserName }) => 
   await count(page, 1);
   await submit(page).click();
   await ask(page);
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   expect(errors).toEqual([]);
 });
 
@@ -335,7 +338,7 @@ test('keeps a reply pasted in from a chat of the person’s own', async ({ page,
   await expect(choose).toContainText(`Read feedback on ${events.length} of ${events.length} steps.`);
   await choose.getByRole('button', { name: 'Save feedback' }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await expect(panel(page)).toContainText('written by a chat of your own');
   await expect(panel(page).locator('footer')).toContainText('Manual (pasted)');
   expect(errors).toEqual([]);
@@ -375,7 +378,7 @@ test('finds a requirement said in other words, with the meaning model, and asks 
   await dialog(page).getByRole('group', { name: 'Steps to evaluate' }).getByRole('checkbox').first().check();
   await ask(page);
 
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await expect(panel(page)).toContainText('matching words, meaning and shapes');
   await expect(panel(page)).not.toContainText('Meaning matching was not available');
   await panel(page).locator('details[data-step="requirements"] summary').first().click();

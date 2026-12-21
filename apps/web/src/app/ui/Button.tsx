@@ -5,13 +5,20 @@ import styles from './ui.module.css';
 
 type Variant = 'secondary' | 'primary' | 'ghost' | 'danger';
 
+/** The screen width below which the words give way, by the name each `collapse` goes by. */
+const COLLAPSES = {
+  always: styles.collapse,
+  wide: styles.collapseWide,
+  narrow: styles.collapseNarrow,
+} as const;
+
 type Props = Readonly<
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
     variant?: Variant;
     size?: 'md' | 'sm';
     icon?: IconName;
     /** Wide screens show the words beside the picture; narrow ones show the picture alone. */
-    collapse?: boolean | 'wide';
+    collapse?: boolean | 'wide' | 'narrow';
     children: ReactNode;
   }
 >;
@@ -31,7 +38,7 @@ export function Button({
     styles.btn,
     variant !== 'secondary' && styles[variant],
     size === 'sm' && styles.sm,
-    collapse && icon && (collapse === 'wide' ? styles.collapseWide : styles.collapse),
+    collapse && icon && COLLAPSES[collapse === true ? 'always' : collapse],
     className,
   ]
     .filter(Boolean)

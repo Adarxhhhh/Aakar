@@ -316,6 +316,7 @@ export function App() {
                 boardId={state.boardId}
                 selected={ui.selected}
                 find={sidebar.find}
+                onPlaced={sidebar.placed}
               />
             )
           }

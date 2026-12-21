@@ -71,11 +71,33 @@ export function Board({
   }, [editor]);
 
   const link = () => setLinking(editor.ui().link?.url ?? '');
+  // With the library open, the style panel sits above it in a column of its own, off the drawing. With the
+  // library shut, the board is all there is, so the panel floats over it.
+  const docked = !ui.readOnly && Boolean(sidebar);
+  const stylePanel = (inRail: boolean) =>
+    ui.panel && (
+      <StylePanel
+        editor={editor}
+        steps={steps}
+        panel={ui.panel}
+        docked={inRail}
+        links={{
+          canGroup: ui.canGroup,
+          canUngroup: ui.canUngroup,
+          onLink: ui.linkable ? link : null,
+        }}
+      />
+    );
 
   return (
     <>
       <div className={styles.workspace}>
-        {!ui.readOnly && sidebar}
+        {docked && (
+          <div className={styles.rail}>
+            {stylePanel(true)}
+            {sidebar}
+          </div>
+        )}
         <main className={styles.board} aria-label={t('board.label')}>
           {!ui.readOnly && <Toolbar editor={editor} ui={ui} />}
           <div ref={root} className={styles.canvases}>
@@ -111,18 +133,7 @@ export function Board({
               <p>{t('board.hint')}</p>
             </div>
           )}
-          {ui.panel && (
-            <StylePanel
-              editor={editor}
-              steps={steps}
-              panel={ui.panel}
-              links={{
-                canGroup: ui.canGroup,
-                canUngroup: ui.canUngroup,
-                onLink: ui.linkable ? link : null,
-              }}
-            />
-          )}
+          {ui.panel && !docked && stylePanel(false)}
           {ui.link && (
             <a
               className={styles.linkChip}

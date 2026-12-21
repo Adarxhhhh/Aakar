@@ -8,8 +8,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 16px;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -27,17 +27,17 @@
   flex: none;
   width: 1px;
   height: 20px;
-  margin-inline: 4px;
+  margin-inline: var(--space-1);
   background: var(--border);
 }
 .banner {
-  padding-block: 8px;
+  padding-block: var(--space-2);
   background: var(--accent-soft);
 }
 .name {
   flex: none;
-  margin: 0 4px 0 0;
-  font-size: 1.2rem;
+  margin: 0 var(--space-1) 0 0;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -63,8 +63,8 @@
   /* The tools drop to a row of their own, so that the board's name keeps room. */
   .topBar {
     flex-wrap: wrap;
-    gap: 6px 8px;
-    padding: 6px 8px;
+    gap: 6px var(--space-2);
+    padding: 6px var(--space-2);
   }
   .end {
     flex-basis: 100%;
@@ -90,7 +90,7 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  padding: 5px 8px;
+  padding: 5px var(--space-2);
   text-overflow: ellipsis;
   transition:
     border-color var(--ease),
@@ -116,18 +116,18 @@
 .homeInner {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 24px 16px 96px;
+  padding: var(--space-5) var(--space-4) 96px;
 }
 .homeBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 .homeBar h2 {
-  margin: 0 12px 0 0;
-  font-size: 1.2rem;
+  margin: 0 var(--space-3) 0 0;
+  font-size: var(--text-lg);
 }
 .last {
   margin-inline-start: auto;
@@ -154,13 +154,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 16px;
-  margin: 8px 0 24px;
+  gap: var(--space-4);
+  margin: var(--space-2) 0 var(--space-5);
   padding: 0;
   list-style: none;
 }
@@ -168,7 +168,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 8px;
+  padding: var(--space-2);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -197,9 +197,9 @@
   margin-bottom: 6px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   background: var(--bg);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 .thumbnail img {
   width: 100%;
@@ -214,36 +214,40 @@
 }
 .when,
 .usage {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .quiet {
   align-self: flex-end;
   min-height: 24px;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 7px;
-  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-2);
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .quiet:hover {
   color: var(--danger);
 }
 .confirm p {
-  margin: 8px 0;
+  margin: var(--space-2) 0;
 }
 .advanced {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 .advanced summary {
   cursor: pointer;
 }
 .advanced h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .files {
   padding: 0;
@@ -253,8 +257,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
   overflow-wrap: anywhere;
 }
 
@@ -262,37 +266,37 @@
 .dialog {
   width: min(360px, calc(100% - 32px));
   box-sizing: border-box;
-  padding: 16px 20px;
+  padding: var(--space-4) 20px;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-3);
 }
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.3);
 }
 .dialog h2 {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
 }
 .fields {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 8px 12px 12px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -305,16 +309,16 @@
   margin: 0;
   width: min(360px, calc(100% - 32px));
   box-sizing: border-box;
-  padding: 16px 20px;
+  padding: var(--space-4) 20px;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-3);
 }
 .stopped h2 {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
 }
 .notice button {
   flex: none;
@@ -322,7 +326,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .notices {
   position: absolute;
@@ -333,20 +337,20 @@
   translate: -50% 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   width: max-content;
   max-width: min(560px, calc(100% - 32px));
 }
 .notice {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+  box-shadow: var(--shadow-2);
 }
 
 /* The command palette. */
@@ -362,24 +366,28 @@
 .commandList {
   max-height: 50vh;
   overflow-y: auto;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 .commandList li {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .commandList li:hover,
 .commandList li[aria-selected='true'] {
   background: var(--accent-soft);
 }
 .commandHint {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
   white-space: nowrap;
 }

@@ -26,7 +26,8 @@ function Row({
   def,
   tech,
   current,
-}: Readonly<{ editor: Editor; def: ComponentDef; tech?: string; current?: boolean }>) {
+  onPlaced,
+}: Readonly<{ editor: Editor; def: ComponentDef; tech?: string; current?: boolean; onPlaced: () => void }>) {
   const drag = (event: DragEvent) => {
     event.dataTransfer.setData(COMPONENT_MIME, def.kind);
     event.dataTransfer.effectAllowed = 'copy';
@@ -40,7 +41,10 @@ function Row({
         aria-current={current}
         draggable
         onDragStart={drag}
-        onClick={() => editor.placeComponent(def.kind, { tech })}
+        onClick={() => {
+          editor.placeComponent(def.kind, { tech });
+          onPlaced();
+        }}
       >
         <ComponentIcon kind={def.kind} />
         <span>{def.name}</span>
@@ -158,6 +162,7 @@ export function Sidebar({
   boardId,
   selected,
   find,
+  onPlaced,
 }: Readonly<{
   editor: Editor;
   session: Session;
@@ -165,6 +170,8 @@ export function Sidebar({
   selected: number;
   /** Goes up each time the search is asked for. */
   find: number;
+  /** Called once a component has been placed. */
+  onPlaced: () => void;
 }>) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -204,6 +211,7 @@ export function Sidebar({
             setActive((Math.min(active, matches.length - 1) + step + matches.length) % matches.length);
           } else if (event.key === 'Enter' && current) {
             editor.placeComponent(current.kind, { tech: techNamed(current, query) });
+            onPlaced();
             // Ready for the next one.
             field.current?.select();
           } else if (event.key === 'Escape') {
@@ -224,6 +232,7 @@ export function Sidebar({
                   def={def}
                   tech={techNamed(def, query)}
                   current={def === current}
+                  onPlaced={onPlaced}
                 />
               ))}
             </ul>
@@ -236,7 +245,7 @@ export function Sidebar({
                 <summary>{group.name}</summary>
                 <ul className={styles.list}>
                   {group.components.map((def) => (
-                    <Row key={def.kind} editor={editor} def={def} />
+                    <Row key={def.kind} editor={editor} def={def} onPlaced={onPlaced} />
                   ))}
                 </ul>
               </details>

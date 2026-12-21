@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { arrowheadSchema, type ElementOf } from '../../engine';
 import type { Editor, PanelState } from '../../editor/editor';
@@ -156,9 +156,12 @@ export function StylePanel({
   panel,
   links,
   steps,
+  docked = false,
 }: Readonly<{
   editor: Editor;
   panel: PanelState;
+  /** In the column above the library, rather than floating over the board. */
+  docked?: boolean;
   /** What can be done with the selection as a whole. */
   links: { canGroup: boolean; canUngroup: boolean; onLink: (() => void) | null };
   /** The steps the selection can be moved to. */
@@ -166,9 +169,25 @@ export function StylePanel({
 }>) {
   const { t } = useTranslation();
   const { style, selected } = panel;
+  // Floating on a narrow screen, it shrinks to one button until it is asked for.
+  const [open, setOpen] = useState(false);
 
   return (
-    <aside className={styles.panel} aria-label={t('style.label')}>
+    <aside
+      className={docked ? styles.docked : styles.panel}
+      aria-label={t('style.label')}
+      data-open={docked || open}
+    >
+      {!docked && (
+        <button
+          type="button"
+          className={styles.styleToggle}
+          aria-expanded={open}
+          onClick={() => setOpen((now) => !now)}
+        >
+          {t('style.label')}
+        </button>
+      )}
       {panel.colour && (
         <ColourField
           name={t('style.stroke')}

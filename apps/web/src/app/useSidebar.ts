@@ -35,5 +35,13 @@ export function useSidebar(editor: Editor) {
     return () => editor.onFindComponent(null);
   }, [editor]);
 
-  return { open, find, toggle: () => setOpen((now) => !now) };
+  return {
+    open,
+    find,
+    toggle: () => setOpen((now) => !now),
+    /** After a component is placed: where the library covers the board, it gets out of the way. */
+    placed: () => {
+      if (window.matchMedia('(max-width: 700px)').matches) setOpen(false);
+    },
+  };
 }

@@ -5,6 +5,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
+// The first check of a page loads the meaning model, which a busy machine can take a while over.
+const FIRST_CHECK = 30_000;
+
 const ORIGIN = 'http://127.0.0.1:4173';
 const folder = 'apps/web/src/data/problems';
 const problems = readdirSync(folder).map(
@@ -61,7 +64,7 @@ async function practise(page: Page, { title, brief }: (typeof problems)[number])
     await box.check();
   }
   await ask.getByRole('button', { name: 'Get feedback' }).click();
-  await expect(panel(page)).toContainText('Feedback ready');
+  await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await expect(panel(page).getByRole('region', { name: 'Overview' })).toContainText('out of 100');
   await expect(panel(page).locator('details[data-step]')).toHaveCount(6);
   await expect(panel(page)).not.toContainText('no list of expected parts');

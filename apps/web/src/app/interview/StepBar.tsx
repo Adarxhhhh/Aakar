@@ -146,6 +146,7 @@ export function StepBar({
         <Button
           size="sm"
           icon={running ? 'pause' : 'play'}
+          collapse="narrow"
           disabled={readOnly}
           onClick={() => void (running ? session.pauseTimer() : session.startTimer())}
         >

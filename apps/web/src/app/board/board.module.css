@@ -52,7 +52,11 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  box-shadow: var(--shadow-2);
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .toolbar {
   top: 12px;
@@ -60,14 +64,14 @@
   translate: -50% 0;
   display: flex;
   gap: 2px;
-  padding: 4px;
+  padding: var(--space-1);
   width: max-content;
   max-width: calc(100% - 16px);
   flex-wrap: wrap;
 }
 .divider {
   width: 1px;
-  margin: 4px;
+  margin: var(--space-1);
   background: var(--border);
 }
 .tool,
@@ -77,6 +81,10 @@
   font: inherit;
   color: var(--text);
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .tool {
   position: relative;
@@ -86,7 +94,7 @@
   height: 38px;
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 .key {
   position: absolute;
@@ -113,11 +121,23 @@
   overflow-y: auto;
   box-sizing: border-box;
   width: 228px;
-  padding: 10px 12px;
+  padding: 10px var(--space-3);
+}
+.docked {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  max-height: 55%;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.styleToggle {
+  display: none;
 }
 .group {
   display: block;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   padding: 0;
   border: 0;
   min-width: 0;
@@ -127,7 +147,7 @@
   display: block;
   padding: 0;
   margin-bottom: 2px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .group input[type='range'] {
@@ -138,16 +158,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .small {
   min-width: 30px;
   min-height: 28px;
-  padding: 2px 8px;
-  font-size: 12px;
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .small:disabled {
   color: var(--muted);
@@ -161,7 +185,11 @@
   padding: 3px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .swatch[aria-pressed='true'] {
   border-color: var(--accent);
@@ -174,7 +202,7 @@
   width: 100%;
   height: 100%;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 }
 /* Swatches show colours the way the canvas will. */
 .chip {
@@ -202,7 +230,7 @@
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 
 .select {
@@ -218,12 +246,12 @@
   display: grid;
   place-content: center;
   text-align: center;
-  padding: 24px;
+  padding: var(--space-5);
   color: var(--muted);
   pointer-events: none;
 }
 .empty p {
-  margin: 4px;
+  margin: var(--space-1);
 }
 .back {
   bottom: 12px;
@@ -244,13 +272,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
 .note {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -262,12 +290,12 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px;
+  padding: var(--space-1);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  box-shadow: var(--shadow-2);
   max-height: min(420px, calc(100% - 16px));
   overflow: auto;
 }
@@ -277,7 +305,7 @@
 .popup {
   width: 240px;
   gap: 6px;
-  padding: 8px;
+  padding: var(--space-2);
   /* A dialog element centres itself unless told where it goes. */
   inset: auto;
   margin: 0;
@@ -290,15 +318,19 @@
 .item {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   padding: 6px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 .item:hover,
 .item:focus-visible,
@@ -321,8 +353,8 @@
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  padding: 6px var(--space-2);
 }
 .dialog {
   left: 50%;
@@ -337,11 +369,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   background: var(--surface);
   color: var(--accent);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .notice {
   position: absolute;
@@ -350,11 +382,11 @@
   top: 64px;
   translate: -50% 0;
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
   width: max-content;
   max-width: calc(100% - 16px);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
@@ -363,14 +395,27 @@
 .named {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The board and the component library beside it. */
 .workspace {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
+}
+/* The left column: the style panel, when something is selected, above the component library. */
+.rail {
+  z-index: 3;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 240px;
+  min-height: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
 }
 .workspace > .board {
   min-width: 0;
@@ -383,7 +428,72 @@
   bottom: 56px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   width: min(248px, calc(100% - 24px));
   pointer-events: none;
+}
+
+/* A narrow screen: the library slides over the board, and what floats over the board takes the width. */
+@media (max-width: 700px) {
+  .rail {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: min(300px, 88%);
+    box-shadow: var(--shadow-3);
+  }
+  .toolbar {
+    right: var(--space-2);
+    left: var(--space-2);
+    width: auto;
+    max-width: none;
+    translate: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .tool {
+    flex: none;
+  }
+  /* Style is one button at the foot of the board until it is opened, and then a sheet. */
+  .panel {
+    top: auto;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    width: auto;
+    max-height: 45%;
+    padding: var(--space-1) var(--space-2);
+  }
+  .panel[data-open='false'] {
+    right: auto;
+    padding: 0;
+    overflow: hidden;
+  }
+  .panel[data-open='false'] > :not(.styleToggle) {
+    display: none;
+  }
+  .styleToggle {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+  .panel[data-open='true'] {
+    overflow-y: auto;
+  }
+  .dock {
+    top: 64px;
+    right: var(--space-2);
+    bottom: auto;
+    left: var(--space-2);
+    width: auto;
+    max-height: 40%;
+  }
 }
