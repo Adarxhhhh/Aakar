@@ -127,7 +127,7 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
   const { state, manager } = useLocalModel();
   const { failure } = state;
   if (!failure) return null;
-  const { kind, size, next, detail } = failure;
+  const { kind, size, next, detail, estimated } = failure;
   return (
     <div>
       <p role="alert">{t(`localModel.failure.${kind}`)}</p>
@@ -138,6 +138,15 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
         {next && (
           <button type="button" className={app.primary} onClick={() => void manager.downloadWebllm(next)}>
             {t('localModel.useSmaller', { size: t(`localModel.size.${next}`) })}
+          </button>
+        )}
+        {estimated && size && (
+          <button
+            type="button"
+            className={app.button}
+            onClick={() => void manager.downloadWebllm(size, { anyway: true })}
+          >
+            {t('localModel.tryAnyway')}
           </button>
         )}
         {kind !== 'space' && kind !== 'offline' && (
@@ -165,19 +174,34 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
   );
 }
 
-function Offer({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
+/** What has been chosen so far, kept while the window is open so that a cancelled download returns to it. */
+interface Choice {
+  route: RouteId | null;
+  size: Size | null;
+}
+
+function Offer({
+  onClose,
+  choice,
+  onChoose,
+}: Readonly<Pick<Props, 'onClose'> & { choice: Choice; onChoose: (next: Partial<Choice>) => void }>) {
   const { t } = useTranslation();
   const { state, manager } = useLocalModel();
   const caps = state.capabilities;
-  const [route, setRoute] = useState<RouteId | null>(null);
-  const [size, setSize] = useState<Size>(() => manager.suggested());
+  // What was chosen here, or in this visit before, stands from the first moment; the first look fills in the rest.
+  const route = choice.route ?? manager.lastChoice.route;
+  const size = choice.size ?? manager.lastChoice.size ?? manager.suggested();
+  const setRoute = (next: RouteId) => onChoose({ route: next });
+  const setSize = (next: Size) => onChoose({ size: next });
   useEffect(() => {
     void manager.look().then((found) => {
-      setSize(manager.suggested());
-      setRoute(
-        (now) => now ?? (found.chrome !== 'unavailable' ? 'chrome' : found.webgpu ? 'webllm' : 'server'),
-      );
+      onChoose({
+        route: route ?? (found.chrome !== 'unavailable' ? 'chrome' : found.webgpu ? 'webllm' : 'server'),
+        size,
+      });
     });
+    // Looked at once, when the offer first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manager]);
 
   if (!caps) return <p aria-busy="true">{t('localModel.testing')}</p>;
@@ -264,10 +288,17 @@ export function LocalModelCard({ onClose, onCopyPaste }: Readonly<Props>) {
   const { t } = useTranslation();
   const { state } = useLocalModel();
   const { phase } = state;
+  const [choice, setChoice] = useState<Choice>({ route: null, size: null });
   return (
     <section aria-label={t('localModel.title')}>
       <p>{t('localModel.offer')}</p>
-      {phase === 'none' && <Offer onClose={onClose} />}
+      {phase === 'none' && (
+        <Offer
+          onClose={onClose}
+          choice={choice}
+          onChoose={(next) => setChoice((now) => ({ ...now, ...next }))}
+        />
+      )}
       {(phase === 'downloading' || phase === 'paused' || phase === 'testing') && (
         <Progress onClose={onClose} />
       )}

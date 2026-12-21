@@ -6,7 +6,7 @@
 import type { InitProgressReport, MLCEngineInterface, ModelRecord } from '@mlc-ai/web-llm';
 import { trustedUrl } from '../../check/trusted.ts';
 import { libraryRecord, type LocalModel } from '../models.ts';
-import { cancelled, classify, RouteError, type Ask, type Generator } from '../route.ts';
+import { cancelled, classify, reasonOf, RouteError, type Ask, type Generator } from '../route.ts';
 import workerUrl from './webllmWorker.ts?worker&url';
 
 interface Gpu {
@@ -95,9 +95,7 @@ export async function loadWebllm(
   } catch (error) {
     stop();
     if (signal.aborted) throw cancelled();
-    throw error instanceof RouteError
-      ? error
-      : new RouteError(classify(error), error instanceof Error ? error.message : 'load failed');
+    throw error instanceof RouteError ? error : new RouteError(classify(error), reasonOf(error));
   }
   return {
     label: model.label,
@@ -121,7 +119,7 @@ export async function loadWebllm(
         return result.choices[0]?.message.content ?? '';
       } catch (error) {
         if (asked.aborted) throw cancelled();
-        throw new RouteError(classify(error), error instanceof Error ? error.message : 'generation failed');
+        throw new RouteError(classify(error), reasonOf(error));
       } finally {
         asked.removeEventListener('abort', stopGenerating);
       }

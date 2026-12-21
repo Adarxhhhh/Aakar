@@ -53,11 +53,24 @@ export const cancelled = () => new DOMException('cancelled', 'AbortError');
 export const isCancel = (error: unknown): boolean =>
   error instanceof DOMException && error.name === 'AbortError';
 
+/** What a runtime threw, as text: a library may throw an `Error`, a string it was sent from its worker, or a plain object. */
+export function reasonOf(error: unknown): string {
+  let text: string;
+  if (error instanceof Error) text = error.message;
+  else if (typeof error === 'string') text = error;
+  else {
+    const message = (error as { message?: unknown } | null)?.message;
+    text = typeof message === 'string' ? message : 'The model library reported an error.';
+  }
+  // A download address can carry a signature after its question mark; only the address is kept.
+  return text.replace(/(https?:\/\/[^\s?"']+)\?[^\s"']*/g, '$1');
+}
+
 /** Sorts what a runtime threw into something the person can be told, from its name and message alone. */
 export function classify(error: unknown): FailureKind {
   if (error instanceof RouteError) return error.kind;
   const name = error instanceof Error ? error.name : '';
-  const message = error instanceof Error ? error.message : String(error);
+  const message = reasonOf(error);
   if (name === 'QuotaExceededError' || /quota|no space|disk full/i.test(message)) return 'space';
   if (name === 'IntegrityError' || /integrity|checksum|sri/i.test(message)) return 'integrity';
   if (name === 'DeviceLostError' || /device.*lost|gpu.*lost|webgpu|adapter/i.test(message)) return 'gpu';
@@ -65,5 +78,7 @@ export function classify(error: unknown): FailureKind {
     return 'memory';
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
   if (/content security policy|csp/i.test(message)) return 'blocked';
-  return /fetch|network|load failed|failed to load|timeout|aborted/i.test(message) ? 'network' : 'other';
+  return /fetch|network|load failed|failed to load|timeout|aborted|status|http|download/i.test(message)
+    ? 'network'
+    : 'other';
 }

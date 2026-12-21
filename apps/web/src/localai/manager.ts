@@ -9,6 +9,7 @@ import {
   CHROME_LABEL,
   cancelled,
   classify,
+  reasonOf,
   RouteError,
   isCancel,
   ROUTES,
@@ -47,6 +48,8 @@ export interface Failure {
   next?: Size | null;
   /** A short technical reason, for a person to read if they want to. Never any board content. */
   detail?: string;
+  /** The room left was worked out from what the browser says, which may be too careful: the person may try anyway. */
+  estimated?: boolean;
 }
 
 export interface LocalState {
@@ -146,6 +149,8 @@ export class LocalModelManager {
   private why: 'pause' | 'cancel' | null = null;
   private idle: ReturnType<typeof setTimeout> | undefined;
   private started = false;
+  /** The last route and size set up, kept in memory so that a cancelled setup starts again from the same choice. */
+  private last: { route: RouteId | null; size: Size | null } = { route: null, size: null };
 
   constructor(private readonly deps: Deps) {
     this.saved = this.read();
@@ -183,6 +188,11 @@ export class LocalModelManager {
   /** Sizes that failed their self-test on this device. */
   get failedSizes(): readonly Size[] {
     return this.saved.failed;
+  }
+
+  /** What was last chosen in this visit, if anything. */
+  get lastChoice(): { route: RouteId | null; size: Size | null } {
+    return this.last;
   }
 
   /** The server address and model last used. */
@@ -233,6 +243,7 @@ export class LocalModelManager {
     const run = new AbortController();
     this.run = run;
     this.why = null;
+    this.last = { route, size };
     this.set({
       phase: 'downloading',
       route,
@@ -248,14 +259,15 @@ export class LocalModelManager {
   }
 
   /** The in-browser route: downloads the size chosen, or carries on from what is stored. From the Download button. */
-  async downloadWebllm(size: Size): Promise<void> {
+  async downloadWebllm(size: Size, { anyway = false } = {}): Promise<void> {
     const model = modelOf(size);
     if (!this.deps.online() && !(await this.deps.isDownloaded(model))) {
       return this.fail({ kind: 'offline', size });
     }
     const { usage, quota } = await this.deps.estimate();
-    if (quota !== undefined && usage !== undefined && quota - usage < model.downloadMB * 1.1e6) {
-      return this.fail({ kind: 'space', size });
+    if (!anyway && quota !== undefined && usage !== undefined && quota - usage < model.downloadMB * 1.1e6) {
+      // Browsers report what they will allow with care, so this is told with a way to try anyway.
+      return this.fail({ kind: 'space', size, estimated: true });
     }
     const run = this.begin('webllm', size, model.downloadMB);
     this.save({ route: 'webllm', size, started: true, ready: false });
@@ -350,7 +362,7 @@ export class LocalModelManager {
     } catch (error) {
       generator.close();
       if (isCancel(error) || run.signal.aborted) throw error;
-      throw Object.assign(new Error(error instanceof Error ? error.message : 'self-test failed'), {
+      throw Object.assign(new Error(reasonOf(error)), {
         selfTest: true,
         kind: classify(error),
         size,
@@ -382,11 +394,7 @@ export class LocalModelManager {
     this.fail({
       kind,
       ...(size ? { size, next: sizeFailed ? nextSmaller(size, this.saved.failed) : null } : {}),
-      detail: blocked
-        ? `The page's policy refused ${blocked}.`
-        : error instanceof Error
-          ? error.message.slice(0, 200)
-          : undefined,
+      detail: blocked ? `The page's policy refused ${blocked}.` : reasonOf(error).slice(0, 200),
     });
   }
 

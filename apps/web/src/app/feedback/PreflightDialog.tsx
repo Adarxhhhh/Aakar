@@ -162,11 +162,6 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
               ? t('preflight.tokens', { size: tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : tokens })
               : t('preflight.local')}
           </p>
-          {local && (
-            <div className={styles.group}>
-              <LocalModelCard onClose={onCancel} />
-            </div>
-          )}
           <fieldset className={styles.group}>
             <legend>{t('preflight.steps')}</legend>
             {first.input.framework.steps.map((step) => (
@@ -281,6 +276,11 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
               </pre>
               <p className={interview.note}>{t('preflight.onlyThis')}</p>
             </details>
+          )}
+          {local && (
+            <div className={styles.group}>
+              <LocalModelCard onClose={onCancel} />
+            </div>
           )}
           <div className={`${app.actions} ${styles.foot}`}>
             <button

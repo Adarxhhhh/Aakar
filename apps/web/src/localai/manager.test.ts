@@ -167,9 +167,18 @@ describe('when the model cannot be had', () => {
     await manager.downloadWebllm('standard');
     expect(manager.snapshot()).toMatchObject({
       phase: 'failed',
-      failure: { kind: 'space', size: 'standard' },
+      failure: { kind: 'space', size: 'standard', estimated: true },
     });
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('lets the person try anyway when the browser only estimates that there is no room', async () => {
+    const { deps } = world({ estimate: async () => ({ usage: 99e9, quota: 100e9 }) });
+    const manager = new LocalModelManager(deps);
+    await manager.downloadWebllm('light');
+    expect(manager.snapshot().phase).toBe('failed');
+    await manager.downloadWebllm('light', { anyway: true });
+    expect(manager.snapshot().phase).toBe('ready');
   });
 
   it('says there is no room when the browser runs out of it partway', async () => {

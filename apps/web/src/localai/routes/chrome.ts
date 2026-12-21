@@ -3,7 +3,15 @@
  * for every site, so there is nothing here to cache or remove. It is called from the page itself, never a worker, and a
  * session can only be made from a click, so `open` is called from the Use or Download button.
  */
-import { CHROME_LABEL, cancelled, classify, RouteError, type Ask, type Generator } from '../route.ts';
+import {
+  CHROME_LABEL,
+  cancelled,
+  classify,
+  reasonOf,
+  RouteError,
+  type Ask,
+  type Generator,
+} from '../route.ts';
 
 type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
 
@@ -78,10 +86,10 @@ export async function openChrome(
         return await model.create(options);
       } catch (again) {
         if (signal.aborted) throw cancelled();
-        throw new RouteError(classify(again), again instanceof Error ? again.message : 'built-in AI failed');
+        throw new RouteError(classify(again), reasonOf(again));
       }
     }
-    throw new RouteError(classify(error), error instanceof Error ? error.message : 'built-in AI failed');
+    throw new RouteError(classify(error), reasonOf(error));
   }
 }
 
@@ -97,7 +105,7 @@ export function chromeGenerator(): Generator {
         return await session.prompt(user, { responseConstraint: schema, signal });
       } catch (error) {
         if (signal.aborted) throw cancelled();
-        throw new RouteError(classify(error), error instanceof Error ? error.message : 'built-in AI failed');
+        throw new RouteError(classify(error), reasonOf(error));
       } finally {
         session.destroy();
       }

@@ -973,7 +973,7 @@
     "cancel": "Cancel",
     "keepDrawing": "Keep drawing",
     "paused": "Paused at {{percent}}%. What was saved is kept.",
-    "pausedAgain": "The download stopped before it finished. What was saved is kept, and Resume carries on from it.",
+    "pausedAgain": "Paused. What was saved is kept, and Resume carries on from it.",
     "testing": "Checking that it works…",
     "waking": "Waking the model…",
     "ready": "Ready: {{model}}",
@@ -996,7 +996,7 @@
     "copyInstead": "Use copy and paste instead",
     "builtinStays": "The built-in check and copy and paste still work.",
     "failure": {
-      "space": "There is not enough room on this device to keep the model. Free some space, or try a smaller size.",
+      "space": "There is not enough room on this device to keep the model, as far as the browser says. Free some space, try a smaller size, or try anyway.",
       "offline": "You are offline. Your board is safe and fully usable, and the built-in check still works. Downloading a model needs a connection.",
       "gpu": "This browser cannot run the small model. Try Chrome or Edge, or keep using the built-in check, which works everywhere.",
       "memory": "The model needed more memory than this device could give it.",
@@ -1016,6 +1016,7 @@
       "failed": "Local model: needs a look",
       "label": "Local model: {{state}}"
     },
-    "detail": "Details: {{detail}}"
+    "detail": "Details: {{detail}}",
+    "tryAnyway": "Try anyway"
   }
 }
