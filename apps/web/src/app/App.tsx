@@ -90,8 +90,9 @@ export function App() {
   const [wheelWanted, setWheelWanted] = useState(false);
   if (sidebar.open && !wheelWanted) setWheelWanted(true);
   const panel = usePanel();
-  // Beside the board the interview panel is a column, and it holds the style of the selection; on a phone it is a sheet.
-  const wide = useMedia('(min-width: 701px)');
+  // Beside the board the interview panel is a column, and it holds the style of the selection; on a phone or a
+  // tablet held upright it is a sheet over the foot of the board (see interview.module.css), and the card stays up.
+  const wide = useMedia('(min-width: 1024px)');
   const ui = useUi(editor);
   const framework = frameworkOf(state.meta.frameworkId);
   const reviews = useReviews(editor, session, state, () => panel.show('feedback'));

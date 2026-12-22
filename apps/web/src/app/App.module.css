@@ -121,7 +121,7 @@
 }
 
 .homeInner {
-  max-width: 64rem;
+  max-width: 76rem;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) 96px;
 }
@@ -193,8 +193,28 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+.card {
+  transition:
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: var(--shadow-2);
+}
 .card:has([aria-current='true']) {
   border-color: var(--accent);
+}
+/* A sheet of the board's own paper, like a drawing laid on the table. */
+.thumbnail {
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.homeInner h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .open {
   display: flex;
@@ -229,11 +249,13 @@
 }
 .boardTitle {
   overflow: hidden;
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .when,
 .usage {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--muted);
 }
