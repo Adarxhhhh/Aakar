@@ -61,7 +61,7 @@ async function session(page: Page, entry: string, setUp: () => Promise<void>) {
   await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await panel(page).getByRole('button', { name: 'Get written feedback with a local model' }).click();
   await setUp();
-  await expect(panel(page)).toContainText('Built-in check, explained by fixture:1b on this device.', {
+  await expect(panel(page)).toContainText('Judged by fixture:1b on this device', {
     timeout: FIRST_CHECK,
   });
 }

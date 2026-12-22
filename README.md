@@ -53,13 +53,13 @@ can see everything before you draw. Skip it, and find it again in **Settings**.
 
 ## Feedback, from simple to deep
 
-| Way                           | Needs                                          | What you get                                                          |
-| ----------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- |
-| Built-in check (default)      | Nothing                                        | A score and findings for each step, instantly, offline                |
-| Copy and paste                | A chat window you already use                  | Your own chat's deeper review, read back and scored by the app        |
-| A small model, on your device | A download, once, and a device that can run it | Written feedback in warmer words. The check still decides every score |
+| Way                           | Needs                                          | What you get                                                   |
+| ----------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
+| Built-in check (default)      | Nothing                                        | A score and findings for each step, instantly, offline         |
+| Copy and paste                | A chat window you already use                  | Your own chat's deeper review, read back and scored by the app |
+| A small model, on your device | A download, once, and a device that can run it | The model judges the design itself, with no built-in check     |
 
-The model never decides a score and never sees more than the step it is explaining. See
+The model's judgement is its own: it scores each criterion for your level, and a small model can be wrong about whether a design is correct, so the built-in check stays the steadier choice. See
 [docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md) for the sizes, the hosts and how to remove one.
 
 ## Privacy

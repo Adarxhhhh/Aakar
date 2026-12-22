@@ -92,7 +92,7 @@ test('stores, logs, sends and exports no secret in a full session with a local m
     await dialog(page).getByRole('textbox', { name: 'Address of your server' }).fill(`${server.url}/v1`);
     await button(dialog(page), 'Find models').click();
     await button(dialog(page), 'Use this model').click();
-    await expect(panel(page)).toContainText('explained by fixture:1b', { timeout: FIRST_CHECK });
+    await expect(panel(page)).toContainText('Judged by fixture:1b', { timeout: FIRST_CHECK });
 
     // The saved review is on the page; everything is then taken from it.
     const stored = await everythingStored(page);

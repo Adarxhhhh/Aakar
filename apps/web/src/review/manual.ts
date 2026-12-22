@@ -11,7 +11,12 @@ import { scoresOf } from './score.ts';
  * The events in their proper order, with what the reply left out put in. The reply never sets a score: the
  * app adds those up from the criteria, and a step it did not answer stays out of the total.
  */
-export function manualEvents(read: readonly ReviewEvent[], input: ReviewInput): ReviewEvent[] {
+export function manualEvents(
+  read: readonly ReviewEvent[],
+  input: ReviewInput,
+  /** What the review says of where it came from; by default, that a chat of the person's own wrote it. */
+  assumption: string = fill(messages.manual.assumption, { appName: APP_NAME }),
+): ReviewEvent[] {
   const framework = frameworkOf(input.framework.id);
   const steps = framework.steps.filter((step) => input.rubric[step.id]);
   const given = stepEvents(read);
@@ -25,10 +30,7 @@ export function manualEvents(read: readonly ReviewEvent[], input: ReviewInput): 
     t: 'meta',
     schemaVersion: 1,
     confidence: said?.confidence ?? 'medium',
-    assumptions: [
-      fill(messages.manual.assumption, { appName: APP_NAME }),
-      ...(said?.assumptions ?? []),
-    ].slice(0, 10),
+    assumptions: [assumption, ...(said?.assumptions ?? [])].slice(0, 10),
   };
   const weakest = [...answered]
     .filter((event) => event.suggestions.length)

@@ -1,7 +1,7 @@
 /** The open board's reviews, and making one. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { check } from '../../check/run';
-import { explain, labelled, type Explaining } from '../../localai/explain';
+import { judge, judgedEvents, type Judged } from '../../localai/judge';
 import { localModel } from '../../localai/browser';
 import { classify, isCancel } from '../../localai/route';
 import { untilVisible } from '../../localai/visible';
@@ -17,6 +17,7 @@ import { previousOf } from '../../review/previous';
 import { reviewHtml, reviewMarkdown } from '../../review/report';
 import type { PreviousReview } from '../../serialize/digest';
 import { slug } from '../../files/archive';
+import { sha256 } from '../../files/images';
 import i18n from '../i18n';
 import { download } from '../download';
 import { makeRecord, type ReviewOptions, type ReviewRecord } from '../../review/record';
@@ -180,23 +181,25 @@ export function useReviews(
   };
 
   /**
-   * Asks the local model to put a built-in review into words, one step at a time, showing each step as it is written.
-   * Every score and finding stays the built-in check's. A step the model cannot write keeps the check's own wording.
+   * Asks the local model to judge the design, one step at a time, showing each step as it is judged. The built-in
+   * check is not run: every score and finding is the model's, and the app only adds the scores up.
    */
-  const write = async (source: ReviewRecord, board: string, abort: AbortController) => {
+  const write = async ({ input, ids }: Review, board: string, abort: AbortController) => {
     const id = browserEnvironment.id();
     const now = Date.now();
-    let latest: Explaining | undefined;
+    const inputHash = await sha256(new TextEncoder().encode(JSON.stringify(input)));
+    let latest: Judged | undefined;
     let model: string | null = null;
-    const made = (explained: Explaining) =>
+    const made = (judged: Judged) =>
       makeRecord({
-        ...source,
         id,
         createdAt: now,
         engine: 'local',
         model: model ?? undefined,
-        events: model ? labelled(explained.events, model) : explained.events,
-        addressed: [],
+        inputHash,
+        ids,
+        input,
+        events: judgedEvents(judged, input, model ?? ''),
       });
     setStatus('writing');
     setWriting({ n: 0, total: 0, model: null });
@@ -207,20 +210,20 @@ export function useReviews(
         signal: abort.signal,
         visible: () => untilVisible(abort.signal),
         onStart: (_: string, at: number, total: number) => setWriting({ n: at + 1, total, model }),
-        onStep: (explained: Explaining) => {
-          latest = explained;
-          setLive(made(explained));
+        onStep: (judged: Judged) => {
+          latest = judged;
+          if (judged.written.length) setLive(made(judged));
         },
       };
-      let result: Explaining;
+      let result: Judged;
       try {
-        result = await explain(source, generator, hooks);
+        result = await judge(input, ids, generator, hooks);
       } catch (error) {
         if (abort.signal.aborted || isCancel(error) || classify(error) !== 'gpu') throw error;
         // The graphics card was lost: the model is loaded again, once, and carries on from the step it was at.
         generator = await localModel.reload();
         model = generator.label;
-        result = await explain(source, generator, hooks, latest);
+        result = await judge(input, ids, generator, hooks, latest);
       }
       if (!result.written.length) {
         setLive(null);
@@ -229,12 +232,12 @@ export function useReviews(
       await keep(board, made(result));
     } catch (error) {
       const stopped = abort.signal.aborted || isCancel(error);
-      // What was written before a stop is kept: the rest has the check's own wording, so nothing is missing.
+      // What was judged before a stop is kept; the steps not reached stay out of the total, and the review says so.
       if (latest?.written.length) await keep(board, made(latest));
       else {
         setLive(null);
         if (!stopped) {
-          logError('written feedback failed', error);
+          logError('local judgement failed', error);
           setStatus('localFailed');
         }
       }
@@ -249,24 +252,29 @@ export function useReviews(
     /** What the tab shows: a review being written, or else the one chosen. */
     shown: live && !list.some((one) => one.id === live.id) ? live : current,
     writing,
-    /** Puts a built-in review into words with the local model. */
+    /** Has the local model judge the design a built-in review was of, without the check's findings. */
     explainLocally: async (record: ReviewRecord) => {
       if (!boardId || running.current) return;
       const abort = new AbortController();
       running.current = abort;
       try {
-        await write(record, boardId, abort);
+        await write({ input: record.input, ids: record.ids }, boardId, abort);
       } finally {
         if (running.current === abort) running.current = null;
       }
     },
-    /** The built-in check, then the local model's words for it. */
-    runLocal: (review: Review) => {
+    /** The local model's own judgement of the board; the built-in check is not run. */
+    runLocal: async (review: Review) => {
       setPreflight(null);
-      return run(async ({ seen }, board) => {
-        await keep(board, seen);
-        await write(seen, board, running.current!);
-      }, review);
+      if (!boardId || running.current) return;
+      if (review.input.lints.some((lint) => lint.severity === 'error')) return setStatus('empty');
+      const abort = new AbortController();
+      running.current = abort;
+      try {
+        await write(review, boardId, abort);
+      } finally {
+        if (running.current === abort) running.current = null;
+      }
     },
     status,
     rating,

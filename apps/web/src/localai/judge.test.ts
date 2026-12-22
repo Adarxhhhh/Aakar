@@ -1,0 +1,251 @@
+/** The local model's own judgement: what it is asked, what is taken from the reply, and what happens when it fails. */
+import { describe, expect, it } from 'vitest';
+import { goodBoard, thinBoard } from '../check/testing.ts';
+import { recordOf } from '../review/build.ts';
+import { stepEvents } from '../review/events.ts';
+import { buildReview, type Review } from '../serialize/reviewInput.ts';
+import { judge, judgedEvents } from './judge.ts';
+import { MOST_CHARS, hasContent, judgeAsk } from './prompt.ts';
+import { firstObject, readJudgement, stripThinking } from './reply.ts';
+import type { Ask, Generator } from './route.ts';
+
+const reviewOf = (board = goodBoard()): Review => buildReview(board, { now: 1 });
+
+/** A model that says what it is told to, and keeps what it was asked. */
+export function model(
+  say: (ask: Ask, call: number) => string | Promise<string>,
+): Generator & { asked: Ask[] } {
+  const asked: Ask[] = [];
+  return {
+    label: 'Test model',
+    asked,
+    async generate(ask) {
+      asked.push(ask);
+      return say(ask, asked.length);
+    },
+    close() {},
+  };
+}
+
+/** A judgement of whichever step it was asked, scoring each criterion in its question. */
+const judging =
+  (score = 3, extra: object = {}) =>
+  (ask: Ask) =>
+    JSON.stringify({
+      coverage: 'partial',
+      summary: 'A judgement of the step.',
+      criteria: [...ask.user.matchAll(/^- (\S+) "/gm)].map((one) => ({
+        id: one[1],
+        score,
+        evidence: 'Because of the board.',
+      })),
+      didWell: [{ text: 'A good part.', targets: [] }],
+      gaps: [{ severity: 'major', title: 'A gap', detail: 'Why it matters.', targets: ['n999'] }],
+      suggestions: [{ priority: 1, kind: 'add', title: 'Add one', why: 'Why.', how: 'How.', targets: [] }],
+      followUp: 'What happens at ten times the traffic?',
+      ...extra,
+    });
+
+const signal = () => new AbortController().signal;
+
+describe('reading a reply', () => {
+  it('takes thinking out, and finds the object inside a fence and words', () => {
+    const text = '<think>hmm {"a":1}</think>\nHere:\n```json\n{"summary":"Good."}\n```';
+    expect(stripThinking(text)).not.toContain('hmm');
+    expect(firstObject(text)).toEqual({ summary: 'Good.' });
+  });
+
+  it('takes out a thought that was never closed, and a closing tag with no opening', () => {
+    expect(stripThinking('<think>still thinking')).toBe('');
+    expect(stripThinking('thinking aloud</think>{"a":1}')).toBe('{"a":1}');
+  });
+
+  it('wants the criteria scored: a reply with too few is refused, and a long one is cut', () => {
+    const wanted = ['a', 'b', 'c'];
+    const some = (n: number, summary = 'Fine.') =>
+      JSON.stringify({
+        summary,
+        criteria: wanted.slice(0, n).map((id) => ({ id, score: 2, evidence: 'x' })),
+      });
+    expect(readJudgement(some(0), wanted)).toBeNull();
+    expect(readJudgement(some(1), wanted)).toBeNull();
+    expect(readJudgement(some(2), wanted)?.criteria.length).toBe(2);
+    expect(readJudgement('nothing here', wanted)).toBeNull();
+    expect(readJudgement(some(3, 'x'.repeat(5000)), wanted)!.summary.length).toBeLessThanOrEqual(700);
+  });
+});
+
+describe('what the model is asked', () => {
+  it('is one step with its criteria, the level and the board, and fits the window', () => {
+    for (const board of [goodBoard(), thinBoard()]) {
+      const { input } = reviewOf(board);
+      for (const step of input.framework.steps) {
+        if (!input.rubric[step.id]) continue;
+        const ask = judgeAsk(input, step.id);
+        expect(ask.system.length + ask.user.length).toBeLessThanOrEqual(MOST_CHARS);
+        expect(ask.user).toContain(`Level: ${input.level}`);
+        expect(ask.criteria.length).toBeGreaterThan(0);
+        for (const id of ask.criteria) expect(ask.user).toContain(`- ${id} "`);
+        // No finding of the built-in check is in it.
+        expect(ask.user).not.toMatch(/\bmissing\b.*\bM\d\b/);
+      }
+    }
+  });
+
+  it('fits even when the notes are very long', () => {
+    const board = goodBoard();
+    const { input } = reviewOf(board);
+    const sections = input.notes as Record<string, unknown>;
+    for (const step of input.framework.steps) sections[step.id] = ['word '.repeat(2000)];
+    for (const step of input.framework.steps) {
+      if (!input.rubric[step.id]) continue;
+      const ask = judgeAsk(input, step.id);
+      expect(ask.system.length + ask.user.length).toBeLessThanOrEqual(MOST_CHARS);
+    }
+  });
+});
+
+describe('judging a design', () => {
+  it('asks about each step with something on it, and scores the steps with nothing on them nought', async () => {
+    const { input, ids } = reviewOf(thinBoard());
+    const test = model(judging());
+    const got = await judge(input, ids, test, { signal: signal() });
+    const withContent = input.framework.steps.filter((s) => input.rubric[s.id] && hasContent(input, s.id));
+    expect(test.asked.length).toBe(withContent.length);
+    expect(got.written.sort()).toEqual(withContent.map((s) => s.id).sort());
+    for (const id of got.empty) {
+      const step = got.steps.find((one) => one.stepId === id)!;
+      expect(step.coverage).toBe('none');
+      expect(step.criteria.every((c) => c.score === 0)).toBe(true);
+    }
+  });
+
+  it('asks nothing of a step with no notes on an empty board, and scores it nought', async () => {
+    const { input, ids } = reviewOf();
+    const bare = {
+      ...input,
+      graph: { ...input.graph, nodes: [], edges: [], annotations: [] },
+      notes: {},
+    } as typeof input;
+    const test = model(judging());
+    const got = await judge(bare, ids, test, { signal: signal() });
+    expect(test.asked.length).toBe(0);
+    expect(got.written).toEqual([]);
+    expect(got.empty.length).toBeGreaterThan(0);
+    for (const step of got.steps) expect(step.criteria.every((c) => c.score === 0)).toBe(true);
+  });
+
+  it('drops an element the model made up, and keeps its other words', async () => {
+    const { input, ids } = reviewOf();
+    const got = await judge(input, ids, model(judging()), { signal: signal() });
+    const written = got.steps.filter((s) => got.written.includes(s.stepId));
+    expect(written.length).toBeGreaterThan(0);
+    for (const step of written) {
+      expect(step.summary).toBe('A judgement of the step.');
+      for (const gap of step.gaps) expect(gap.targets ?? []).not.toContain('n999');
+    }
+  });
+
+  it('adds the scores up from the criteria, and a better judgement scores higher', async () => {
+    const review = reviewOf();
+    const total = async (score: number) => {
+      const judged = await judge(review.input, review.ids, model(judging(score)), { signal: signal() });
+      const events = judgedEvents(judged, review.input, 'Test model');
+      const record = await recordOf(review, events, {
+        id: 'a',
+        now: 1,
+        engine: 'local',
+        model: 'Test model',
+      });
+      return record.scores.overall;
+    };
+    expect(await total(4)).toBeGreaterThan(await total(1));
+  });
+
+  it('says whose judgement it is, first among the assumptions, and that it is not the built-in check', async () => {
+    const review = reviewOf();
+    const judged = await judge(review.input, review.ids, model(judging()), { signal: signal() });
+    const meta = judgedEvents(judged, review.input, 'Qwen3.5 2B').find((event) => event.t === 'meta');
+    expect(meta?.t === 'meta' && meta.assumptions[0]).toContain('Qwen3.5 2B');
+    expect(meta?.t === 'meta' && meta.assumptions[0]).toContain('built-in');
+  });
+
+  it('asks again once with a reminder, and uses the second reply', async () => {
+    const { input, ids } = reviewOf();
+    const test = model((ask, call) => (call === 1 ? 'not json' : judging()(ask)));
+    const got = await judge(input, ids, test, { signal: signal() });
+    expect(got.written.length).toBeGreaterThan(0);
+    expect(test.asked[1]!.user).toContain(test.asked[0]!.user);
+    expect(test.asked[1]!.user.length).toBeGreaterThan(test.asked[0]!.user.length);
+  });
+
+  it('leaves a step out of the total, and says so, when it cannot be read twice', async () => {
+    const review = reviewOf();
+    const test = model((ask) =>
+      ask.user.includes('Step: ') && /Step: [^.]*Requirements/i.test(ask.user) ? 'nope' : judging()(ask),
+    );
+    const judged = await judge(review.input, review.ids, test, { signal: signal() });
+    expect(judged.kept.length).toBeGreaterThan(0);
+    const events = judgedEvents(judged, review.input, 'Test model');
+    const meta = events.find((event) => event.t === 'meta');
+    expect(meta?.t === 'meta' && meta.assumptions.length).toBeGreaterThan(1);
+    for (const id of judged.kept)
+      expect(stepEvents(events).some((s) => s.stepId === id && s.coverage !== 'none')).toBe(false);
+  });
+
+  it('keeps a step out when the model throws, without stopping the others', async () => {
+    const { input, ids } = reviewOf();
+    const test = model((ask, call) => {
+      if (call <= 2) throw new Error('the model fell over');
+      return judging()(ask);
+    });
+    const got = await judge(input, ids, test, { signal: signal() });
+    expect(got.kept.length).toBe(1);
+    expect(got.written.length).toBeGreaterThan(0);
+  });
+
+  it('reports each step as it is judged', async () => {
+    const { input, ids } = reviewOf();
+    const seen: number[] = [];
+    const got = await judge(input, ids, model(judging()), {
+      signal: signal(),
+      onStep: (now) => seen.push(now.written.length),
+    });
+    expect(seen.length).toBe(got.written.length + got.kept.length);
+    expect(seen.at(-1)).toBe(got.written.length);
+  });
+
+  it('stops when cancelled', async () => {
+    const { input, ids } = reviewOf();
+    const stop = new AbortController();
+    const run = judge(input, ids, model(judging()), { signal: stop.signal, onStep: () => stop.abort() });
+    await expect(run).rejects.toThrow('cancelled');
+  });
+
+  it('waits while the tab is hidden before each question', async () => {
+    const { input, ids } = reviewOf();
+    let shown!: () => void;
+    const hidden = new Promise<void>((resolve) => (shown = resolve));
+    const test = model(judging());
+    const run = judge(input, ids, test, { signal: signal(), visible: () => hidden });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(test.asked.length).toBe(0);
+    shown();
+    await run;
+    expect(test.asked.length).toBeGreaterThan(0);
+  });
+
+  it('carries on from an earlier run, after the model was loaded again', async () => {
+    const { input, ids } = reviewOf();
+    const first = await judge(input, ids, model(judging()), { signal: signal() });
+    const second = model(judging());
+    const partial = {
+      ...first,
+      steps: first.steps.filter((s) => s.stepId !== first.written[0]),
+      written: first.written.slice(1),
+    };
+    const rest = await judge(input, ids, second, { signal: signal() }, partial);
+    expect(second.asked.length).toBe(1);
+    expect(rest.written.length).toBe(first.written.length);
+  });
+});

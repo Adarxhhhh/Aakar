@@ -19,8 +19,9 @@ for what is left to do before this is tagged.
 - **Undo for a deleted board**, on the home screen.
 - **Two fingers on a touch screen** pan and zoom the board, and draw nothing.
 - **A local model**, optional. Chrome's built-in AI, a small model in the browser, or a server of your own on this
-  computer, for written feedback in warmer words and a draft Starting point card for a problem of your own. Nothing is
-  fetched until you press **Download**; every score is still the built-in check's. See
+  computer, which judges your design itself (the built-in check is not run for it) and drafts a Starting point card for
+  a problem of your own. Nothing is fetched until you press **Download**; a small model can be wrong, so its review
+  says whose judgement it is. See
   [docs/LOCAL-MODELS.md](LOCAL-MODELS.md).
 - **The `aakar` command.** `npx aakar` (once it is published) serves the app on `127.0.0.1:5757`, works offline and
   passes three paths to your own Ollama. See [docs/COMMAND.md](COMMAND.md).

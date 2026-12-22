@@ -186,9 +186,9 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       built-in AI, WebLLM in a worker with Tiny, Light and Standard sizes, and a server of the person's own at
       127.0.0.1), a window with the picker, download, Pause, Cancel and Keep drawing, self-test, Ready and Remove, a chip in
       the top bar, the **Get written feedback with a local model** link under a built-in result, a **Local model** choice in
-      the pre-flight dialog, and **Describe this product for me** on the Starting point card. Written feedback is a new
-      review beside the built-in one; every score is the check's own, and its suggestions carry targets, so pins and Locate
-      work. `connect-src` holds exactly `huggingface.co`, `us.aws.cdn.hf.co` and `raw.githubusercontent.com`, read from real
+      the pre-flight dialog, and **Describe this product for me** on the Starting point card. Written feedback was a new
+      review beside the built-in one with every score the check's own; D168 changed it so that the model judges the
+      design itself and the check is not run. Its suggestions carry targets, so pins and Locate work. `connect-src` holds exactly `huggingface.co`, `us.aws.cdn.hf.co` and `raw.githubusercontent.com`, read from real
       downloads and built from `data/local-models.json`; the files are pinned by revision and hash. Fallbacks: no WebGPU,
       cancelled, failed, no room (with Try anyway), offline, a failed self-test (next smaller size), a reply that cannot be read
       (the check's own wording). 1,185 unit and property tests and the browser tests in three engines pass, with no model

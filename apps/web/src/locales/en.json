@@ -713,7 +713,7 @@
   "feedback": {
     "submit": "Submit for feedback",
     "submitShort": "Submit",
-    "banner": "This check looks for the expected parts by matching words, meaning and shapes. It can still miss good ideas, and it cannot judge trade-offs in depth. Add a local model for that.",
+    "banner": "This check looks for the expected parts by matching words, meaning and shapes. It can still miss good ideas, and it cannot judge trade-offs in depth. A local model can judge the design itself.",
     "noMeaning": "Meaning matching was not available this time, so only words and shapes were matched.",
     "loading": "Reading your design carefully...",
     "empty": "There is nothing on the board yet. Add a first component, then submit again.",
@@ -796,14 +796,14 @@
     "byStep": "one prompt for each step",
     "inOne": "one prompt for the board",
     "local": "Get written feedback with a local model",
-    "localAbout": "The scores and findings above stay as they are. A small model on this device puts them in warmer words.",
-    "localBanner": "Built-in check, explained by {{model}} on this device.",
-    "writing": "Writing step {{n}} of {{total}} with {{model}}…",
+    "localAbout": "A small model on this device judges the design again by itself, without the built-in check. Its scores can differ from the ones above.",
+    "localBanner": "Judged by {{model}} on this device, without the built-in check. A small model can be wrong about correctness.",
+    "writing": "Judging step {{n}} of {{total}} with {{model}}…",
     "waking": "Waking the model…",
-    "writingCancel": "Stop writing",
-    "localNone": "The written explanation is not available this time; the findings above are complete.",
-    "localStopped": "Stopped. The built-in result is unchanged.",
-    "localFailed": "The local model could not be started. The built-in result is unchanged, and copy and paste still works.",
+    "writingCancel": "Stop judging",
+    "localNone": "The model could not judge any step this time. Try again, or use the built-in check.",
+    "localStopped": "Stopped. Any other result is unchanged.",
+    "localFailed": "The local model could not be started. Nothing was changed, and the built-in check and copy and paste still work.",
     "sampleBanner": "Sample feedback, not AI-generated. It was written by hand for this sample board, to show what feedback looks like.",
     "notShown": "Not shown on the board"
   },
@@ -832,7 +832,7 @@
       },
       "local": {
         "name": "Local model",
-        "about": "Written feedback from a small model on this device. Free and private."
+        "about": "A small model on this device judges the design itself, with no built-in check. Free and private."
       }
     },
     "local": "Nothing leaves your device.",
@@ -1005,7 +1005,7 @@
     "testing": "Checking that it works…",
     "waking": "Waking the model…",
     "ready": "Ready: {{model}}",
-    "readyAbout": "Written feedback can now be added to any built-in result. It never changes a score.",
+    "readyAbout": "Feedback from the local model now judges the design itself, with no built-in check. A small model can be wrong, so treat its scores as a second opinion.",
     "space": "Space used: about {{size}}",
     "keep": "Keep the download",
     "keepWhy": "Your browser may clear stored data when space runs low. Asking it to keep the model means you will not have to download it again.",
