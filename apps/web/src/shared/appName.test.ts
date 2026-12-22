@@ -37,7 +37,10 @@ const shown = [
     !/\.test\.tsx?$/.test(path) &&
     !/\.testing\.ts$/.test(path) &&
     !path.includes(`${sep}problems${sep}`) &&
-    !path.includes(`${sep}prompts${sep}`),
+    !path.includes(`${sep}prompts${sep}`) &&
+    // The maintainer's tooling for building phases unattended: its words go to the maintainer and to the sessions
+    // it starts, who must be told what the app is called, not to the people who use the app.
+    !path.includes(`${sep}scripts${sep}orchestrate${sep}`),
 );
 
 const name = (path: string) => relative(root, path).split(sep).join('/');
