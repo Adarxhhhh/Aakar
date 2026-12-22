@@ -34,12 +34,18 @@
   padding-block: var(--space-2);
   background: var(--accent-soft);
 }
-.name {
+.mark {
   flex: none;
-  margin: 0 var(--space-1) 0 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  color: var(--accent);
+}
+.name {
+  /* The mark stands for the name; the heading stays for screen readers and the page outline. */
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 /* The shared button, under the names the rest of the app already uses. */
 .button {
@@ -74,13 +80,6 @@
   /* The colours are one choice away in Settings and on Shift Alt D, and the bar is one button short without it. */
   .themeButton {
     display: none;
-  }
-  .name {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
   }
 }
 
@@ -119,6 +118,7 @@
   /* The list of boards fades in as it appears. */
   animation: fade-in var(--ease-slow);
 }
+
 .homeInner {
   max-width: 64rem;
   margin: 0 auto;

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const dir = new URL('../apps/web/public/icons/', import.meta.url);
-const svg = readFileSync(new URL('icon.svg', dir), 'base64');
+const svg = readFileSync(new URL('aakar-mark.svg', dir), 'base64');
 const browser = await chromium.launch();
 for (const size of [192, 512]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });

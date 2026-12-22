@@ -40,6 +40,7 @@ import { SessionNotices } from './SessionNotices';
 import { copyPicture, PLAIN, savePicture } from './share';
 import { applyTheme, loadTheme, nextTheme, type ThemeChoice } from './theme';
 import { Button, IconButton } from './ui/Button';
+import { Logo } from './ui/Logo';
 import { Slide } from './ui/Slide';
 import { SettingsDialog } from './settings/SettingsDialog';
 import { Tour } from './tour/Tour';
@@ -266,6 +267,9 @@ export function App() {
   return (
     <div className={styles.shell}>
       <header className={styles.topBar}>
+        <span className={styles.mark}>
+          <Logo size={24} />
+        </span>
         <h1 className={styles.name}>{APP_NAME}</h1>
         <Button
           icon="boards"
