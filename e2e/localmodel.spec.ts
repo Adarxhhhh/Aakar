@@ -241,6 +241,13 @@ test('says kindly when the download fails, and leaves the built-in check and cop
 
   await expect(window.getByRole('alert')).toBeVisible();
   await expect(window).toContainText('The built-in check and copy and paste still work.');
+  // The browser's own words are there to open, not in the person's way.
+  const technical = window.locator('details', { hasText: 'Show technical details' });
+  await expect(technical).toBeVisible();
+  await expect(technical.locator('summary')).toHaveText('Show technical details');
+  await expect(window).not.toContainText('Details:');
+  await technical.locator('summary').click();
+  await expect(technical).toContainText(/Error|failed|refused|503/i);
   await accessible(page);
   expect(asked.every((host) => MODEL_HOSTS.includes(host))).toBe(true);
   await expect(button(window, 'Try again')).toBeVisible();
@@ -268,6 +275,46 @@ test('has no model offered where none can run, and still offers a server of the 
   await expect(dialog(page).getByRole('radio', { name: /In this browser/ })).toHaveCount(0);
   await expect(dialog(page).getByRole('radio', { name: /A server on this computer/ })).toBeVisible();
   await expect(button(dialog(page), 'Download')).toHaveCount(0);
+  // With no Download button, the window does not talk about one.
+  await expect(dialog(page)).not.toContainText('until you press Download');
+  await expect(dialog(page)).toContainText('The only thing contacted is the server at the address above.');
+});
+
+test('keeps the model chip to one short line at phone width', async ({ page }) => {
+  test.slow();
+  await withDownloads(page, { answer: 'hold' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  await openWindow(page);
+  await dialog(page)
+    .getByRole('radio', { name: /In this browser/ })
+    .check();
+  await button(dialog(page), 'Download (1.1 GB)').click();
+  await button(dialog(page), 'Keep drawing').click();
+  const chip = page.getByRole('button', { name: /Local model: Downloading/ });
+  await expect(chip).toBeVisible();
+  // What is shown, not the longer words kept out of sight.
+  expect(await chip.innerText()).toBe('0%');
+  const box = (await chip.boundingBox())!;
+  expect(box.height).toBeLessThan(40);
+  // Nothing in the top bar is pushed past the edge of the screen.
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const edge = await page.getByRole('button', { name: 'Submit for feedback' }).boundingBox();
+  expect(edge!.x + edge!.width).toBeLessThanOrEqual(390);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  // Paused has more to say than a number, and still fits on the screen.
+  await chip.click();
+  await button(dialog(page), 'Pause').click();
+  await button(dialog(page), 'Keep drawing').click();
+  const paused = page.getByRole('button', { name: 'Local model: Download paused' });
+  await expect(paused).toBeVisible();
+  const where = (await paused.boundingBox())!;
+  expect(where.x).toBeGreaterThanOrEqual(0);
+  expect(where.x + where.width).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 });
 
 test('says there is not enough room, without fetching, and lets the person try anyway', async ({ page }) => {
@@ -285,6 +332,7 @@ test('says there is not enough room, without fetching, and lets the person try a
     .check();
   await button(dialog(page), 'Download (1.1 GB)').click();
   await expect(dialog(page).getByRole('alert')).toContainText('not enough room');
+  await expect(dialog(page)).toContainText('The download is 1.1 GB.');
   await expect(dialog(page)).toContainText('The built-in check and copy and paste still work.');
   await expect(button(dialog(page), 'Use copy and paste instead')).toBeVisible();
   expect(asked).toEqual([]);

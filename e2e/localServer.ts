@@ -126,7 +126,7 @@ export async function checked(page: Page) {
 /** Opens the model's window from the command list. */
 export async function openWindow(page: Page) {
   await page.keyboard.press('ControlOrMeta+K');
-  const search = page.getByRole('combobox');
+  const search = page.getByRole('combobox', { name: 'Search for anything' });
   await search.fill('local model');
   await page.getByRole('option', { name: /Set up a local model/ }).click();
   await expect(dialog(page)).toContainText('Get written feedback on this device. Free, private, no account.');

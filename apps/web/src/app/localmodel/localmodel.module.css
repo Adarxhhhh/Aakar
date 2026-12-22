@@ -1,4 +1,6 @@
 .chip {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -14,6 +16,17 @@
 }
 .chip[data-phase='failed'] {
   border-color: var(--border);
+}
+/* The tools row has room for little else on a phone. The chip goes to a line of its own when it has something to
+   say, and keeps out of the way once the model is simply ready (the command list and the feedback panel still open it). */
+@media (max-width: 560px) {
+  .chip {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .chip[data-phase='ready'] {
+    display: none;
+  }
 }
 .chip:focus-visible {
   outline: 2px solid var(--accent);

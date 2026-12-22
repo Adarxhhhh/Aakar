@@ -139,9 +139,18 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
   return (
     <div>
       <p role="alert">{t(message)}</p>
-      {kind === 'space' && size && <p className={interview.note}>{megabytes(modelOf(size).downloadMB)}</p>}
+      {kind === 'space' && size && (
+        <p className={interview.note}>
+          {t('localModel.needsRoom', { size: megabytes(modelOf(size).downloadMB) })}
+        </p>
+      )}
       <p className={interview.note}>{t('localModel.builtinStays')}</p>
-      {detail && <p className={`${interview.note} ${styles.detail}`}>{t('localModel.detail', { detail })}</p>}
+      {detail && (
+        <details className={`${interview.note} ${styles.detail}`}>
+          <summary>{t('localModel.detailShow')}</summary>
+          {detail}
+        </details>
+      )}
       <div className={feedback.row}>
         {next && (
           <button type="button" className={app.primary} onClick={() => void manager.downloadWebllm(next)}>
@@ -274,7 +283,7 @@ function Offer({
         </p>
       )}
       {chosen === 'chrome' && <p className={interview.note}>{t('localModel.chromeNote')}</p>}
-      <p className={interview.note}>{t('localModel.privacy')}</p>
+      <p className={interview.note}>{t(`localModel.privacy.${chosen}`)}</p>
       <div className={feedback.row}>
         {chosen === 'webllm' && (
           <button type="button" className={app.primary} onClick={() => void manager.downloadWebllm(size)}>
