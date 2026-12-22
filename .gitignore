@@ -8,6 +8,9 @@ playwright-report/
 .DS_Store
 PROMPT.md
 .env*
+# Made by `pnpm build:command` from the build and the root licence.
+packages/aakar/app/
+packages/aakar/LICENSE
 # Fetched by `pnpm fetch:model`, pinned by scripts/model.json.
 apps/web/public/models/
 apps/web/public/ort/

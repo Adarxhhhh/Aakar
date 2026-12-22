@@ -300,3 +300,10 @@
   stroke: var(--text);
   stroke-width: 2;
 }
+
+/* Where a model's or a chat's comment points at nothing on the board. */
+.notShown {
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--muted);
+}

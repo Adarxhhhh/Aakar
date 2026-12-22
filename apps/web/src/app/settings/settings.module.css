@@ -1,0 +1,85 @@
+.settings {
+  width: min(44rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.head h2 {
+  margin: 0;
+}
+.section {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+.grid label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* A 16 px box passes WCAG 2.2's 24 px rule where a circle of 24 px round it holds nothing else that is pressed. */
+.check {
+  margin-block: var(--space-2) var(--space-4);
+}
+.confirm {
+  padding: var(--space-3);
+  border: 1px solid var(--danger, var(--border));
+  border-radius: var(--radius);
+}
+.confirm h4 {
+  margin: 0 0 var(--space-2);
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+.keys div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.keys dt,
+.keys dd {
+  margin: 0;
+}
+.keys kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+}
+.credits {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--text-xs);
+}

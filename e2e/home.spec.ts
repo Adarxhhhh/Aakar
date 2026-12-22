@@ -85,6 +85,22 @@ test('shows every board with its picture, to search, sort, open and delete', asy
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(cards(page)).toHaveCount(1);
 
+  // A board can be brought back, with its drawing.
+  await expect(page.getByText('Deleted “Video upload”.')).toBeVisible();
+  expect((await axe(page)).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByText('Deleted “Video upload”.')).toBeHidden();
+  await page.getByRole('button', { name: 'Delete Video upload' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await page
+    .getByText('Deleted “Video upload”.')
+    .locator('..')
+    .getByRole('button', { name: 'Dismiss' })
+    .click();
+  await expect(page.getByText('Deleted “Video upload”.')).toBeHidden();
+
   // A reload keeps the list on show.
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
@@ -126,7 +142,9 @@ test('keeps boards in a folder, and asks before replacing a file changed elsewhe
   await box(page);
   await name(page, 'News feed');
 
-  await boards(page).click();
+  // Folder sync is in Settings, under Advanced.
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Show technical options').check();
   await page.getByText('Advanced: folder sync').click();
   await page.getByRole('button', { name: 'Choose a folder' }).click();
   await expect(page.getByText('Boards are also saved to the folder “designs”.')).toBeVisible();
@@ -136,8 +154,8 @@ test('keeps boards in a folder, and asks before replacing a file changed elsewhe
     .toEqual([expect.stringMatching(/^news-feed-.*\.aakar$/)]);
 
   // A change is written a little later, and the folder is remembered through a reload.
+  await page.keyboard.press('Escape');
   await page.reload();
-  await page.getByRole('button', { name: 'Back to the board' }).click();
   await name(page, 'Ranked feed');
   await expect
     .poll(async () => Object.values(await inFolder(page)).map((file) => file.board.title), {

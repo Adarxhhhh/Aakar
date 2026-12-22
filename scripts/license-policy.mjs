@@ -7,6 +7,8 @@ export const ALLOWED = new Set([
   'ISC',
   'OFL-1.1',
   'CC0-1.0',
+  // No conditions at all, so no more demanding than ISC or CC0: `tslib`, which the in-browser model's runtime uses.
+  '0BSD',
 ]);
 
 /**

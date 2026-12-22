@@ -5,7 +5,7 @@ import { frameworkOf } from '../../interview/frameworks';
 import { tidy } from '../../serialize/tidy';
 import type { ReviewInput } from '../../serialize/types';
 
-export const ENGINE_CHOICES = ['builtin', 'manual'] as const;
+export const ENGINE_CHOICES = ['builtin', 'local', 'manual'] as const;
 
 const settingsSchema = z.object({
   engine: z.enum(ENGINE_CHOICES).catch('builtin'),

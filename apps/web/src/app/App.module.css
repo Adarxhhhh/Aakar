@@ -71,6 +71,10 @@
     justify-content: flex-end;
     margin-inline-start: 0;
   }
+  /* The colours are one choice away in Settings and on Shift Alt D, and the bar is one button short without it. */
+  .themeButton {
+    display: none;
+  }
   .name {
     position: absolute;
     overflow: hidden;
@@ -157,6 +161,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 .grid {
   display: grid;

@@ -39,7 +39,7 @@ import {
   type StoredBoard,
 } from './boards.ts';
 import { openChannel, type Channel, type Message } from './channel.ts';
-import { AakarDB, type ThumbnailRow } from './db.ts';
+import { openDatabase, type AakarDB, type ThumbnailRow } from './db.ts';
 import { FolderSync, type FolderFile, type FolderState, type FolderSystem } from './folder.ts';
 import { Saver, type View } from './saver.ts';
 import { holdBoard, type Held } from './tabLock.ts';
@@ -82,6 +82,11 @@ export interface SessionOptions {
   untitled: string;
   preferences: { read(): Settings; apply(settings: Settings): void };
   database?: string;
+  /**
+   * Called before a database version that rewrites stored data is applied (section 12.1), with a way to
+   * make the archive of everything as it now is. The upgrade waits for it. Without it, nothing is offered.
+   */
+  beforeRewrite?: (backup: () => Promise<{ name: string; blob: Blob }>) => Promise<void>;
   /** The browser's folders, where it has them. */
   folders?: FolderSystem;
   folderDelay?: number;
@@ -153,9 +158,11 @@ export class Session {
     this.starting ??= this.inTurn(async () => {
       this.options.editor.setReadOnly(true);
       try {
-        const db = new AakarDB(this.options.database);
-        await db.open();
-        this.db = db;
+        const { beforeRewrite } = this.options;
+        this.db = await openDatabase(
+          this.options.database,
+          beforeRewrite && ((old) => beforeRewrite(() => this.archiveOf(old))),
+        );
       } catch (error) {
         logError('storage unavailable', error);
         this.set({ storable: false });
@@ -315,6 +322,30 @@ export class Session {
   /** Stops the clock and clears the time counted on every step. */
   resetTimer(): Promise<void> {
     return this.updateMeta((meta) => (isUsed(meta.timer) ? { ...meta, timer: reset(meta.timer) } : meta));
+  }
+
+  /**
+   * Removes a board, and returns a way to bring it back as it was, or null if it could not be read first. The way
+   * back is good for as long as the page is open and nothing else has taken the board's name.
+   */
+  async removeWithUndo(id: string): Promise<(() => Promise<void>) | null> {
+    let data: BoardData | undefined;
+    try {
+      await this.flush();
+      data = this.db ? await readBoard(this.db, id) : undefined;
+    } catch (error) {
+      logError('board not read before removing', error);
+    }
+    await this.remove(id);
+    const db = this.db;
+    if (!data || !db) return null;
+    const saved = data;
+    return () =>
+      this.inTurn(async () => {
+        if (await db.boards.get(id)) return;
+        await createBoard(db, id, saved);
+        this.boardsChanged();
+      });
   }
 
   /** Removes a board for good. A copy of it in the folder stays there. */
@@ -487,15 +518,20 @@ export class Session {
 
   /** Every board, and the preferences, as one `.zip`. */
   async exportAll(): Promise<{ name: string; blob: Blob }> {
-    const { editor, env, preferences } = this.options;
-    editor.finish();
+    this.options.editor.finish();
     await this.flush();
+    return this.archiveOf(this.db);
+  }
+
+  /** The archive of every board in `db`, which may be an older version of the database than the one in use. */
+  private async archiveOf(db: AakarDB | null): Promise<{ name: string; blob: Blob }> {
+    const { env, preferences } = this.options;
     const boards: { id: string; title: string; text: string }[] = [];
     let unreadable = 0;
     const date = new Date(env.now());
-    for (const { id, title } of await this.boards()) {
+    for (const { id, title } of db ? await listBoards(db) : []) {
       try {
-        const data = await readBoard(this.db!, id);
+        const data = await readBoard(db!, id);
         if (data) boards.push({ id, title, text: writeAakar(data, date) });
       } catch (error) {
         logError('board left out of export', error);
@@ -503,7 +539,7 @@ export class Session {
       }
     }
     if (unreadable) this.set({ notice: { key: 'file.leftOut', values: { count: unreadable } } });
-    const templates = (await this.db?.templates.toArray()) ?? [];
+    const templates = (await db?.templates.toArray()) ?? [];
     const zip = writeArchive(
       boards,
       preferences.read(),

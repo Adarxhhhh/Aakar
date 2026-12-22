@@ -9,7 +9,6 @@ import type { Session, SessionState } from '../storage/session';
 import styles from './App.module.css';
 import { download } from './download';
 import { useSubmitted } from './feedback/useSubmitted';
-import { FolderPanel } from './FolderPanel';
 import { ProblemList } from './interview/ProblemList';
 import { useThumbnails } from './thumbnails';
 
@@ -45,6 +44,8 @@ export function Home({
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<Order>('updated');
   const [deleting, setDeleting] = useState<string | null>(null);
+  /** The board just deleted, with the way to bring it back. */
+  const [undo, setUndo] = useState<{ title: string; restore: () => Promise<void> } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const pictures = useThumbnails(session, boards);
@@ -150,6 +151,25 @@ export function Home({
             </select>
           </label>
         </div>
+        {undo && (
+          <output className={styles.undo}>
+            <span>{t('boards.deleted', { title: undo.title })}</span>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => {
+                const { restore } = undo;
+                setUndo(null);
+                run(restore);
+              }}
+            >
+              {t('boards.undo')}
+            </button>
+            <button type="button" className={styles.quiet} onClick={() => setUndo(null)}>
+              {t('boards.dismiss')}
+            </button>
+          </output>
+        )}
         {boards.length > 0 && shown.length === 0 && <p>{t('boards.none')}</p>}
         <ul className={styles.grid} aria-label={t('boards.list')}>
           {shown.map((board) => {
@@ -178,7 +198,10 @@ export function Home({
                         onClick={() => {
                           setDeleting(null);
                           first.current?.focus();
-                          run(() => session.remove(board.id));
+                          run(async () => {
+                            const restore = await session.removeWithUndo(board.id);
+                            setUndo(restore && { title: board.title, restore });
+                          });
                         }}
                       >
                         {t('boards.delete')}
@@ -210,13 +233,6 @@ export function Home({
             );
           })}
         </ul>
-        {state.storable && (
-          <FolderPanel
-            session={session}
-            state={state}
-            onOpen={(name) => take(() => session.openFromFolder(name))}
-          />
-        )}
         {state.usage && (
           <p className={styles.usage}>
             {t('boards.usage', { used: sizeOf(state.usage.used), quota: sizeOf(state.usage.quota) })}

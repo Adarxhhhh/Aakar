@@ -15,6 +15,10 @@ export const mask = (text: string): string =>
     text,
   );
 
+/** An error as a short line that is safe to show or log: its name and message only, masked and cut. */
+export const describeError = (error: unknown): string =>
+  mask(error instanceof Error ? `${error.name}: ${error.message}` : typeof error).slice(0, 300);
+
 /** Logs a short event and the error's name and message only, never board content or whole objects. */
 export function logError(event: string, error: unknown): void {
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : typeof error;

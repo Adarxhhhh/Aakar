@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Editor } from '../editor/editor';
 import { browserEnvironment, Engine } from '../engine';
@@ -17,11 +17,15 @@ import { BoardName } from './BoardName';
 import { CommandPalette } from './CommandPalette';
 import { ExportDialog } from './ExportDialog';
 import { FeedbackPanel } from './feedback/FeedbackPanel';
+import { loadSettings, saveSettings } from './feedback/preflight';
 import { PreflightDialog } from './feedback/PreflightDialog';
 import { SelfReview } from './feedback/SelfReview';
 import { useReviews } from './feedback/useReviews';
 import { useSubmitted } from './feedback/useSubmitted';
 import { Home } from './Home';
+import { LocalModelDialog } from './localmodel/LocalModelDialog';
+import { ModelChip } from './localmodel/ModelChip';
+import { isReady, useLocalModel } from './localmodel/useLocalModel';
 import { InterviewPanel } from './interview/InterviewPanel';
 import { NewBoardDialog } from './interview/NewBoardDialog';
 import { StepBar } from './interview/StepBar';
@@ -29,6 +33,7 @@ import { usePanel } from './interview/useInterview';
 import { Outline } from './outline/Outline';
 import { Calculator } from './palette/Calculator';
 import { Dial } from './palette/Dial';
+import type { ReviewRecord } from '../review/record';
 import { SaveStatus } from './SaveStatus';
 import { registerServiceWorker, type ApplyUpdate } from './serviceWorker';
 import { SessionNotices } from './SessionNotices';
@@ -36,6 +41,10 @@ import { copyPicture, PLAIN, savePicture } from './share';
 import { applyTheme, loadTheme, nextTheme, type ThemeChoice } from './theme';
 import { Button, IconButton } from './ui/Button';
 import { Slide } from './ui/Slide';
+import { SettingsDialog } from './settings/SettingsDialog';
+import { Tour } from './tour/Tour';
+import { loadTourDone, saveTourDone, type TourShow } from './tour/tourState';
+import { UpgradeDialog } from './UpgradeDialog';
 import { usePresence } from './ui/usePresence';
 import type { IconName } from './ui/icons';
 import { useHome } from './useHome';
@@ -65,7 +74,13 @@ export function App() {
   const [calculating, setCalculating] = useState(false);
   const calculator = usePresence(calculating);
   const [commanding, setCommanding] = useState(false);
+  /** The local model's window, with the review it was opened to write feedback for, if any. */
+  const [modelWindow, setModelWindow] = useState<{ record?: ReviewRecord } | null>(null);
+  const local = useLocalModel();
   const [outlining, setOutlining] = useState(false);
+  const [settings, setSettings] = useState(false);
+  /** The first-run tour: its offer, or the number of the stop it is at. */
+  const [tour, setTour] = useState<'offer' | number | null>(null);
   /** Set while the New board dialog is open, with the problem it was opened for. */
   const [starting, setStarting] = useState<{ problem?: Problem } | null>(null);
   const sidebar = useSidebar(editor);
@@ -79,6 +94,16 @@ export function App() {
   const submitted = useSubmitted(session, state);
 
   useEffect(() => applyTheme(theme), [theme]);
+
+  // A first visit is offered the tour once. Someone who already has boards is not interrupted.
+  const asked = useRef(false);
+  const ready = state.status === 'ready';
+  useEffect(() => {
+    if (!ready || asked.current) return;
+    asked.current = true;
+    if (loadTourDone()) return;
+    void session.boards().then((list) => list.length <= 1 && setTour('offer'));
+  }, [ready, session]);
 
   useEffect(() => {
     void registerServiceWorker((apply) => setUpdate(() => apply));
@@ -98,6 +123,16 @@ export function App() {
     if (!canSubmit) return;
     panel.show('feedback');
     void reviews.submit();
+  };
+  /** Written feedback for a built-in review: at once if a model is ready, and otherwise after setting one up. */
+  const writeLocally = (record: ReviewRecord) => {
+    if (isReady(local.state)) void reviews.explainLocally(record);
+    else setModelWindow({ record });
+  };
+  const copyPasteInstead = () => {
+    setModelWindow(null);
+    saveSettings({ ...loadSettings(), engine: 'manual' });
+    submit();
   };
   const selfReview = () => {
     if (!canSubmit) return;
@@ -146,10 +181,39 @@ export function App() {
         event.preventDefault();
         setTheme(nextTheme);
       }
+      // The list of shortcuts is in Settings. A question mark typed into a field is only a character.
+      const typing = event.target instanceof Element && event.target.closest('input, textarea, select');
+      if (
+        event.key === '?' &&
+        !typing &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !document.querySelector('dialog:modal')
+      ) {
+        event.preventDefault();
+        setSettings(true);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const startTour = async () => {
+    const { sampleFile } = await import('../data/sample/sample');
+    await session.importFile(await sampleFile(t('sample.title'), browserEnvironment.id(), Date.now()));
+    setHome(false);
+    panel.show('problem');
+    setTour(0);
+  };
+  const endTour = (how: 'done' | 'skipped') => {
+    saveTourDone(how);
+    setTour(null);
+  };
+  const showStop = (what: TourShow) => {
+    if (what === 'palette') {
+      if (!sidebar.open) toggleSidebar();
+    } else panel.show(what);
+  };
 
   /** From the right-click menu: the selection, or everything when nothing is selected. */
   const share = (action: ShareAction) => {
@@ -179,6 +243,9 @@ export function App() {
     openCalculator: () => setCalculating(true),
     openHome: () => setHome(true),
     openExport: () => setExporting(true),
+    openLocalModel: () => setModelWindow({}),
+    openSettings: () => setSettings(true),
+    startTour: () => void startTour(),
     openBoard: (id: string) => {
       setHome(false);
       void session.open(id);
@@ -241,6 +308,10 @@ export function App() {
               {t('export.open')}
             </Button>
           )}
+          <ModelChip onOpen={() => setModelWindow({})} />
+          <Button variant="ghost" icon="settings" collapse onClick={() => setSettings(true)}>
+            {t('settings.open')}
+          </Button>
           <span className={styles.sep} aria-hidden="true" />
           {onBoard && (
             <Button
@@ -256,6 +327,7 @@ export function App() {
             </Button>
           )}
           <IconButton
+            className={styles.themeButton}
             label={t('theme.label', { choice: t(`theme.${theme}`) })}
             icon={THEME_ICON[theme]}
             onClick={() => setTheme(nextTheme)}
@@ -310,7 +382,12 @@ export function App() {
                 panel={panel}
                 unseen={unseen}
                 feedback={
-                  <FeedbackPanel editor={editor} reviews={reviews} problemId={state.meta.problem.id} />
+                  <FeedbackPanel
+                    editor={editor}
+                    reviews={reviews}
+                    problemId={state.meta.problem.id}
+                    onLocal={writeLocally}
+                  />
                 }
               />
             </Slide>
@@ -377,6 +454,7 @@ export function App() {
           flight={reviews.preflight}
           onCancel={reviews.closePreflight}
           onBuiltin={(review) => void reviews.runBuiltin(review)}
+          onLocal={(review) => void reviews.runLocal(review)}
           onSaveManual={(review, events, options) => void reviews.saveManual(review, events, options)}
         />
       )}
@@ -387,6 +465,43 @@ export function App() {
           onClose={reviews.closeSelfReview}
         />
       )}
+      {modelWindow && (
+        <LocalModelDialog
+          onClose={() => setModelWindow(null)}
+          onCopyPaste={copyPasteInstead}
+          onReady={
+            modelWindow.record
+              ? () => {
+                  const { record } = modelWindow;
+                  setModelWindow(null);
+                  if (record) void reviews.explainLocally(record);
+                }
+              : undefined
+          }
+        />
+      )}
+      {settings && (
+        <SettingsDialog
+          session={session}
+          state={state}
+          theme={theme}
+          onTheme={setTheme}
+          onTour={() => void startTour()}
+          onBoards={() => setHome(true)}
+          onClose={() => setSettings(false)}
+        />
+      )}
+      {tour !== null && (
+        <Tour
+          at={tour}
+          onStart={() => void startTour()}
+          onSkip={() => endTour('skipped')}
+          onGo={setTour}
+          onShow={showStop}
+          onFinish={() => endTour('done')}
+        />
+      )}
+      <UpgradeDialog />
       {exporting && <ExportDialog editor={editor} session={session} onClose={() => setExporting(false)} />}
     </div>
   );

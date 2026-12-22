@@ -202,8 +202,12 @@
     "detail": "Put right what is named under high-level design, and this step can score more."
   },
   "manual": {
-    "assumption": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
+    "assumption": "This was written by a chat of your own and pasted in. {{appName}} worked out the scores from its criteria, and did not check its reasoning.",
     "overall": "The reply gave no summary of its own, so this one is put together from the {{answered}} of {{total}} steps it answered."
   },
-  "pointVia": "Seen: {{label}}, in your wording “{{words}}”."
+  "pointVia": "Seen: {{label}}, in your wording “{{words}}”.",
+  "local": {
+    "unavailable": "The written explanation is not available this time; the findings above are complete.",
+    "assumption": "The wording was written by {{model}} on this device from the built-in check's findings. Every score and finding is the check's own."
+  }
 }

@@ -80,7 +80,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 | Content is the largest token cost: 52 briefs and about 1,200 check items.                       | Phases 10, 13 and 14 hold content only, in batches that are committed as they go.            |
 | `@huggingface/transformers` may pull in `sharp`, whose libvips binary is LGPL.                  | Done in phase 15: `sharp` and `onnxruntime-node` are removed by `overrides` (D101).          |
 | Anything else served from the same local address (127.0.0.1:4173) could read the stored boards. | Run nothing else on that port; choose a less common port for the `aakar` command (phase 18). |
-| Model downloads redirect to CDN hosts that must be in `connect-src`.                            | Read the real hosts in phase 17; the network test enforces the list.                         |
+| Model downloads redirect to CDN hosts that must be in `connect-src`.                            | Done in phase 17: read from real downloads (D120); a test holds the policy to the list.      |
 | A 23 MB model in the offline precache.                                                          | Done in phase 15: its own cache, `aakar-meaning-<hash>` (D99).                               |
 | 60 fps at 2,000 elements.                                                                       | Benchmark from phase 3, not at the end.                                                      |
 | Some required tests need hardware or accounts that are not here.                                | Left unticked and reported until you can run them.                                           |
@@ -180,18 +180,50 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       engines (one Firefox picture-picker test is slow under load and passes alone). No section 15.4 item
       is due. Not built: pins in a picture export (D112). The built-in check names no targets, so pins and
       Locate show for pasted replies only until phase 17.
+- [x] Phase 17 (M9a): done, for review. The local model (D118 to D132, `docs/LOCAL-MODELS.md`): three routes (Chrome's
+      built-in AI, WebLLM in a worker with Tiny, Light and Standard sizes, and a server of the person's own at
+      127.0.0.1), a window with the picker, download, Pause, Cancel and Keep drawing, self-test, Ready and Remove, a chip in
+      the top bar, the **Get written feedback with a local model** link under a built-in result, a **Local model** choice in
+      the pre-flight dialog, and **Describe this product for me** on the Starting point card. Written feedback is a new
+      review beside the built-in one; every score is the check's own, and its suggestions carry targets, so pins and Locate
+      work. `connect-src` holds exactly `huggingface.co`, `us.aws.cdn.hf.co` and `raw.githubusercontent.com`, read from real
+      downloads and built from `data/local-models.json`; the files are pinned by revision and hash. Fallbacks: no WebGPU,
+      cancelled, failed, no room (with Try anyway), offline, a failed self-test (next smaller size), a reply that cannot be read
+      (the check's own wording). 1,185 unit and property tests and the browser tests in three engines pass, with no model
+      downloaded by any test. By hand on this Mac (Apple GPU, Chromium with Metal) the Tiny size downloaded, passed its
+      self-test and wrote feedback and a card (D132). **Section 15.4 items 5 and 21 stay unticked**: they need a person on
+      Chrome with WebGPU to time the first card on the Light size and to try Chrome's built-in AI. Not built: Settings
+      (phase 19), the same-origin Ollama path (phase 18), pins in a picture export.
+- [x] Phase 18 (M9b): done, for review. The `aakar` command (`packages/aakar/`, `docs/COMMAND.md`, D133 to D140): the built
+      app on `127.0.0.1:5757` from inside the package, and `/ollama/v1/chat/completions`, `/ollama/v1/models` and
+      `/ollama/api/tags` passed to `127.0.0.1:11434`, with every other path, method, Host and Origin refused, a limit on
+      requests and no log. `command.test.ts` holds each refusal to a fake server that must never be asked. The server
+      route finds the command by its header and starts from its same-origin path. `e2e/network.spec.ts` runs a full
+      session with a local model on a mocked server (and through the command) in three engines and sees only
+      `127.0.0.1`. `APP_NAME` is the one spelling, with a test that finds a stray one. `pnpm check:command` packs
+      the command (29 MB), unpacks it elsewhere and runs it. **Section 15.4 items 10, 22 and 23 are met. Item 14 is not
+      ticked**: nothing is published, which is the maintainer's (steps in `docs/COMMAND.md`), and it needs a Windows PC.
+- [x] Phase 19 (M10): done, for review (D141 to D154). Settings with **Delete all my data** (folder sync moved into it),
+      a copy offered before a database version that rewrites stored data (none yet), a first-run tour over a sample
+      board with hand-written feedback, Undo for a deleted board, two-finger pinch, pictures of the rough drawing, the
+      top bar at 390 px, gentler errors and empty states, and the documents of a release (`PRIVACY.md`, `SECURITY.md`,
+      `CONTRIBUTING.md`, `NOTICE.md`, a README for newcomers, `docs/RELEASE-CHECKLIST.md` with a version proposal of
+      1.3.0, and release notes). 1,362 unit and property tests pass, and the browser tests pass in three engines.
+      **Section 15.4 items 6, 9, 11, 16 and 17 are met.** Item 12 is not ticked: frame rates and the review pictures' time
+      are `pnpm bench`'s, which was not run. Items 13 and 19 are unticked and have steps in the checklist, as do 2, 5, 14
+      and 21. Nothing is tagged, pushed or published. The rough-drawing pictures exist for macOS only.
 - UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
   **Gentle checks** from `input.lints`. Every engine's events go through `makeRecord` (`review/record.ts`),
   which drops what names nothing and adds up the scores.
-- Phase 17 notes: the local model's cache can join `aakar-meaning-` (D99). `trusted-types` and `wasm-unsafe-eval` are set (D100).
+- Phase 17 notes: the library keeps the model in its own `webllm/…` caches, not `aakar-meaning-` (D122). `trusted-types` has `aakar-model` for its worker (D121).
 - Phase 15 notes: the matcher's stemmer reads "rating" as "rate", so a rate limiter on the board meets it.
 - Phase 15 notes: pictures come from `planImages` and `reviewImages`; pass `compactTo: COMPACT_TOKENS` for a
   pasted prompt. `previousReview` is typed and left empty until phase 16.
-- Phase 17 notes: add the **Get written feedback with a local model** link under the built-in result.
-- Phase 17 notes: add **Describe this product for me** to the Starting point card (section 6.2).
 - Phase 18 notes: the app is local only (D41). Ask before publishing the `aakar` command to npm.
+- Phase 18 notes: the server route (`localai/routes/server.ts`) takes a base address; give it the command's same-origin path as its default, and add the local-model run to the network test with a mocked server (`e2e/localmodel.spec.ts` has the fixture).
+- Phase 19 notes: Settings holds the local model card (`app/localmodel/LocalModelCard.tsx`), Data and Remove (section 10.10, D128).
 - Phase 19 notes: two-finger pinch on a touch screen, screenshot tests of rough rendering (section 15), and
   Settings, "Delete all my data" (section 12.7). Move folder sync from the home screen into Settings (D44).
   Before any database version that rewrites stored data, offer "Export everything" (section 12.1). At 390 px

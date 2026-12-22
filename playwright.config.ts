@@ -1,7 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const BASE = 'http://127.0.0.1:4173';
+
 export default defineConfig({
   testDir: './e2e',
+  // Pictures of the board, one set for each system and engine, since each smooths an edge its own way. Kept outside
+  // `e2e/` so that they are found wherever the tests are copied to.
+  snapshotPathTemplate: 'e2e-snapshots/{platform}/{testFileName}/{arg}-{projectName}{ext}',
   forbidOnly: Boolean(process.env.CI),
   // In CI, failures also show up as annotations on the run.
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
@@ -10,7 +15,16 @@ export default defineConfig({
   // There it can also miss that, or stall on a click, in a different test each time. A test that
   // passes on a later try is reported as flaky, and the trace of the failed one is kept.
   retries: process.env.CI && process.platform === 'win32' ? 2 : 0,
-  use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure' },
+  use: {
+    baseURL: BASE,
+    trace: 'retain-on-failure',
+    // The first-run tour is offered once; the tests of everything else start as someone who has seen it.
+    // `e2e/tour.spec.ts` starts from nothing instead.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE, localStorage: [{ name: 'aakar.tour', value: 'skipped' }] }],
+    },
+  },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
@@ -18,7 +32,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm build && pnpm preview',
-    url: 'http://127.0.0.1:4173',
+    url: BASE,
     reuseExistingServer: false,
   },
 });

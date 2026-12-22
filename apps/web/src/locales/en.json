@@ -21,7 +21,9 @@
   "error": {
     "title": "Something went wrong on our side.",
     "safe": "Your saved work is still on this device.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "try": "Reloading usually puts it right.",
+    "details": "Details"
   },
   "framed": "For your safety, {{name}} does not run inside another page. Open it in its own tab.",
   "tool": {
@@ -315,7 +317,10 @@
     "problem": "New board: {{name}}",
     "outline": "Show or hide the outline",
     "submit": "Submit for feedback",
-    "selfReview": "Self review"
+    "selfReview": "Self review",
+    "localModel": "Set up a local model for written feedback",
+    "settings": "Settings",
+    "tour": "Take the tour"
   },
   "connect": {
     "label": "Add a component",
@@ -363,7 +368,10 @@
     "confirm": "Delete “{{title}}” for good? A copy in your folder, if there is one, stays there.",
     "keep": "Keep it",
     "inUse": "That board is open in another tab. Close it there first.",
-    "problems": "Start from a problem"
+    "problems": "Start from a problem",
+    "deleted": "Deleted “{{title}}”.",
+    "undo": "Undo",
+    "dismiss": "Dismiss"
   },
   "save": {
     "saved": "Saved {{time}}",
@@ -372,7 +380,7 @@
     "off": "This browser is not saving boards",
     "readOnly": "Read only",
     "failed": "That could not be saved.",
-    "persist": "Your boards are kept in this browser, on this device only. Aakar has asked the browser not to clear them when space runs low.",
+    "persist": "Your boards are kept in this browser, on this device only. {{appName}} has asked the browser not to clear them when space runs low.",
     "nearlyFull": "Storage is {{percent}}% full. Export your boards to keep a copy.",
     "stuck": "This board has changes that could not be saved, so it stays open. Export it to keep a copy."
   },
@@ -390,8 +398,8 @@
   "file": {
     "refused": {
       "size": "That file is too large. The limit is 50 MB for a board and 200 MB for an archive.",
-      "type": "That is not an Aakar board or archive.",
-      "version": "That file was made by a newer version of Aakar. Reload to update, then try again.",
+      "type": "That is not an {{appName}} board or archive.",
+      "version": "That file was made by a newer version of {{appName}}. Reload to update, then try again.",
       "invalid": "That file is damaged or has been altered, so nothing was imported.",
       "picture": "A picture in that file is not valid, so nothing was imported.",
       "storage": "An archive needs storage, which this browser is not offering.",
@@ -539,7 +547,13 @@
       "built_in": "Built in",
       "drafted_by_model": "Drafted by a model; check it",
       "written_by_user": "Written by you"
-    }
+    },
+    "describe": "Describe this product for me",
+    "describing": "Writing a draft…",
+    "waking": "Waking the model…",
+    "draftedBy": "Draft written by {{model}}. Please read it and change anything that is not right.",
+    "draftFailed": "No draft this time. You can fill the card in yourself.",
+    "describeAbout": "Sends only the name you typed and the level to the model on this device."
   },
   "guide": {
     "good": "What good looks like",
@@ -675,7 +689,7 @@
   },
   "packet": {
     "title": "Get a second opinion from a chat",
-    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. Aakar does not send anything. To keep the reply with your board, copy it, then choose Submit for feedback and Copy and paste.",
+    "explain": "Saves a prompt and pictures of your board. Paste the prompt into a chat you already use, such as Claude or Gemini, and attach the pictures. {{appName}} does not send anything. To keep the reply with your board, copy it, then choose Submit for feedback and Copy and paste.",
     "folder": "Save to a folder",
     "zip": "Download as a .zip",
     "privacy": "The prompt holds your problem, notes and drawing, so pick a chat you are happy to share them with.",
@@ -751,10 +765,11 @@
       "builtin": "Built-in check",
       "local": "Local model",
       "manual": "Manual (pasted)",
-      "self": "Self review"
+      "self": "Self review",
+      "sample": "Sample feedback"
     },
     "tabNew": "Feedback (new)",
-    "manualBanner": "This was written by a chat of your own and pasted in. Aakar worked out the scores from its criteria, and did not check its reasoning.",
+    "manualBanner": "This was written by a chat of your own and pasted in. {{appName}} worked out the scores from its criteria, and did not check its reasoning.",
     "interrupted": "Interrupted: no feedback came back for this step.",
     "interruptedChip": "Interrupted",
     "showPins": "Show pins on the board",
@@ -767,7 +782,18 @@
     "exportHtml": "Export as printable HTML",
     "options": "{{tone}}, {{depth}}, {{how}}",
     "byStep": "one prompt for each step",
-    "inOne": "one prompt for the board"
+    "inOne": "one prompt for the board",
+    "local": "Get written feedback with a local model",
+    "localAbout": "The scores and findings above stay as they are. A small model on this device puts them in warmer words.",
+    "localBanner": "Built-in check, explained by {{model}} on this device.",
+    "writing": "Writing step {{n}} of {{total}} with {{model}}…",
+    "waking": "Waking the model…",
+    "writingCancel": "Stop writing",
+    "localNone": "The written explanation is not available this time; the findings above are complete.",
+    "localStopped": "Stopped. The built-in result is unchanged.",
+    "localFailed": "The local model could not be started. The built-in result is unchanged, and copy and paste still works.",
+    "sampleBanner": "Sample feedback, not AI-generated. It was written by hand for this sample board, to show what feedback looks like.",
+    "notShown": "Not shown on the board"
   },
   "selfReview": {
     "open": "Self review",
@@ -791,6 +817,10 @@
       "manual": {
         "name": "Copy and paste",
         "about": "For a deeper review in a chat window of your own."
+      },
+      "local": {
+        "name": "Local model",
+        "about": "Written feedback from a small model on this device. Free and private."
       }
     },
     "local": "Nothing leaves your device.",
@@ -827,7 +857,9 @@
     "copyPrompt": "Copy prompt",
     "get": "Get feedback",
     "copyInstead": "Copy prompt instead",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "localSetup": "Set up the local model below, then press the button.",
+    "getLocal": "Get written feedback"
   },
   "paste": {
     "title": "Paste the reply",
@@ -849,7 +881,7 @@
     "refused": "Your browser would not copy it. Select the text below and copy it by hand.",
     "byHand": "Text to copy by hand",
     "reply": "Paste response",
-    "twice": "Nothing is read until you paste it here. Only the feedback is kept; its scores are worked out by Aakar.",
+    "twice": "Nothing is read until you paste it here. Only the feedback is kept; its scores are worked out by {{appName}}.",
     "read": "Read feedback on {{found}} of {{total}} steps.",
     "save": "Save feedback",
     "saveWhat": "Save what I have",
@@ -886,5 +918,208 @@
     "untitled": "a design",
     "steps": "Steps",
     "addressed": "Marked as addressed"
+  },
+  "localModel": {
+    "title": "Written feedback on this device",
+    "open": "Local model",
+    "offer": "Get written feedback on this device. Free, private, no account.",
+    "privacy": "Your board stays on this device. Nothing is sent anywhere, and nothing is fetched until you press Download.",
+    "routes": "How to run it",
+    "route": {
+      "chrome": {
+        "name": "Chrome's built-in AI",
+        "about": "Chrome already keeps a small model for every site. Nothing is stored here."
+      },
+      "webllm": {
+        "name": "In this browser",
+        "about": "A small open model that runs on your graphics card. One download, then it works offline."
+      },
+      "server": {
+        "name": "A server on this computer",
+        "about": "Your own Ollama, or another OpenAI-compatible server. The app never installs or starts anything."
+      }
+    },
+    "none": "This browser cannot run the small model. Try Chrome or Edge, or keep using the built-in check, which works everywhere.",
+    "size": {
+      "label": "Size",
+      "tiny": "Tiny",
+      "light": "Light",
+      "standard": "Standard"
+    },
+    "sizeAbout": {
+      "tiny": "For an older laptop or little memory. Shorter explanations.",
+      "light": "For most laptops with 8 GB of memory.",
+      "standard": "Better quality, bigger download."
+    },
+    "suggested": "Suggested for this device",
+    "sizeLine": "{{download}} to download, about {{memory}} of graphics memory",
+    "licence": "By pressing Download you accept the licence of {{model}}:",
+    "chromeNote": "Chrome may download its model first, once for all sites. Creating a session needs this click.",
+    "download": "Download",
+    "useChrome": "Use Chrome's AI",
+    "notNow": "Not now",
+    "addressLabel": "Address of your server",
+    "addressHint": "Only addresses on this computer are accepted (127.0.0.1 or localhost).",
+    "addressBad": "That is not an address on this computer.",
+    "find": "Find models",
+    "finding": "Looking…",
+    "pick": "Model",
+    "useServer": "Use this model",
+    "serverInstall": "Install Ollama, then run this in a terminal. {{appName}} never installs or starts anything.",
+    "viaCommand": "This page was opened by the aakar command, which passes your requests to Ollama on this computer. It passes nothing else, and you do not need to set up Ollama's allowed origins.",
+    "serverExamples": "For example",
+    "serverOrigins": "If the browser blocks the call, Ollama has to allow this page's address.",
+    "serverOriginsLink": "Ollama's notes on allowed origins",
+    "serverNone": "The server answered, but has no models.",
+    "progress": "{{done}} of {{total}}, {{left}}",
+    "progressNoTime": "{{done}} of {{total}}",
+    "left": {
+      "under": "less than a minute left",
+      "minutes_one": "about {{count}} minute left",
+      "minutes_other": "about {{count}} minutes left"
+    },
+    "chromeProgress": "Chrome is downloading its model: {{percent}}%.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel",
+    "keepDrawing": "Keep drawing",
+    "paused": "Paused at {{percent}}%. What was saved is kept.",
+    "pausedAgain": "Paused. What was saved is kept, and Resume carries on from it.",
+    "testing": "Checking that it works…",
+    "waking": "Waking the model…",
+    "ready": "Ready: {{model}}",
+    "readyAbout": "Written feedback can now be added to any built-in result. It never changes a score.",
+    "space": "Space used: about {{size}}",
+    "keep": "Keep the download",
+    "keepWhy": "Your browser may clear stored data when space runs low. Asking it to keep the model means you will not have to download it again.",
+    "kept": "The browser will keep it.",
+    "notKept": "The browser did not promise to keep it. It still works, and may need downloading again if space runs low.",
+    "chromeManaged": "Chrome keeps this model for every site. Remove it in Chrome's own settings.",
+    "test": "Test",
+    "testOk": "The model answered the small test.",
+    "testBad": "The model did not pass the small test.",
+    "remove": "Remove downloaded model",
+    "removed": "The model was removed.",
+    "done": "Done",
+    "back": "Back",
+    "tryAgain": "Try again",
+    "useSmaller": "Use {{size}} instead",
+    "copyInstead": "Use copy and paste instead",
+    "builtinStays": "The built-in check and copy and paste still work.",
+    "failure": {
+      "space": "There is not enough room on this device to keep the model, as far as the browser says. Free some space, try a smaller size, or try anyway.",
+      "offline": "You are offline. Your board is safe and fully usable, and the built-in check still works. Downloading a model needs a connection.",
+      "gpu": "This browser cannot run the small model. Try Chrome or Edge, or keep using the built-in check, which works everywhere.",
+      "memory": "The model needed more memory than this device could give it.",
+      "blocked": "This page's security rules refused part of the download, so nothing was lost but it could not finish.",
+      "integrity": "The downloaded files were not the ones expected, so they were not used.",
+      "network": "The download stopped before it finished. What was saved is kept, so you can try again from there.",
+      "unreachable": "We could not find a server on this computer. Start Ollama, or choose the small model in the browser.",
+      "selftest": "The model started but did not pass a small test, so it was not used.",
+      "other": "The model could not be set up this time."
+    },
+    "chip": {
+      "downloading": "Downloading {{percent}}%",
+      "paused": "Download paused",
+      "testing": "Testing…",
+      "waking": "Waking the model…",
+      "ready": "Local model ready",
+      "failed": "Local model: needs a look",
+      "label": "Local model: {{state}}"
+    },
+    "detail": "Details: {{detail}}",
+    "tryAnyway": "Try anyway",
+    "looking": "Looking at what this device can run…"
+  },
+  "settings": {
+    "open": "Settings",
+    "title": "Settings",
+    "close": "Close",
+    "general": "General",
+    "theme": "Colours",
+    "language": "Language",
+    "languageNote": "English is the only language so far. Every word of the app is in one file, so that anyone can add another.",
+    "level": "Usual level",
+    "defaults": "These are what a new board and a request for feedback start with. You can change them each time.",
+    "data": "Your data",
+    "dataNote": "Everything is kept in this browser, on this device. Nothing is sent anywhere. Export a copy now and then.",
+    "shortcuts": "Shortcuts",
+    "advanced": "Advanced",
+    "showAdvanced": "Show technical options",
+    "tourAgain": "Show the tour again",
+    "about": "About",
+    "version": "Version {{version}}",
+    "licence": "{{appName}} is free and open source, under the MIT licence. It is not hosted anywhere and has no account, no tracking and no paid service.",
+    "credits": "Made with these open-source parts",
+    "delete": "Delete all my data",
+    "deleteTitle": "Delete everything?",
+    "deleteWhat": "This removes every board, review, template, setting, saved copy and downloaded model from this browser, and the app's offline copy of itself. It cannot be undone.",
+    "deleteKept": "Files you exported, and any folder you chose for folder sync, are not touched. The app starts again as if it were new.",
+    "deleteKeep": "Keep my data",
+    "deleteConfirm": "Yes, delete everything",
+    "deleting": "Deleting…",
+    "deleteSome": "Most of it is gone, but this could not be removed: {{parts}}. Close any other tab of this app and try again, or clear the site's data in your browser's settings.",
+    "reload": "Start again",
+    "parts": {
+      "databases": "saved boards",
+      "caches": "saved copies and models",
+      "workers": "offline copy",
+      "preferences": "preferences"
+    },
+    "keys": {
+      "palette": "Find anything",
+      "submit": "Submit for feedback",
+      "step": "Go to a step",
+      "wheel": "Components",
+      "dock": "Show or hide the side panel",
+      "undo": "Undo and redo",
+      "fit": "See everything",
+      "tools": "Tools: box, diamond, oval, arrow, line, pencil, text, frame, eraser, pointer, picture",
+      "group": "Group",
+      "theme": "Change the colours",
+      "help": "Show this list"
+    }
+  },
+  "upgrade": {
+    "title": "Keep a copy before updating?",
+    "text": "This update changes how your boards are stored. Nothing is deleted, but a copy made now is one that no update has touched.",
+    "without": "Update without a copy",
+    "failed": "The copy could not be made. You can try again, or update without one."
+  },
+  "tour": {
+    "welcome": "Welcome",
+    "offer": "Would you like a one-minute look around a sample board? It holds a good design and some feedback written by hand, so you can see where everything is.",
+    "start": "Show me around",
+    "skip": "No thanks, skip",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Done",
+    "count": "Step {{n}} of {{total}}",
+    "card": {
+      "title": "The starting point",
+      "text": "Choosing a problem shows what it is, what to ask the interviewer and what scale to expect, before anything is drawn.",
+      "show": "Show the card"
+    },
+    "palette": {
+      "title": "Components",
+      "text": "Press the slash key, or Components, and type a name such as cache or queue. Click the one in the middle to place it.",
+      "show": "Open the components"
+    },
+    "drawing": {
+      "title": "Drawing and joining",
+      "text": "Draw boxes with R and arrows with A. Or hover over a shape, pull one of its dots out to empty space and choose a component: it arrives already joined."
+    },
+    "steps": {
+      "title": "Steps",
+      "text": "The bar under the top shows the steps of an interview. Pick one with Alt and a number, and what you draw and write belongs to it. A timer is there if you want it."
+    },
+    "submit": {
+      "title": "Feedback",
+      "text": "Submit for feedback checks your board on this computer and says what is covered and what is missing. This is a sample, written by hand. Yours comes from the built-in check.",
+      "show": "See the sample feedback"
+    }
+  },
+  "sample": {
+    "title": "Sample: a link shortener"
   }
 }

@@ -24,6 +24,8 @@ import {
   type PreflightSettings,
 } from './preflight';
 import type { Preflighting } from './useReviews';
+import { LocalModelCard } from '../localmodel/LocalModelCard';
+import { isReady, useLocalModel } from '../localmodel/useLocalModel';
 
 /** Past this many tokens a chat may not take it in one message, so it is cut down and offered step by step. */
 const TOO_LONG = 25_000;
@@ -32,10 +34,12 @@ interface Props {
   flight: Preflighting;
   onCancel: () => void;
   onBuiltin: (review: Review) => void;
+  /** The built-in check, then a local model's words for it. */
+  onLocal: (review: Review) => void;
   onSaveManual: (review: Review, events: ReviewEvent[], options: ReviewOptions) => void;
 }
 
-export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: Readonly<Props>) {
+export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveManual }: Readonly<Props>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [settings, setSettings] = useState<PreflightSettings>(loadSettings);
@@ -47,7 +51,13 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: R
   /** `null` while choosing; the pictures (maybe none) once the prompt has been copied. */
   const [pasting, setPasting] = useState<{ images: ReviewImage[]; initial: Copied | null } | null>(null);
   const [drawing, setDrawing] = useState(false);
-  const { engine, tone, depth, deep, textOnly } = settings;
+  const { state: model, manager } = useLocalModel();
+  const { tone, depth, deep, textOnly } = settings;
+  // The local model is offered where one can run, or is already set up; the choice is not lost if it cannot be had now.
+  const caps = model.capabilities;
+  const localUsable = model.phase !== 'none' || caps === null || caps.webgpu || caps.chrome !== 'unavailable';
+  const engine = settings.engine === 'local' && !localUsable ? 'builtin' : settings.engine;
+  useEffect(() => void manager.look(), [manager]);
   const change = (next: Partial<PreflightSettings>) =>
     setSettings((now) => {
       const merged = { ...now, ...next };
@@ -75,6 +85,7 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: R
     [engine, review, tone, depth],
   );
   const manual = engine === 'manual';
+  const local = engine === 'local';
   const lints = first.input.lints;
 
   async function copyPrompt() {
@@ -124,13 +135,14 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: R
           onSubmit={(event) => {
             event.preventDefault();
             if (manual) void copyPrompt();
+            else if (local) onLocal(review);
             else onBuiltin(review);
           }}
         >
           <h2 id="preflight">{t('preflight.title')}</h2>
           <fieldset className={styles.group}>
             <legend>{t('preflight.engine')}</legend>
-            {ENGINE_CHOICES.map((choice) => (
+            {ENGINE_CHOICES.filter((choice) => choice !== 'local' || localUsable).map((choice) => (
               <label key={choice} className={styles.choice}>
                 <input
                   type="radio"
@@ -265,9 +277,18 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onSaveManual }: R
               <p className={interview.note}>{t('preflight.onlyThis')}</p>
             </details>
           )}
+          {local && (
+            <div className={styles.group}>
+              <LocalModelCard onClose={onCancel} />
+            </div>
+          )}
           <div className={`${app.actions} ${styles.foot}`}>
-            <button type="submit" className={app.primary} disabled={!stepIds.length || drawing}>
-              {manual ? t('preflight.copyPrompt') : t('preflight.get')}
+            <button
+              type="submit"
+              className={app.primary}
+              disabled={!stepIds.length || drawing || (local && !isReady(model))}
+            >
+              {manual ? t('preflight.copyPrompt') : t(local ? 'preflight.getLocal' : 'preflight.get')}
             </button>
             {!manual && (
               <button type="button" className={app.button} onClick={() => change({ engine: 'manual' })}>

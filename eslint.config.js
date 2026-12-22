@@ -24,6 +24,7 @@ export default tseslint.config(
       '**/dist-bench/**',
       'apps/web/public/ort/**',
       'apps/web/public/models/**',
+      'packages/aakar/app/**',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',

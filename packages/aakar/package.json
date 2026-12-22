@@ -1,0 +1,28 @@
+{
+  "name": "aakar",
+  "version": "1.2.0",
+  "description": "Serves a local-first system design practice whiteboard on this computer, and reaches your own Ollama.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "aakar": "bin/aakar.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "!lib/**/*.test.ts",
+    "app",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/build-command.mjs"
+  }
+}

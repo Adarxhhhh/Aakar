@@ -1,3 +1,5 @@
+import models from '../apps/web/src/data/local-models.json' with { type: 'json' };
+
 /** Hosts that may appear as text in the built app. None is contacted; the browser tests prove that. */
 const ALLOWED_HOSTS = new Set([
   'react.dev', // React's error message links
@@ -29,8 +31,21 @@ const LIBRARY_HOSTS = new Set([
   'gist.github.com',
 ]);
 
-/** The name the build gives the sentence model's worker, which holds that library. */
+/**
+ * The hosts a local model is fetched from (`data/local-models.json`), and the places its licences and set-up notes
+ * are linked: the page's policy names them, so they may stand in any file. None is contacted before Download is
+ * pressed; the browser tests prove that.
+ */
+for (const origin of models.allowedHosts) ALLOWED_HOSTS.add(new URL(origin).hostname);
+for (const { licence } of models.models) ALLOWED_HOSTS.add(new URL(licence.url).hostname);
+ALLOWED_HOSTS.add('docs.ollama.com'); // the link to Ollama's notes on allowed origins
+
+/** Text inside the in-browser model's library, which holds a link for every model it knows. Allowed in its chunks alone. */
+const MODEL_LIBRARY_HOSTS = new Set(['webgpureport.org', 'www.apache.org', 'github.com']);
+
+/** The names the build gives the sentence model's worker and the in-browser model's, which hold those libraries. */
 export const LIBRARY_CHUNK = /(^|[\\/])meaningWorker-[\w-]+\.js$/;
+export const MODEL_CHUNK = /(^|[\\/])(webllm|web-llm|webllmWorker)-[\w-]+\.js$/;
 
 const FORBIDDEN = [
   {
@@ -68,10 +83,30 @@ export function initialScripts(html, read) {
   return [...found].map((path) => path.slice(1));
 }
 
-export function scanText(text, { library = false } = {}) {
+/**
+ * Section 14.2, Fonts: every face is shown at once in another while it loads (`font-display: swap`), and is a file of
+ * the app's own. The faces are cut into subsets, each fetched only when a page has a letter in it.
+ */
+export function fontProblems(css) {
+  const problems = [];
+  for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const name = /font-family:\s*([^;]+)/.exec(face)?.[1]?.trim() ?? 'a face';
+    if (!/font-display:\s*swap/.test(face)) problems.push(`${name}: no font-display: swap`);
+    for (const [, address] of face.matchAll(/url\(\s*["']?([^)"']+)/g)) {
+      if (/^(?:[a-z]+:)?\/\//i.test(address)) problems.push(`${name}: a font from ${address}`);
+    }
+  }
+  return problems;
+}
+
+export function scanText(text, { library = false, model = false } = {}) {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
   for (const [, host] of text.replace(ALLOWED_LINKS, '').matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)) {
-    const known = ALLOWED_HOSTS.has(host.toLowerCase()) || (library && LIBRARY_HOSTS.has(host.toLowerCase()));
+    const name = host.toLowerCase();
+    const known =
+      ALLOWED_HOSTS.has(name) ||
+      (library && LIBRARY_HOSTS.has(name)) ||
+      (model && MODEL_LIBRARY_HOSTS.has(name));
     if (!known) problems.push(`unexpected host ${host}`);
   }
   return [...new Set(problems)];

@@ -22,11 +22,13 @@
     "fetch:model": "node scripts/fetch-model.mjs",
     "build:vectors": "node scripts/build-vectors.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
+    "build:command": "node scripts/build-command.mjs",
+    "check:command": "node scripts/check-command.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:problems": "vitest run problemFiles",
     "check:meaning": "node scripts/fetch-model.mjs && vitest run --config vitest.meaning.config.ts",
     "audit": "pnpm audit --audit-level low",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:licenses && pnpm build:vectors --check && pnpm check:meaning && pnpm build && pnpm check:bundle && pnpm e2e"
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:licenses && pnpm build:vectors --check && pnpm check:meaning && pnpm build && pnpm check:bundle && pnpm build:command && pnpm check:command && pnpm e2e"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

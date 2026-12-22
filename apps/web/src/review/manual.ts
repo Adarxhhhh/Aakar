@@ -1,6 +1,7 @@
 /** A review from a reply that was pasted in (section 10.5), made whole and added up like any other. */
 import { fill } from '../check/fill.ts';
 import messages from '../data/check-messages.json' with { type: 'json' };
+import { APP_NAME } from '../shared/appName.ts';
 import { frameworkOf } from '../interview/frameworks.ts';
 import type { ReviewInput } from '../serialize/types.ts';
 import { eventOf, stepEvents, type ReviewEvent } from './events.ts';
@@ -24,7 +25,10 @@ export function manualEvents(read: readonly ReviewEvent[], input: ReviewInput): 
     t: 'meta',
     schemaVersion: 1,
     confidence: said?.confidence ?? 'medium',
-    assumptions: [messages.manual.assumption, ...(said?.assumptions ?? [])].slice(0, 10),
+    assumptions: [
+      fill(messages.manual.assumption, { appName: APP_NAME }),
+      ...(said?.assumptions ?? []),
+    ].slice(0, 10),
   };
   const weakest = [...answered]
     .filter((event) => event.suggestions.length)
