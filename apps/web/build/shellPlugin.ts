@@ -56,8 +56,8 @@ export function aakarShell(): Plugin {
           start_url: './',
           scope: './',
           display: 'standalone',
-          background_color: '#fbfbf9',
-          theme_color: '#fbfbf9',
+          background_color: '#f8f4ea',
+          theme_color: '#f8f4ea',
           icons: [icon(192), icon(512)],
         }),
       });

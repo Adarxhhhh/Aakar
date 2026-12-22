@@ -42,7 +42,7 @@ export function useCanvases(
     let dpr = window.devicePixelRatio || 1;
     let accent = '';
     let stepColours: string[] = [];
-    let background = '#fbfbf9';
+    let background = '#f8f4ea';
     let pending = 0;
     let sceneDirty = true;
     let fontsReady = false;

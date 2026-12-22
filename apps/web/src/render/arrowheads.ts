@@ -6,7 +6,7 @@ import type { ElementOf, Point } from '../engine/index.ts';
 export type Arrowhead = NonNullable<ElementOf<'arrow'>['endArrowhead']>;
 
 /** The canvas colour, so an open head hides the line running into it. */
-export const CANVAS = '#fbfbf9';
+export const CANVAS = '#f8f4ea';
 
 /**
  * `tip` is the end of the arrow and `[dx, dy]` the unit direction it points. `size` is how long the

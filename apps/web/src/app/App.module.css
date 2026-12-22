@@ -134,7 +134,9 @@
 }
 .homeBar h2 {
   margin: 0 var(--space-3) 0 0;
-  font-size: var(--text-lg);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
 }
 .last {
   margin-inline-start: auto;

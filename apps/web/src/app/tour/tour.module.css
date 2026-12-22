@@ -14,6 +14,7 @@
 }
 .tour h2 {
   margin: 0 0 var(--space-2);
+  font-family: var(--font-serif);
   font-size: var(--text-md);
 }
 .tour h2:focus-visible {

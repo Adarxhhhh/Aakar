@@ -43,7 +43,7 @@ They are fetched, run and kept by `@mlc-ai/web-llm` (Apache-2.0), and the compil
 | dexie                                                                                        | Apache-2.0 | keeping boards in the browser                  |
 | fractional-indexing                                                                          | CC0-1.0    | the order of shapes                            |
 | @huggingface/transformers, @mlc-ai/web-llm                                                   | Apache-2.0 | the sentence model and the optional chat model |
-| @fontsource-variable/inter, caveat and jetbrains-mono                                        | OFL-1.1    | the fonts, served from the app's own address   |
+| @fontsource-variable/inter, caveat, fraunces and jetbrains-mono                              | OFL-1.1    | the fonts, served from the app's own address   |
 
 The 52 problem files and their lists were written for this project and are released under CC0-1.0 or MIT, as each
 file says.
