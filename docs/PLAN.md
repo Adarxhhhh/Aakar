@@ -19,27 +19,29 @@ format, even where `PROMPT.md` asks for it (D11).
 
 Size: S, M, L, a rough guide to token use. L phases are the ones most worth a fresh session.
 
-| Phase | Milestone | Builds                                                                               | PROMPT.md lines                       | Size |
-| ----- | --------- | ------------------------------------------------------------------------------------ | ------------------------------------- | ---- |
-| 1     | M0        | Scaffolding, CI, security guardrails, PWA shell                                      | 1914-1918                             | M    |
-| 2     | M1a       | Element model, store, history, fractional index, geometry, hit testing (no UI)       | 171-236, 348-370                      | M    |
-| 3     | M1b       | Renderer, viewport, tools, selection, transforms, snapping, style panel, benchmark   | 245-376                               | L    |
-| 4     | M2a       | Text, labels, arrows, bindings                                                       | 298-326                               | L    |
-| 5     | M2b       | Elbow routing, quick connect, groups, frames, clipboard, menu, images, eraser, laser | 298-382                               | L    |
-| 6     | M3a       | Storage, autosave, tab lock, `.aakar` import and export (D11)                        | 1563-1647, 1807-1827                  | L    |
-| 7     | M3b       | PNG and SVG export, folder sync, home screen                                         | 1601-1662                             | M    |
-| 8     | M4        | Components, inspectors, templates, calculator, command palette                       | 384-488, 1741-1744                    | L    |
-| 9     | M5a       | Framework files, stepper, timer, notes, new-board flow, deep-dive frames             | 489-832                               | L    |
-| 10    | M5b       | 52 problem briefs (content)                                                          | 493-631                               | L    |
-| 11    | M6        | Scene graph, lints, snapshots, Outline view                                          | 833-974                               | M    |
-| 12    | M7a       | Built-in check engine, scoring, feedback panel, self review                          | 975-1090, 1175-1219, 1463-1525        | L    |
-| 13    | M7b       | Check data, problems 1-26                                                            | 537-613                               | L    |
-| 14    | M7c       | Check data, problems 27-52, and fixtures                                             | 537-613, 1951                         | L    |
-| 15    | M7d       | Meaning judge, copy-and-paste bridge, pre-flight dialog                              | 1126-1219, 1351-1461                  | L    |
-| 16    | M8        | Pins, sticky notes, re-review, compare, exports                                      | 1049-1066                             | M    |
-| 17    | M9a       | Local model routes, picker, download, fallbacks                                      | 1255-1348                             | L    |
-| 18    | M9b       | `aakar` command and local server route                                               | 1225-1228, 1327-1335, 1838, 1872-1886 | M    |
-| 19    | M10       | Onboarding, friendliness, accessibility, performance, documents, release             | 1765-2035                             | L    |
+| Phase | Milestone | Builds                                                                                  | PROMPT.md lines                       | Size |
+| ----- | --------- | --------------------------------------------------------------------------------------- | ------------------------------------- | ---- |
+| 1     | M0        | Scaffolding, CI, security guardrails, PWA shell                                         | 1914-1918                             | M    |
+| 2     | M1a       | Element model, store, history, fractional index, geometry, hit testing (no UI)          | 171-236, 348-370                      | M    |
+| 3     | M1b       | Renderer, viewport, tools, selection, transforms, snapping, style panel, benchmark      | 245-376                               | L    |
+| 4     | M2a       | Text, labels, arrows, bindings                                                          | 298-326                               | L    |
+| 5     | M2b       | Elbow routing, quick connect, groups, frames, clipboard, menu, images, eraser, laser    | 298-382                               | L    |
+| 6     | M3a       | Storage, autosave, tab lock, `.aakar` import and export (D11)                           | 1563-1647, 1807-1827                  | L    |
+| 7     | M3b       | PNG and SVG export, folder sync, home screen                                            | 1601-1662                             | M    |
+| 8     | M4        | Components, inspectors, templates, calculator, command palette                          | 384-488, 1741-1744                    | L    |
+| 9     | M5a       | Framework files, stepper, timer, notes, new-board flow, deep-dive frames                | 489-832                               | L    |
+| 10    | M5b       | 52 problem briefs (content)                                                             | 493-631                               | L    |
+| 11    | M6        | Scene graph, lints, snapshots, Outline view                                             | 833-974                               | M    |
+| 12    | M7a       | Built-in check engine, scoring, feedback panel, self review                             | 975-1090, 1175-1219, 1463-1525        | L    |
+| 13    | M7b       | Check data, problems 1-26                                                               | 537-613                               | L    |
+| 14    | M7c       | Check data, problems 27-52, and fixtures                                                | 537-613, 1951                         | L    |
+| 15    | M7d       | Meaning judge, copy-and-paste bridge, pre-flight dialog                                 | 1126-1219, 1351-1461                  | L    |
+| 16    | M8        | Pins, sticky notes, re-review, compare, exports                                         | 1049-1066                             | M    |
+| 17    | M9a       | Local model routes, picker, download, fallbacks                                         | 1255-1348                             | L    |
+| 18    | M9b       | `aakar` command and local server route                                                  | 1225-1228, 1327-1335, 1838, 1872-1886 | M    |
+| 19    | M10       | Onboarding, friendliness, accessibility, performance, documents, release                | 1765-2035                             | L    |
+| 20    | M11a      | Steady: bug audit and fixes, wheel that adapts, home and problem list, screenshot tests | notes below                           | L    |
+| 21    | M11b      | Look: drafting-table identity, step bar as the spine, context panel, labelled parts     | notes below                           | L    |
 
 Every phase also follows the architecture rules (lines 173-191) and, where it adds a risk, section 14.1.
 
@@ -228,5 +230,39 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
   Settings, "Delete all my data" (section 12.7). Move folder sync from the home screen into Settings (D44).
   Before any database version that rewrites stored data, offer "Export everything" (section 12.1). At 390 px
   wide the top bar's buttons do not all fit.
+- Phase 20 (Steady) and phase 21 (Look) come after phase 19, at the maintainer's request (21 December 2026). Do 20 before 21,
+  because a new look would otherwise carry the bugs with it. Never name the whiteboard app this one resembles, in the app,
+  docs, code or commits. Keep every button's accessible name, since the browser tests find buttons by it.
+- Phase 20 notes: first drive the app in a browser at desktop, tablet and phone sizes and write a bug list ranked by severity
+  (keep it in docs, not in chat). Then fix, in this order:
+  (1) the component wheel (`palette/Dial.tsx`) must adapt: radius, item count and item size from the room it has, a compact
+  arc on short windows, the existing drawer on phones, and screenshot tests at several sizes. The maintainer keeps the wheel;
+  (2) **Reset timer** resets at once, with no confirmation (remove the `resetSure/resetYes/resetNo` prompt in
+  `interview/StepBar.tsx`); offer an Undo toast for a few seconds unless the maintainer says not to;
+  (3) the home screen has blank space under the list and the list looks cut off: find the height or overflow cause;
+  (4) the problem list has no structure: group by **topic** by default, add a difficulty filter, search and chips, and
+  compact cards with a difficulty tag (52 problems). Then: demote rarely used controls on the board screen into menus,
+  land the logo and brand work, delete stray files (`2.ts`, ' 2' copies), steady the timing tests, and add screenshot tests
+  for the home, board, wheel and dialogs so phase 21 cannot quietly break a layout. The hand-drawn canvas style stays as it is.
+- Phase 21 notes: "the drafting table" look. The board keeps its hand-drawn shapes and Caveat text; the change is around it.
+  Warm paper background, deep ink text and one deep teal accent in place of the indigo (update the mark in `docs/brand/`,
+  `scripts/make-icons.mjs` and the icons). Inter for the UI, JetBrains Mono for the timer, numbers and chips, and one bundled
+  serif for titles on the home screen and dialogs (open licence, no CDN). Make the interview steps the spine of the screen: a
+  large stepper with progress, the timer and the current prompt, with the board under it. The right panel follows context:
+  step guide, brief and notes when nothing is selected, Style when something is. Tools sit in a slim docked rail, not a
+  floating pill. Components carry a small icon, their name and a tech or size chip. The home screen shows recent boards as
+  cards, then problems grouped by topic. Design the dark theme properly (the canvas is inverted by a filter today). Do the
+  colour, type and component work first and the layout move last, then update the `interview`, `layout` and `board` specs.
+- Phase 20 notes (left open by phases 17 to 19, from the reviewer): in the pre-flight dialog the local model card's primary
+  "Done" closes the whole dialog; a quota error partway through a download offers "try anyway" with no button for it; a
+  failed download can show six buttons at once; "Remove downloaded model" shows for a local server and deletes nothing;
+  at 390 px the tour card covers part of the bottom bar and sheet and the step picker is cut off to "Requirements 0:…";
+  the README says Node 26 while `engines` allows `>=22.12`; pins and exports disagree briefly while a local review is
+  being written (`useReviews.ts`). Phase 19 already fitted the top bar at 390 px and added pictures of the rough
+  drawing (macOS only, D147): build on those, do not redo them.
+- Phase 21 notes: the local model card, Settings, the first-run tour and the new `localmodel`, `network`, `tour` and
+  `accessibility` specs are part of the restyle. Check contrast again on the new colours (item 16). Retake the README
+  pictures and the rough-drawing baselines after the new look. Hold the public release (version tag, GitHub release,
+  npm publish) until phase 21 is done, or retake the pictures first.
 
 Node is at `~/.local/node` on this machine: `export PATH="$HOME/.local/node/bin:$PATH"`.
