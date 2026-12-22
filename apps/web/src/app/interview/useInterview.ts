@@ -15,11 +15,16 @@ interface Kept {
 
 const within = (width: number) => Math.min(PANEL_WIDTH.most, Math.max(PANEL_WIDTH.least, Math.round(width)));
 
-/** Closed until asked for, so that the board has the room. */
+/** A first visit on a screen with room to spare (the board keeps about a thousand pixels) starts with the panel open. */
+const ROOMY = 1400;
+
+/** Closed until asked for, so that the board has the room, unless the screen has plenty. After that, as it was left. */
 function load(): Kept {
   const usual: Kept = { open: false, tab: 'notes', width: PANEL_WIDTH.usual };
   try {
-    const { open, tab, width } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>;
+    const stored = localStorage.getItem(KEY);
+    if (stored === null) return { ...usual, open: window.innerWidth >= ROOMY };
+    const { open, tab, width } = JSON.parse(stored) as Partial<Kept>;
     return {
       open: open === true,
       tab: tab === 'problem' || tab === 'feedback' ? tab : 'notes',
@@ -32,6 +37,8 @@ function load(): Kept {
 
 export function usePanel() {
   const [kept, setKept] = useState(load);
+  /** How many times a tab has been asked for by name, so that a view that follows the selection can give way to it. */
+  const [asked, setAsked] = useState(0);
 
   useEffect(() => {
     try {
@@ -43,7 +50,11 @@ export function usePanel() {
 
   return {
     ...kept,
-    show: (tab: Tab) => setKept((now) => ({ ...now, open: true, tab })),
+    asked,
+    show: (tab: Tab) => {
+      setAsked((now) => now + 1);
+      setKept((now) => ({ ...now, open: true, tab }));
+    },
     toggle: () => setKept((now) => ({ ...now, open: !now.open })),
     close: () => setKept((now) => ({ ...now, open: false })),
     resize: (width: number) => setKept((now) => ({ ...now, width: within(width) })),

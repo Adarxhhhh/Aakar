@@ -136,6 +136,17 @@
 .styleToggle {
   display: none;
 }
+/* In the interview panel it is part of the column, not a card over the board. */
+.flat {
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
 .group {
   display: block;
   margin: 0 0 var(--space-2);

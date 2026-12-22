@@ -109,6 +109,74 @@ test('puts the style panel with the details on the right, and the board stays st
   await accessible(page);
 });
 
+test('docks the tools in a rail down the left side, and floats them as a bar on a small board', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  const rail = (await page.getByRole('toolbar', { name: 'Tools' }).boundingBox())!;
+  const board = (await page.getByRole('main', { name: 'Board' }).boundingBox())!;
+  const drawing = (await canvas(page).boundingBox())!;
+  // A column the height of the board, with the canvas beside it and not under it.
+  expect(rail.x).toBe(board.x);
+  expect(rail.width).toBeLessThan(70);
+  expect(rail.height).toBe(board.height);
+  expect(drawing.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+  await accessible(page);
+
+  // Drawing still works beside it.
+  await page.getByRole('button', { name: 'Rectangle' }).click();
+  await page.mouse.move(drawing.x + 200, drawing.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(drawing.x + 360, drawing.y + 300, { steps: 4 });
+  await page.mouse.up();
+  await count(page, 1);
+
+  // Too small for a rail: a bar along the top, over the board.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await expect
+    .poll(async () => {
+      const bar = (await page.getByRole('toolbar', { name: 'Tools' }).boundingBox())!;
+      return bar.width > bar.height;
+    })
+    .toBe(true);
+  const small = (await canvas(page).boundingBox())!;
+  const main = (await page.getByRole('main', { name: 'Board' }).boundingBox())!;
+  expect(small.x).toBe(main.x);
+});
+
+test('the panel beside the board follows what is selected: the style of it, or else the guide', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await start(page);
+  // A large screen starts with the panel open, on the notes.
+  const panel = page.getByRole('complementary', { name: 'Interview notes' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('tab', { name: 'Style' })).toHaveCount(0);
+
+  // Drawing something selects it, and the panel shows its style, not a card over the board.
+  await add(page, 'service');
+  await select(page);
+  await expect(panel.getByRole('tab', { name: 'Style' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('complementary', { name: 'Style', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('main', { name: 'Board' }).getByRole('complementary', { name: 'Style', exact: true }),
+  ).toHaveCount(0);
+  await accessible(page);
+
+  // A tab looked at by choice is kept, until something else is selected.
+  await panel.getByRole('tab', { name: 'Problem' }).click();
+  await expect(panel.getByRole('tab', { name: 'Problem' })).toHaveAttribute('aria-selected', 'true');
+
+  // Nothing selected: the style tab is gone and the guide is back.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(panel.getByRole('tab', { name: 'Style' })).toHaveCount(0);
+  await expect(panel.getByRole('tab', { name: 'Problem' })).toHaveAttribute('aria-selected', 'true');
+});
+
 test('fits a phone: the wheel fills the width and gets out of the way, and style is one button', async ({
   page,
 }) => {

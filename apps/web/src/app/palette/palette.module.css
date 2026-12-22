@@ -351,6 +351,17 @@ textarea.input {
   box-shadow: var(--shadow-2);
   animation: float-in var(--ease-slow) both;
 }
+/* In the interview panel it is part of the column, not a card over the board. */
+.float.flat {
+  flex: none;
+  overflow: visible;
+  padding: var(--space-2) 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
 /* One that is told whether it is shown slides in from the side and back out, as the wheel does. */
 .float[data-shown] {
   animation: none;

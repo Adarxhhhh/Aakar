@@ -135,6 +135,8 @@ test('starts a practice session from a problem and keeps its steps and notes', a
   await expect(left).toHaveText('45:00');
   await expect(button(page, 'Reset timer')).toBeDisabled();
 
+  // With a shape selected the panel is showing its style; the notes are a click away.
+  await panel(page).getByRole('tab', { name: 'Notes' }).click();
   await panel(page).getByRole('checkbox', { name: 'Mark this step done' }).check();
   await expect(chip(page, 'HLD')).toContainText('Done');
 

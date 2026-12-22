@@ -25,6 +25,7 @@ export function Board({
   sidebar,
   tools,
   panel,
+  styleInPanel,
   outline,
   steps,
   children,
@@ -39,8 +40,10 @@ export function Board({
   sidebar: ReactNode;
   /** Panels the app floats over the board, above the inspector. */
   tools: ReactNode;
-  /** The problem and notes, beside the board. */
-  panel: ReactNode;
+  /** The problem and notes, beside the board; given the style of the selection when the panel is to show it. */
+  panel: (style: ReactNode) => ReactNode;
+  /** Whether the style of the selection is shown in that panel, rather than in a card over the board. */
+  styleInPanel: boolean;
   /** The board as a tree, beside it when open. */
   outline: { open: boolean; toggle: () => void; view: ReactNode };
   steps: readonly { id: string; title: string }[];
@@ -71,6 +74,20 @@ export function Board({
   }, [editor]);
 
   const link = () => setLinking(editor.ui().link?.url ?? '');
+  const styleCard = ui.panel && (
+    <StylePanel
+      editor={editor}
+      steps={steps}
+      panel={ui.panel}
+      flat={styleInPanel}
+      links={{
+        canGroup: ui.canGroup,
+        canUngroup: ui.canUngroup,
+        onLink: ui.linkable ? link : null,
+      }}
+    />
+  );
+  const inspectCard = ui.inspect && <Inspector editor={editor} inspect={ui.inspect} flat={styleInPanel} />;
   return (
     <>
       <div className={styles.workspace}>
@@ -138,19 +155,8 @@ export function Board({
           </div>
           <div className={styles.dock}>
             {tools}
-            {ui.panel && (
-              <StylePanel
-                editor={editor}
-                steps={steps}
-                panel={ui.panel}
-                links={{
-                  canGroup: ui.canGroup,
-                  canUngroup: ui.canUngroup,
-                  onLink: ui.linkable ? link : null,
-                }}
-              />
-            )}
-            {ui.inspect && <Inspector editor={editor} inspect={ui.inspect} />}
+            {!styleInPanel && styleCard}
+            {!styleInPanel && inspectCard}
             {ui.stepColours && (
               <ol className={interview.legend} aria-label={t('interview.colours')}>
                 {steps.map((step, index) => (
@@ -191,7 +197,14 @@ export function Board({
           </p>
         </main>
         {outline.open && outline.view}
-        {panel}
+        {panel(
+          styleInPanel && !ui.readOnly && (styleCard || inspectCard) ? (
+            <>
+              {styleCard}
+              {inspectCard}
+            </>
+          ) : null,
+        )}
       </div>
       <BottomBar editor={editor} ui={ui} status={status} outline={outline} />
     </>

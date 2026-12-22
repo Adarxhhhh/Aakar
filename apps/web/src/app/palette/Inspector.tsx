@@ -152,7 +152,11 @@ function ArrowFields({ editor, inspect }: Readonly<{ editor: Editor; inspect: Of
   );
 }
 
-export function Inspector({ editor, inspect }: Readonly<{ editor: Editor; inspect: Inspect }>) {
+export function Inspector({
+  editor,
+  inspect,
+  flat = false,
+}: Readonly<{ editor: Editor; inspect: Inspect; flat?: boolean }>) {
   const { t } = useTranslation();
   const def = inspect.kind === 'component' ? componentOf(inspect.meta.kind) : undefined;
   // Zones and notes carry nothing to fill in.
@@ -160,7 +164,10 @@ export function Inspector({ editor, inspect }: Readonly<{ editor: Editor; inspec
   const title = inspect.kind === 'arrow' ? t('inspector.arrow') : def!.name;
 
   return (
-    <aside className={styles.float} aria-label={t('inspector.about', { name: title })}>
+    <aside
+      className={flat ? `${styles.float} ${styles.flat}` : styles.float}
+      aria-label={t('inspector.about', { name: title })}
+    >
       <details open>
         <summary>{title}</summary>
         {/* Another element starts with fresh fields. */}
