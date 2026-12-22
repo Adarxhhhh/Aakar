@@ -135,7 +135,7 @@ test('fits a phone: the wheel fills the width and gets out of the way, and style
   await accessible(page);
 });
 
-test('on a short screen the controls lie in a strip above the wheel, and the wheel leaves nothing behind', async ({
+test('on a short screen the controls lie in a strip along the foot, and the wheel leaves nothing behind', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
@@ -152,6 +152,56 @@ test('on a short screen the controls lie in a strip above the wheel, and the whe
   await wheel(page).getByRole('button', { name: 'Close library' }).click();
   await expect(wheel(page)).toBeHidden();
 });
+
+for (const [width, height] of [
+  [1600, 1000],
+  [1280, 800],
+  [1024, 600],
+  [820, 500],
+  [700, 1000],
+  [390, 844],
+] as const) {
+  test(`fits a window of ${width} by ${height}: no capsules over each other, the tools and the controls clear`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await start(page);
+    await open(page).click();
+    await expect(wheel(page)).toBeVisible();
+    await settled(page);
+    const rect = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
+
+    // The shown capsules never overlap each other, and each keeps to the board.
+    const board = await rect(canvas(page));
+    const capsules = wheel(page).locator('button[id^="component-"]:visible');
+    const boxes: { x: number; y: number; width: number; height: number }[] = [];
+    for (let at = 0; at < (await capsules.count()); at++) boxes.push(await rect(capsules.nth(at)));
+    expect(boxes.length).toBeGreaterThanOrEqual(3);
+    for (const [one, a] of boxes.entries()) {
+      expect(a.x).toBeGreaterThanOrEqual(board.x - 1);
+      expect(a.x + a.width).toBeLessThanOrEqual(board.x + board.width + 1);
+      for (const b of boxes.slice(one + 1)) {
+        const apart =
+          a.y + a.height <= b.y + 1 ||
+          b.y + b.height <= a.y + 1 ||
+          a.x + a.width <= b.x ||
+          b.x + b.width <= a.x;
+        expect(apart, `capsules at ${a.y} and ${b.y} overlap`).toBe(true);
+      }
+    }
+
+    // The search and the groups do not cover the drawing tools, nor the capsule at the middle.
+    const search = await rect(wheel(page).getByRole('searchbox', { name: 'Find a component' }));
+    const tools = await rect(page.getByRole('toolbar').first());
+    const middleBox = await rect(middle(page));
+    expect(search.y >= tools.y + tools.height || search.x + search.width <= tools.x).toBe(true);
+    expect(
+      search.y >= middleBox.y + middleBox.height || search.x + search.width <= middleBox.x,
+      'the search is over the middle capsule',
+    ).toBe(true);
+    await accessible(page);
+  });
+}
 
 test('the calculator slides in and out, and is gone once it has gone', async ({ page }) => {
   await start(page);

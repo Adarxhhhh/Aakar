@@ -10,9 +10,16 @@
 }
 
 .dial {
-  /* The arc's radius: as tall as the board allows, up to a point, and narrower than a phone's width. */
-  --r: max(150px, min(calc(50cqh - 56px), calc(100cqw - 200px), 340px));
-  --disc: calc(var(--r) + 104px);
+  /*
+   * The arc's radius, where its middle is, the half-disc's reach and how far the capsules show are all set by
+   * Dial.tsx from the room the board has (wheelLayout.ts); these are what it is before it has been measured.
+   */
+  --r: 260px;
+  --cy: 50%;
+  --disc-x: 364px;
+  --disc-y: 330px;
+  --reach: 180px;
+  --fade2: 1444;
   /* How long it takes to fade away. The capsules go on turning a little longer, but nothing of it shows. */
   --leave: 200ms;
   position: absolute;
@@ -37,11 +44,11 @@
 /* The half-disc behind the capsules. */
 .disc {
   position: absolute;
-  top: 50%;
+  top: var(--cy);
   left: 0;
-  width: calc(var(--disc) * 2);
-  height: calc(var(--disc) * 2);
-  margin: calc(var(--disc) * -1) 0 0 calc(var(--disc) * -1);
+  width: calc(var(--disc-x) * 2);
+  height: calc(var(--disc-y) * 2);
+  margin: calc(var(--disc-y) * -1) 0 0 calc(var(--disc-x) * -1);
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
@@ -69,7 +76,7 @@
 /* Search and groups, in the hollow of the curve. */
 .controls {
   position: absolute;
-  top: 50%;
+  top: var(--cy);
   left: 10px;
   display: flex;
   flex-direction: column;
@@ -161,15 +168,15 @@
   pointer-events: none;
   mask-image: linear-gradient(
     to bottom,
-    transparent calc(50% - var(--r) * 0.7),
-    #000 calc(50% - var(--r) * 0.44),
-    #000 calc(50% + var(--r) * 0.44),
-    transparent calc(50% + var(--r) * 0.7)
+    transparent calc(var(--cy) - var(--reach) - 14px),
+    #000 calc(var(--cy) - var(--reach) * 0.62),
+    #000 calc(var(--cy) + var(--reach) * 0.62),
+    transparent calc(var(--cy) + var(--reach) + 14px)
   );
 }
 .ring {
   position: absolute;
-  top: 50%;
+  top: var(--cy);
   left: 0;
   width: 0;
   height: 0;
@@ -180,7 +187,7 @@
 .capsule {
   --angle: calc(var(--d) * 1deg);
   /* 1 at the middle, 0 where it has faded out. */
-  --near: max(0, calc(1 - var(--d) * var(--d) / 1444));
+  --near: max(0, calc(1 - var(--d) * var(--d) / var(--fade2)));
   position: absolute;
   top: 0;
   left: 0;
@@ -189,6 +196,9 @@
   transition:
     --d var(--wheel-time, 420ms) cubic-bezier(0.25, 0.8, 0.25, 1),
     visibility 0s;
+}
+.ring[data-instant] .capsule {
+  transition: none;
 }
 .capsule[data-far] {
   visibility: hidden;
@@ -236,43 +246,43 @@
 }
 
 /*
- * A narrow or a short board has no room beside the wheel for the controls, so they lie in a strip along its
- * top: the search, and the groups in one row that scrolls sideways.
+ * A narrow or a short board has no room beside the arc for the controls, so they lie in a strip along the foot of
+ * the board, clear of the drawing tools above: the search, and the groups in one row that scrolls sideways. The
+ * arc is turned about the middle of what is left above it.
  */
-@container (max-width: 700px) or (max-height: 560px) {
-  .controls {
-    top: var(--space-2);
-    right: auto;
-    left: var(--space-2);
-    width: min(calc(100% - 16px), 420px);
-    max-height: none;
-    overflow: visible;
-    padding: var(--space-2);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-2);
-    translate: 0 -16px;
-  }
-  .dial[data-drawn='true'] .controls {
-    translate: 0 0;
-  }
-  .groups {
-    flex-direction: row;
-    gap: var(--space-1);
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-  .chip {
-    flex: none;
-    width: auto;
-    padding-inline: var(--space-3);
-    white-space: nowrap;
-    background: var(--hover);
-  }
-  .controls > .hint {
-    display: none;
-  }
+.dial[data-compact] .controls {
+  top: auto;
+  right: auto;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  width: min(calc(100% - 16px), 420px);
+  max-height: none;
+  overflow: visible;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  translate: 0 16px;
+}
+.dial[data-compact][data-drawn='true'] .controls {
+  translate: 0 0;
+}
+.dial[data-compact] .groups {
+  flex-direction: row;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.dial[data-compact] .chip {
+  flex: none;
+  width: auto;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+  background: var(--hover);
+}
+.dial[data-compact] .controls > .hint {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .capsule[data-far] {

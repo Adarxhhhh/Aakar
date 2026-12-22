@@ -11,13 +11,13 @@ import { search } from '../../palette/search';
 import { COMPONENT_MIME } from '../board/useClipboard';
 import { ComponentIcon } from './ComponentIcon';
 import styles from './palette.module.css';
+import { wheelLayout } from './wheelLayout';
 
 const CHOICES = COMPONENTS.map((def) => ({ def, label: def.name, words: [...def.tech, ...def.also] }));
 const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 };
 
-/** Degrees between neighbours on the arc, and how far from the middle a capsule has faded away. */
-const SPACING = 11;
-const FADE_AT = 38;
+/** Where the board is taken to be before it has been measured. */
+const UNMEASURED = { width: 1280, height: 700 };
 /** How far a closed wheel is turned, so that it spins in as it opens. */
 const CLOSED_TURN = 48;
 /** Pixels of wheel or of dragging that turn it by one capsule. */
@@ -58,11 +58,44 @@ export function Dial({
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  /** A new list of components is laid out at once: its capsules are other ones, and have nowhere to turn from. */
+  const [instant, setInstant] = useState(false);
+  const root = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const refocus = useRef(false);
   const gesture = useRef({ wheel: 0, from: 0, at: 0, y: 0, dragging: false });
   const searching = query.trim().length > 0;
+  // The wheel is measured to the room the board gives it, now and as the window is resized.
+  const [room, setRoom] = useState(UNMEASURED);
+  useEffect(() => {
+    const element = root.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(([entry]) => {
+      const box = entry?.contentRect;
+      if (box && box.width > 0 && box.height > 0) {
+        setRoom((was) =>
+          was.width === box.width && was.height === box.height
+            ? was
+            : { width: box.width, height: box.height },
+        );
+      }
+    });
+    watcher.observe(element);
+    return () => watcher.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!instant) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setInstant(false));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [instant]);
+  const layout = useMemo(() => wheelLayout(room.width, room.height), [room]);
   // Mounted shut, it is drawn open a frame later, so that the wheel has somewhere to turn and slide from.
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
@@ -144,9 +177,21 @@ export function Dial({
 
   return (
     <aside
+      ref={root}
       className={styles.dial}
       data-open={open}
       data-drawn={drawn}
+      data-compact={layout.compact || undefined}
+      style={
+        {
+          '--r': `${layout.r}px`,
+          '--cy': `${layout.cy}px`,
+          '--disc-x': `${layout.discX}px`,
+          '--disc-y': `${layout.discY}px`,
+          '--reach': `${Math.round(layout.r * Math.sin((layout.fade * Math.PI) / 180))}px`,
+          '--fade2': Math.round(layout.fade * layout.fade),
+        } as CSSProperties
+      }
       onWheel={onWheel}
       aria-label={t('palette.label')}
       inert={!open}
@@ -186,6 +231,7 @@ export function Dial({
             onChange={(event) => {
               setQuery(event.target.value);
               setActive(0);
+              setInstant(true);
             }}
             onKeyDown={(event) => {
               const step = STEPS[event.key] ?? 0;
@@ -232,10 +278,15 @@ export function Dial({
         )}
       </div>
       <div className={styles.orbit}>
-        <ul id="component-list" className={styles.ring} aria-label={t('palette.components')}>
+        <ul
+          id="component-list"
+          className={styles.ring}
+          data-instant={instant || undefined}
+          aria-label={t('palette.components')}
+        >
           {choices.map((choice, index) => {
-            const turn = (index - at) * SPACING + (drawn ? 0 : CLOSED_TURN);
-            const far = Math.abs(turn) > FADE_AT;
+            const turn = (index - at) * layout.spacing + (drawn ? 0 : CLOSED_TURN);
+            const far = Math.abs(turn) > layout.fade;
             const { def, tech } = choice;
             return (
               <li
