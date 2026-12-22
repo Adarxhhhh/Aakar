@@ -219,6 +219,13 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       component wheel that fits its room (a test at six window sizes), the local model card's leftovers, the step picker
       and the tour card at 390 px, and the README's Node version. Left for phase 21: demoting rarely used controls, since
       the layout move changes where they live.
+- [x] Phase 21 (M11b): done on branch `phase-21`, for review (D161 to D166). The drafting-table look: warm paper, deep ink and one
+      teal accent in the page, the mark, the icons and the canvas paper; a dark theme that is the same table by lamplight, with the
+      page and the canvas agreeing; Fraunces for titles; the step bar says where the interview is; a component names its
+      technology on a chip; the tools stand in a rail down the left side of a board 701 by 560 or larger; the panel beside the
+      board follows the selection (Style when something is selected, the guide and notes when not); the home screen is wider with
+      lifting cards. The rough-drawing baselines (macOS) and the README pictures are retaken. Not done: demoting the top bar's
+      buttons into menus (see `docs/UI-AUDIT.md` 13), and the pins that briefly disagree during a local review (14).
 - UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with
