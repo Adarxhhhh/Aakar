@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
-  /* The drafting table: warm paper, deep ink and one deep teal. */
+  /* The drafting table: warm paper, deep ink and one deep teal. The dark theme is the same table by lamplight:
+     its background is the paper as the canvas shows it in the dark (`toDisplayed`; a test holds the two together). */
   --bg: #f8f4ea;
   --surface: #fffdf7;
   --border: #d8cfba;
@@ -60,17 +61,17 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #11171b;
-    --surface: #182026;
-    --border: #2f3d42;
-    --text: #ebe7db;
-    --muted: #a3aca9;
+    --bg: #1f1b12;
+    --surface: #29241a;
+    --border: #463f30;
+    --text: #efe9d9;
+    --muted: #b2ab97;
     --accent: #5cc2b4;
-    --accent-soft: #163a38;
+    --accent-soft: #1d3d39;
     --success: #83c79a;
     --warn: #dcb466;
     --danger: #e59a93;
-    --hover: #222d33;
+    --hover: #332d21;
     --shadow-2: 0 2px 10px rgb(0 0 0 / 0.4);
     --shadow-sheet: 0 -4px 20px rgb(0 0 0 / 0.5);
     --shadow-3: 0 12px 40px rgb(0 0 0 / 0.6);
@@ -80,17 +81,17 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #11171b;
-  --surface: #182026;
-  --border: #2f3d42;
-  --text: #ebe7db;
-  --muted: #a3aca9;
+  --bg: #1f1b12;
+  --surface: #29241a;
+  --border: #463f30;
+  --text: #efe9d9;
+  --muted: #b2ab97;
   --accent: #5cc2b4;
-  --accent-soft: #163a38;
+  --accent-soft: #1d3d39;
   --success: #83c79a;
   --warn: #dcb466;
   --danger: #e59a93;
-  --hover: #222d33;
+  --hover: #332d21;
   --shadow-2: 0 2px 10px rgb(0 0 0 / 0.4);
   --shadow-sheet: 0 -4px 20px rgb(0 0 0 / 0.5);
   --shadow-3: 0 12px 40px rgb(0 0 0 / 0.6);
