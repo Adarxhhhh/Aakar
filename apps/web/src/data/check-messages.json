@@ -209,6 +209,7 @@
   "local": {
     "assumption": "The model {{model}} judged this on your device. It did not use the built-in check. A small model can be wrong about a design: read what it says with care. The built-in check is the steadier one, and it works the same way every time.",
     "unjudged": "The model could not judge these steps, so they are left out of the total: {{steps}}.",
+    "overall": "{{model}} judged each step on its own, and this summary is put together from the {{judged}} it judged, out of {{total}}. The score adds up the model's scores for each criterion.",
     "empty": "Nothing was written or drawn for this step.",
     "emptyEvidence": "Nothing for this criterion."
   }

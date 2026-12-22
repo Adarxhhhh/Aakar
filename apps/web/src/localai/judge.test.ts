@@ -229,6 +229,15 @@ describe('judging a design', () => {
     expect(meta?.t === 'meta' && meta.assumptions[0]).toContain('built-in');
   });
 
+  it('words the overall summary for the model, not as a pasted reply', async () => {
+    const review = reviewOf();
+    const judged = await judge(review.input, review.ids, model(judging()), { signal: signal() });
+    const overall = judgedEvents(judged, review.input, 'Qwen3.5 2B').find((event) => event.t === 'overall');
+    expect(overall?.t === 'overall' && overall.summary).toContain('Qwen3.5 2B judged each step on its own');
+    expect(overall?.t === 'overall' && overall.summary).toContain(`the ${judged.written.length} it judged`);
+    expect(overall?.t === 'overall' && overall.summary).not.toContain('The reply');
+  });
+
   it('asks again once with a reminder, and uses the second reply', async () => {
     const { input, ids } = reviewOf();
     const test = model((ask, call) => (call === 1 ? 'not json' : judging()(ask)));

@@ -16,6 +16,9 @@ export function manualEvents(
   input: ReviewInput,
   /** What the review says of where it came from; by default, that a chat of the person's own wrote it. */
   assumption: string = fill(messages.manual.assumption, { appName: APP_NAME }),
+  /** What the summary says when the reply gave none; by default, that it is put together from the steps answered. */
+  summary: (answered: number, total: number) => string = (answered, total) =>
+    fill(messages.manual.overall, { answered, total }),
 ): ReviewEvent[] {
   const framework = frameworkOf(input.framework.id);
   const steps = framework.steps.filter((step) => input.rubric[step.id]);
@@ -46,7 +49,7 @@ export function manualEvents(
   const titleOf = (id: string) => steps.find((step) => step.id === id)!.title;
   const overall: ReviewEvent = eventOf(read, 'overall') ?? {
     t: 'overall',
-    summary: fill(messages.manual.overall, { answered: answered.length, total: steps.length }),
+    summary: summary(answered.length, steps.length),
     strengths: best.map((event) => `${titleOf(event.stepId)}: ${event.didWell[0]!.text}`),
     priorities: weakest.map((event) => {
       const { title, why, how } = event.suggestions[0]!;

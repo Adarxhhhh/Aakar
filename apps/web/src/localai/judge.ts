@@ -156,7 +156,10 @@ export function judgedEvents(judged: Judged, input: ReviewInput, model: string):
     { t: 'meta', schemaVersion: 1, confidence: 'low', assumptions: [] },
     ...judged.steps,
   ];
-  const events = manualEvents(read, input, fill(messages.local.assumption, { model }));
+  const total = input.framework.steps.filter((step) => input.rubric[step.id]).length;
+  const events = manualEvents(read, input, fill(messages.local.assumption, { model }), () =>
+    fill(messages.local.overall, { model, judged: judged.written.length, total }),
+  );
   if (!judged.kept.length) return events;
   const titles = judged.kept.map((id) => input.framework.steps.find((step) => step.id === id)?.title ?? id);
   return events.map((event) =>
