@@ -11,13 +11,13 @@ import { search } from '../../palette/search';
 import { COMPONENT_MIME } from '../board/useClipboard';
 import { ComponentIcon } from './ComponentIcon';
 import styles from './palette.module.css';
-import { wheelLayout } from './wheelLayout';
+import { RAIL_TOP, TOOLBAR, wheelLayout } from './wheelLayout';
 
 const CHOICES = COMPONENTS.map((def) => ({ def, label: def.name, words: [...def.tech, ...def.also] }));
 const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 };
 
 /** Where the board is taken to be before it has been measured. */
-const UNMEASURED = { width: 1280, height: 700 };
+const UNMEASURED = { width: 1280, height: 700, rail: false };
 /** How far a closed wheel is turned, so that it spins in as it opens. */
 const CLOSED_TURN = 48;
 /** Pixels of wheel or of dragging that turn it by one capsule. */
@@ -74,10 +74,12 @@ export function Dial({
     const watcher = new ResizeObserver(([entry]) => {
       const box = entry?.contentRect;
       if (box && box.width > 0 && box.height > 0) {
+        // On a board with a rail of tools down its side, the wheel starts beside the rail (see palette.module.css).
+        const rail = Number.parseFloat(getComputedStyle(element).left) > 0;
         setRoom((was) =>
-          was.width === box.width && was.height === box.height
+          was.width === box.width && was.height === box.height && was.rail === rail
             ? was
-            : { width: box.width, height: box.height },
+            : { width: box.width, height: box.height, rail },
         );
       }
     });
@@ -95,7 +97,7 @@ export function Dial({
       cancelAnimationFrame(second);
     };
   }, [instant]);
-  const layout = useMemo(() => wheelLayout(room.width, room.height), [room]);
+  const layout = useMemo(() => wheelLayout(room.width, room.height, room.rail ? RAIL_TOP : TOOLBAR), [room]);
   // Mounted shut, it is drawn open a frame later, so that the wheel has somewhere to turn and slide from.
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {

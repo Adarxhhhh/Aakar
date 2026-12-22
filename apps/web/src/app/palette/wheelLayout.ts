@@ -16,6 +16,8 @@ const GAP = 14;
 export const STRIP_HEIGHT = 96;
 /** The drawing tools float along the top of the board, and the wheel is kept below them. */
 export const TOOLBAR = 64;
+/** Where the tools sit in a rail down the side instead, the wheel keeps only this far from the top. */
+export const RAIL_TOP = 16;
 /** The disc reaches this far beyond the capsules' middle line, and above the highest capsule. */
 const RIM = 104;
 const BREATHING = 76;
@@ -39,9 +41,9 @@ export interface WheelLayout {
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 
-export function wheelLayout(width: number, height: number): WheelLayout {
+export function wheelLayout(width: number, height: number, top: number = TOOLBAR): WheelLayout {
   const compact = width < 700 || height < 600;
-  const room = height - TOOLBAR - (compact ? STRIP_HEIGHT : 0);
+  const room = height - top - (compact ? STRIP_HEIGHT : 0);
   const widest = compact ? 300 : 340;
   // In the hollow of the curve the controls need the capsules to start to the right of them.
   const narrowest = compact ? 130 : CONTROLS_WIDTH + GAP + PILL_HALF;
@@ -53,7 +55,7 @@ export function wheelLayout(width: number, height: number): WheelLayout {
   return {
     compact,
     r,
-    cy: Math.round(TOOLBAR + room / 2),
+    cy: Math.round(top + room / 2),
     spacing,
     fade,
     discX: r + RIM,

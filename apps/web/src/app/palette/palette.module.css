@@ -41,6 +41,13 @@
     visibility 0s;
 }
 
+/* Beside the rail of tools, where the board has one (board.module.css has the sizes). */
+@container (min-width: 701px) and (min-height: 560px) {
+  .dial {
+    left: 52px;
+  }
+}
+
 /* The half-disc behind the capsules. */
 .disc {
   position: absolute;

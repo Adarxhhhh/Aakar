@@ -130,6 +130,19 @@ describe('components', () => {
     expect(sameAppearance(one, { ...one, customData: many.customData })).toBe(false);
   });
 
+  it('names its technology on a chip, cut short if it is long', () => {
+    expect(chipsOf(component('cache', { tech: 'Redis' })).map((chip) => chip.text)).toEqual(['Redis']);
+    expect(chipsOf(component('cache', { tech: 'Redis', replicas: 3 })).map((chip) => chip.text)).toEqual([
+      'Redis',
+      'x3',
+    ]);
+    const long = chipsOf(component('cache', { tech: 'Amazon ElastiCache for Redis' }))[0]!;
+    expect(long.text).toBe('Amazon Elasti…');
+    expect(chipsOf(component('cache'))).toEqual([]);
+    // What is not a component has none.
+    expect(chipsOf(make({ type: 'rectangle', ...at }))).toEqual([]);
+  });
+
   it('puts a flow number near the start of its arrow', () => {
     const arrow = make({
       type: 'arrow',

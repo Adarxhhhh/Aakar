@@ -12,6 +12,11 @@
   /* Unlike `hidden`, this cannot be scrolled by the caret in a text field near the edge. */
   overflow: clip;
 }
+/* What is placed by where it is on the canvas: the canvas itself, and the menus and chips that open at a point. */
+.stage {
+  position: absolute;
+  inset: 0;
+}
 .canvases,
 .scene,
 .overlay {
@@ -418,6 +423,43 @@
   gap: var(--space-2);
   width: min(248px, calc(100% - 24px));
   pointer-events: none;
+}
+
+/*
+ * Room enough for it, the tools stand in a slim rail down the left side of the board, as part of the screen rather
+ * than floating over it; the canvas, and the component wheel (palette.module.css), start beside it. Smaller than
+ * this they float along the top, as a bar. A phone (up to 700px wide) always has the bar.
+ */
+@container (min-width: 701px) and (min-height: 560px) {
+  .toolbar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    translate: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+    box-sizing: border-box;
+    width: 52px;
+    max-width: none;
+    padding: var(--space-2) 0;
+    overflow-y: auto;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .toolbar .divider {
+    width: 24px;
+    height: 1px;
+    margin: var(--space-1) 0;
+  }
+  .stage {
+    left: 52px;
+  }
+  .dock {
+    top: 12px;
+  }
 }
 
 /* A narrow screen: what floats over the board takes the width. */

@@ -194,7 +194,13 @@ for (const [width, height] of [
     const search = await rect(wheel(page).getByRole('searchbox', { name: 'Find a component' }));
     const tools = await rect(page.getByRole('toolbar').first());
     const middleBox = await rect(middle(page));
-    expect(search.y >= tools.y + tools.height || search.x + search.width <= tools.x).toBe(true);
+    // The tools are a bar along the top on a small board, and a rail down the left side on a larger one.
+    expect(
+      search.y >= tools.y + tools.height ||
+        search.x + search.width <= tools.x ||
+        search.x >= tools.x + tools.width,
+      'the search is over the tools',
+    ).toBe(true);
     expect(
       search.y >= middleBox.y + middleBox.height || search.x + search.width <= middleBox.x,
       'the search is over the middle capsule',
