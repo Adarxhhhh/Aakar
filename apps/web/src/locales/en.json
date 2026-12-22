@@ -923,7 +923,11 @@
     "title": "Written feedback on this device",
     "open": "Local model",
     "offer": "Get written feedback on this device. Free, private, no account.",
-    "privacy": "Your board stays on this device. Nothing is sent anywhere, and nothing is fetched until you press Download.",
+    "privacy": {
+      "chrome": "Your board stays on this device. Nothing is sent anywhere.",
+      "webllm": "Your board stays on this device. Nothing is sent anywhere, and nothing is fetched until you press Download.",
+      "server": "Your board stays on this device. The only thing contacted is the server at the address above."
+    },
     "routes": "How to run it",
     "route": {
       "chrome": {
@@ -1027,7 +1031,16 @@
       "failed": "Local model: needs a look",
       "label": "Local model: {{state}}"
     },
-    "detail": "Details: {{detail}}",
+    "chipShort": {
+      "downloading": "{{percent}}%",
+      "paused": "Paused",
+      "testing": "Testing…",
+      "waking": "Waking…",
+      "ready": "Model ready",
+      "failed": "Model: check"
+    },
+    "detailShow": "Show technical details",
+    "needsRoom": "The download is {{size}}.",
     "tryAnyway": "Try anyway",
     "looking": "Looking at what this device can run…"
   },
