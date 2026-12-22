@@ -16,6 +16,8 @@ interface Props {
   onClose: () => void;
   /** Offered when something went wrong, if the screen has a way to the copy-and-paste bridge. */
   onCopyPaste?: () => void;
+  /** Set where a button of the screen's own carries on once the model is ready, so that this card has no Done. */
+  embedded?: boolean;
 }
 
 function Progress({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
@@ -75,7 +77,7 @@ function Progress({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
   );
 }
 
-function Ready({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
+function Ready({ onClose, embedded }: Readonly<Pick<Props, 'onClose' | 'embedded'>>) {
   const { t } = useTranslation();
   const { state, manager } = useLocalModel();
   const { route, size, label, kept, tested } = state;
@@ -111,12 +113,14 @@ function Ready({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
         </button>
         {route !== 'chrome' && (
           <button type="button" className={app.button} onClick={() => void manager.remove()}>
-            {t('localModel.remove')}
+            {t(route === 'server' ? 'localModel.forget' : 'localModel.remove')}
           </button>
         )}
-        <button type="button" className={app.primary} onClick={onClose}>
-          {t('localModel.done')}
-        </button>
+        {!embedded && (
+          <button type="button" className={app.primary} onClick={onClose}>
+            {t('localModel.done')}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -128,9 +132,13 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
   const { failure } = state;
   if (!failure) return null;
   const { kind, size, next, detail, estimated } = failure;
+  // Running out of room part way through is not the browser's guess at the start, and has no "try anyway".
+  const message =
+    kind === 'space' && !estimated ? 'localModel.failure.spaceDuring' : `localModel.failure.${kind}`;
+  const again = kind !== 'offline' && (kind !== 'space' || !estimated);
   return (
     <div>
-      <p role="alert">{t(`localModel.failure.${kind}`)}</p>
+      <p role="alert">{t(message)}</p>
       {kind === 'space' && size && <p className={interview.note}>{megabytes(modelOf(size).downloadMB)}</p>}
       <p className={interview.note}>{t('localModel.builtinStays')}</p>
       {detail && <p className={`${interview.note} ${styles.detail}`}>{t('localModel.detail', { detail })}</p>}
@@ -149,7 +157,7 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
             {t('localModel.tryAnyway')}
           </button>
         )}
-        {kind !== 'space' && kind !== 'offline' && (
+        {again && (
           <button
             type="button"
             className={next ? app.button : app.primary}
@@ -163,6 +171,8 @@ function Failed({ onClose, onCopyPaste }: Readonly<Props>) {
             {t('localModel.copyInstead')}
           </button>
         )}
+      </div>
+      <div className={feedback.row}>
         <button type="button" className={app.button} onClick={() => manager.dismiss()}>
           {t('localModel.back')}
         </button>
@@ -284,7 +294,7 @@ function Offer({
   );
 }
 
-export function LocalModelCard({ onClose, onCopyPaste }: Readonly<Props>) {
+export function LocalModelCard({ onClose, onCopyPaste, embedded }: Readonly<Props>) {
   const { t } = useTranslation();
   const { state } = useLocalModel();
   const { phase } = state;
@@ -302,7 +312,7 @@ export function LocalModelCard({ onClose, onCopyPaste }: Readonly<Props>) {
       {(phase === 'downloading' || phase === 'paused' || phase === 'testing') && (
         <Progress onClose={onClose} />
       )}
-      {(phase === 'ready' || phase === 'waking') && <Ready onClose={onClose} />}
+      {(phase === 'ready' || phase === 'waking') && <Ready onClose={onClose} embedded={embedded} />}
       {phase === 'waking' && <p role="status">{t('localModel.waking')}</p>}
       {phase === 'failed' && <Failed onClose={onClose} onCopyPaste={onCopyPaste} />}
     </section>

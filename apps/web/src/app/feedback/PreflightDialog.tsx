@@ -279,7 +279,7 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
           )}
           {local && (
             <div className={styles.group}>
-              <LocalModelCard onClose={onCancel} />
+              <LocalModelCard onClose={onCancel} embedded />
             </div>
           )}
           <div className={`${app.actions} ${styles.foot}`}>

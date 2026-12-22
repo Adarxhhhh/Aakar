@@ -36,7 +36,7 @@ pnpm install
 pnpm build && pnpm preview     # then open http://127.0.0.1:4173
 ```
 
-Needs Node 26 (see `.nvmrc`) and pnpm. Or run the built app with the `aakar` command, which serves it at
+Built and tested with Node 26 (see `.nvmrc`) and pnpm; `package.json` allows Node 22.12 or later, which CI does not test. Or run the built app with the `aakar` command, which serves it at
 `http://127.0.0.1:5757`, works offline and passes three paths to your own Ollama (see
 [docs/COMMAND.md](docs/COMMAND.md)). Once the package is published that is just `npx aakar`; until then:
 

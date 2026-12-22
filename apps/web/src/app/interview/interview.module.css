@@ -226,11 +226,12 @@
     padding: var(--space-1) var(--space-2);
   }
   /* The problem and the step share one line; the clock has the next to itself. */
+  /* The step's name and time are what the line is for, so the problem takes what it needs and no more. */
   .problem {
-    flex: 1 1 40%;
+    flex: 0 1 9rem;
   }
   .stepSelect {
-    flex: 1 1 40%;
+    flex: 1 1 11rem;
     min-width: 0;
   }
 }
