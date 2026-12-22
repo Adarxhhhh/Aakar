@@ -22,8 +22,7 @@
 .chip,
 .tab,
 .remove,
-.input,
-.problems button {
+.input {
   font: inherit;
   color: var(--text);
   transition:
@@ -176,14 +175,6 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.asking {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-inline-start: var(--space-2);
-  font-size: var(--text-sm);
-  animation: float-in var(--ease-slow) both;
-}
 .timer {
   display: inline-flex;
   align-items: center;
@@ -294,17 +285,6 @@
   background: var(--accent);
   border-radius: 50%;
 }
-.status {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 6px;
-  border: 1.5px solid var(--accent);
-  border-radius: 50%;
-}
-.status[data-done] {
-  background: var(--accent);
-}
 .tab[aria-selected='true'] {
   border-bottom-color: var(--accent);
 }
@@ -372,8 +352,7 @@
 }
 .text > span,
 .list legend,
-.choices label,
-.filters label {
+.choices label {
   font-size: var(--text-xs);
   color: var(--muted);
 }
@@ -515,57 +494,16 @@ textarea.input {
   /* The thumb keeps clear of the dialog's rounded edge. */
   scrollbar-gutter: stable;
 }
-/* One scroll for the whole dialog, not a second one inside it. */
-.newBoard .problems {
-  max-height: none;
-  overflow: visible;
-}
-.filters,
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   gap: var(--space-2);
   margin: var(--space-2) 0;
 }
-.filters label,
 .choices label {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.problems {
-  display: grid;
-  gap: var(--space-2);
-  max-height: 22rem;
-  overflow-y: auto;
-  margin: var(--space-2) 0;
-  padding: 2px var(--space-2) 2px 2px;
-  list-style: none;
-  scrollbar-gutter: stable;
-}
-.problems button {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 10px var(--space-3);
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition:
-    border-color var(--ease),
-    background-color var(--ease),
-    box-shadow var(--ease);
-}
-.problems button:hover {
-  background: var(--hover);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: var(--shadow-1);
-}
-.problems button[aria-current] {
-  border-color: var(--accent);
 }
 .suggestions {
   display: flex;
