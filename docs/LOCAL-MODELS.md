@@ -1,9 +1,12 @@
 # Local models
 
 A local model gives written, friendly feedback with no account, no key and no cost, and it never sends the board
-anywhere. It is optional: the built-in check works without it. The model **never decides a score**. The built-in check
-works out every score and finding, and the model only says the findings of one step at a time in warmer words, with
-one follow-up question for each. It also drafts a Starting point card for a problem that is not built in (it is sent
+anywhere. It is optional: the built-in check works without it. Asked for feedback, the model **judges the design
+itself** and the built-in check is not run for it. For each step it is given the problem, your level, the step's
+criteria, your notes and the whole board, and it scores each criterion from 0 to 4 and says what is right, what is
+wrong and what to do. The app adds the scores up, as it does for a pasted chat reply. A small model can be wrong, most
+of all about whether a design is correct, so the review says whose judgement it is, and the built-in check is the
+steadier choice (see D168). It also drafts a Starting point card for a problem that is not built in (it is sent
 only the typed name and the level).
 
 Nothing is fetched until the person presses **Download** (or **Use Chrome's AI**). The choices are in the window that

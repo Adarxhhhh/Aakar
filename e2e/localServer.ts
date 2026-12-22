@@ -58,20 +58,36 @@ export async function fixture(): Promise<Fixture> {
           askTheInterviewer: ['FIXTURE question one', 'FIXTURE question two'],
         };
       } else {
-        const target = /Elements you may name in "targets": (n\d+)/.exec(user)?.[1];
+        // A judgement of the step: a score for each criterion it was asked about, and one finding and suggestion.
+        const criteria = [...user.matchAll(/^- (\S+) "/gm)].map((one) => ({
+          id: one[1]!,
+          score: 3,
+          evidence: 'FIXTURE EVIDENCE.',
+        }));
+        const target = /Parts on the board:\n(n\d+)/.exec(user)?.[1];
         reply = {
+          coverage: 'partial',
           summary: 'FIXTURE SUMMARY in warm words.',
+          criteria,
           didWell: [],
-          suggestions: user.includes('S1 ')
-            ? [
-                {
-                  about: 'S1',
-                  why: 'FIXTURE WHY.',
-                  how: 'FIXTURE HOW.',
-                  targets: target ? [target, 'n999'] : [],
-                },
-              ]
-            : [],
+          gaps: [
+            {
+              severity: 'minor',
+              title: 'FIXTURE GAP.',
+              detail: 'FIXTURE DETAIL.',
+              targets: target ? [target] : [],
+            },
+          ],
+          suggestions: [
+            {
+              priority: 2,
+              kind: 'add',
+              title: 'FIXTURE TITLE.',
+              why: 'FIXTURE WHY.',
+              how: 'FIXTURE HOW.',
+              targets: target ? [target, 'n999'] : [],
+            },
+          ],
           followUp: 'FIXTURE QUESTION?',
         };
       }

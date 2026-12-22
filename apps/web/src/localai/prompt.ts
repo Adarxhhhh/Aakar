@@ -1,102 +1,149 @@
 /**
- * What the local model is asked (section 10.11): one step at a time, the built-in check's findings for that step
- * and the words the candidate wrote for it, never pictures and never the whole board. Every finding has a code
- * that the reply names it by, so that nothing the model says can be about something it was not given.
+ * What the local model is asked (section 10.11). To judge, it is given one step at a time: the problem, the level, the
+ * step's criteria with their anchors, what the candidate wrote for the step, and the whole board as a short list of
+ * parts with ids, so that it can say whether the design is right and not only whether it is there. It names a part
+ * only by an id from that list, and the reply is read back with every other id dropped.
  */
 import { fill } from '../check/fill.ts';
 import localBrief from '../ai/prompts/local-brief.md?raw';
+import localJudge from '../ai/prompts/local-judge.md?raw';
 import localRetry from '../ai/prompts/local-retry.md?raw';
-import localSystem from '../ai/prompts/local-system.md?raw';
 import type { Level } from '../interview/frameworks.ts';
-import type { StepEvent } from '../review/events.ts';
 import { tidy } from '../serialize/tidy.ts';
 import type { ReviewInput } from '../serialize/types.ts';
 
-/** System message and question together: about 1,500 tokens at four characters to a token, so that a window of 4,096 has room to answer. */
-export const MOST_CHARS = 6000;
+/** System message and question together: about 2,400 tokens at four characters to a token, so that a window of 4,096 has room to answer. */
+export const MOST_CHARS = 9500;
 
 const text = (file: string) => file.trim();
-const shorten = (words: string, most: number) => {
+export const shorten = (words: string, most: number) => {
   const clean = words.replace(/\s+/g, ' ').trim();
   return clean.length > most ? `${clean.slice(0, most - 1)}…` : clean;
 };
 
-export interface StepAsk {
+export interface JudgeAsk {
   system: string;
   user: string;
-  /** The codes given to the findings, mapped to what each stands for. */
-  met: Map<string, StepEvent['didWell'][number]>;
-  suggested: Map<string, StepEvent['suggestions'][number]>;
-  /** The ids of the board's elements the reply may name. */
+  /** The ids of the board's parts the reply may name. */
   elements: ReadonlySet<string>;
+  /** The criteria the step is scored on. */
+  criteria: readonly string[];
 }
 
 /** What the candidate wrote for a step, as a few lines and no more than `most` characters. */
-function notesOf(input: ReviewInput, stepId: string, most: number): string {
+export function notesOf(input: ReviewInput, stepId: string, most: number): string {
   const sections = input.notes as Record<string, unknown>;
   const written = tidy(sections[stepId]) ?? tidy(input.notes.custom?.[stepId]);
   if (written === undefined) return '';
   return shorten(JSON.stringify(written), most);
 }
 
-export function stepAsk(input: ReviewInput, step: StepEvent, notesMost = 700): StepAsk {
-  const title = input.framework.steps.find((one) => one.id === step.stepId)?.title ?? step.stepId;
-  const nodes = new Map(input.graph.nodes.map((node) => [node.id, node]));
-  const met = new Map(step.didWell.map((point, i) => [`M${i + 1}`, point] as const));
-  const suggested = new Map(step.suggestions.map((one, i) => [`S${i + 1}`, one] as const));
+/**
+ * Whether there is anything to judge for a step: notes written for it, or anything on the board. The board counts for
+ * every step, as it does in the built-in check, since a design drawn without choosing a step is still the design.
+ */
+export function hasContent(input: ReviewInput, stepId: string): boolean {
+  const { nodes, edges, annotations } = input.graph;
+  return notesOf(input, stepId, 50) !== '' || nodes.length + edges.length + annotations.length > 0;
+}
 
-  const named = new Set<string>();
-  for (const one of [...met.values(), ...suggested.values()])
-    for (const id of one.targets ?? []) named.add(id);
-  // Elements drawn for this step can be named too, so that a missing thing can be pinned beside what is there.
-  for (const node of input.graph.nodes) {
-    if (node.stepId === step.stepId && named.size < 24) named.add(node.id);
-  }
-  const lints = input.lints.filter((lint) => lint.stepId === step.stepId).slice(0, 4);
+interface Size {
+  notes: number;
+  nodes: number;
+  edges: number;
+  anchor: number;
+}
+/** Fewer words and fewer parts, until the whole of it fits. */
+const SIZES: readonly Size[] = [
+  { notes: 700, nodes: 40, edges: 50, anchor: 300 },
+  { notes: 400, nodes: 28, edges: 34, anchor: 200 },
+  { notes: 200, nodes: 18, edges: 22, anchor: 120 },
+  { notes: 0, nodes: 12, edges: 14, anchor: 80 },
+];
 
-  const draft = (notes: number, elementsMost: number) => {
-    const elements = [...named]
-      .slice(0, elementsMost)
-      .map((id) => `${id} "${shorten(nodes.get(id)?.label ?? '', 30)}"`);
-    const where = (targets?: string[]) => (targets?.length ? ` [${targets.join(' ')}]` : '');
+export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
+  const rubric = input.rubric[stepId];
+  const title = input.framework.steps.find((one) => one.id === stepId)?.title ?? stepId;
+  const criteria = rubric?.criteria ?? [];
+  const system = fill(text(localJudge), { level: input.level });
+  const { nodes, edges, zones, annotations } = input.graph;
+  const label = new Map(nodes.map((node) => [node.id, node.label]));
+
+  const draft = ({ notes, nodes: most, edges: edgesMost, anchor }: Size) => {
+    const part = (node: (typeof nodes)[number]) => {
+      const facts = [
+        node.kind !== 'generic_box' ? node.kind : '',
+        node.tech,
+        node.replicas && node.replicas > 1 ? `x${node.replicas}` : '',
+        node.shards && node.shards > 1 ? `${node.shards} shards` : '',
+        node.role,
+        node.consistency,
+        node.ttl ? `ttl ${node.ttl}` : '',
+        node.partitionKey ? `key ${node.partitionKey}` : '',
+        node.capacity ? `capacity ${node.capacity}` : '',
+      ].filter(Boolean);
+      return `${node.id} "${shorten(node.label, 40)}"${facts.length ? ` (${facts.join(', ')})` : ''}`;
+    };
+    const link = (edge: (typeof edges)[number]) => {
+      const how = [edge.mode, edge.protocol, edge.qps, edge.payload].filter(Boolean).join(' ');
+      const words = edge.label ? ` "${shorten(edge.label, 40)}"` : '';
+      const name = (id: string) => `${id} ${shorten(label.get(id) ?? '', 20)}`.trim();
+      return `${edge.id} ${name(edge.from)} ${edge.bidirectional ? '<->' : '->'} ${name(edge.to)}${words}${how ? ` [${how}]` : ''}`;
+    };
+    const shown = new Set([...nodes.slice(0, most).map((one) => one.id)]);
     const lines = [
-      `Problem: ${shorten(input.problem.title, 80)}. ${shorten(input.problem.summary, 160)}`,
+      `Problem: ${shorten(input.problem.title, 80)}. ${shorten(input.problem.summary, 200)}`,
       `Level: ${input.level}. Step: ${title}.`,
-      notesOf(input, step.stepId, notes) &&
-        `What the candidate wrote for this step: ${notesOf(input, step.stepId, notes)}`,
-      `The built-in check: ${shorten(step.summary, 200)}`,
-      met.size
-        ? `Seen:\n${[...met].map(([code, one]) => `${code} ${shorten(one.text, 160)}${where(one.targets)}`).join('\n')}`
-        : 'Nothing was seen yet.',
-      suggested.size
-        ? `Missing or partly seen:\n${[...suggested]
-            .map(
-              ([code, one]) =>
-                `${code} (${one.kind}) ${shorten(one.title, 80)}. Hint: ${shorten(one.how, 200)}${where(one.targets)}`,
-            )
-            .join('\n')}`
-        : 'Nothing is missing.',
-      lints.length
-        ? `Facts about the drawing:\n${lints.map((lint) => `- ${shorten(lint.message, 140)}`).join('\n')}`
+      rubric ? `What this step is for: ${shorten(rubric.goal, 200)}` : '',
+      rubric?.pitfalls.length ? `Common pitfalls: ${shorten(rubric.pitfalls.join('; '), 240)}` : '',
+      `Criteria to score from 0 to 4:\n${criteria
+        .map(
+          (one) =>
+            `- ${one.id} "${shorten(one.label, 80)}": 0 = ${shorten(one.anchors['0'], anchor)} | 2 = ${shorten(one.anchors['2'], anchor)} | 4 = ${shorten(one.anchors['4'], anchor)}`,
+        )
+        .join('\n')}`,
+      notes && notesOf(input, stepId, notes)
+        ? `What the candidate wrote for this step: ${notesOf(input, stepId, notes)}`
         : '',
-      elements.length ? `Elements you may name in "targets": ${elements.join(', ')}` : '',
-      'Write the JSON for this step.',
+      nodes.length
+        ? `Parts on the board:\n${nodes.slice(0, most).map(part).join('\n')}${nodes.length > most ? `\n(${nodes.length - most} more not shown)` : ''}`
+        : 'Nothing is drawn on the board.',
+      edges.length
+        ? `Connections:\n${edges
+            .filter((edge) => shown.has(edge.from) || shown.has(edge.to))
+            .slice(0, edgesMost)
+            .map(link)
+            .join('\n')}`
+        : '',
+      zones.length
+        ? `Zones: ${zones
+            .slice(0, 6)
+            .map((zone) => `${zone.id} "${shorten(zone.name, 30)}": ${zone.members.slice(0, 8).join(' ')}`)
+            .join('; ')}`
+        : '',
+      annotations.length
+        ? `Notes on the board: ${annotations
+            .slice(0, 6)
+            .map((one) => `${one.id} "${shorten(one.text, 80)}"`)
+            .join('; ')}`
+        : '',
+      'Judge this step. Write the JSON.',
     ];
     return lines.filter(Boolean).join('\n');
   };
 
-  const system = fill(text(localSystem), { level: input.level });
-  // Fewer words of notes and fewer elements, until the whole of it fits.
-  let user = draft(notesMost, 24);
-  for (const [notes, elements] of [
-    [400, 16],
-    [200, 10],
-    [0, 6],
-  ] as const) {
+  let user = draft(SIZES[0]!);
+  for (const size of SIZES.slice(1)) {
     if (system.length + user.length <= MOST_CHARS) break;
-    user = draft(notes, elements);
+    user = draft(size);
   }
-  return { system, user, met, suggested, elements: new Set(named) };
+  const named = new Set<string>([
+    ...nodes.map((one) => one.id),
+    ...edges.map((one) => one.id),
+    ...zones.map((one) => one.id),
+    ...annotations.map((one) => one.id),
+  ]);
+  return { system, user, elements: named, criteria: criteria.map((one) => one.id) };
 }
 
 /** The line added to the same question when the first reply could not be read. */

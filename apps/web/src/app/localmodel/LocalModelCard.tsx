@@ -23,7 +23,7 @@ interface Props {
 function Progress({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
   const { t } = useTranslation();
   const { state, manager } = useLocalModel();
-  const { phase, route, fraction, doneMB, totalMB, secondsLeft } = state;
+  const { phase, route, fraction, doneMB, totalMB, secondsLeft, checking } = state;
   const percent = percentOf(fraction);
   const minutes = minutesLeft(secondsLeft);
   const left =
@@ -45,9 +45,11 @@ function Progress({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
           <p aria-live="off">
             {route === 'chrome'
               ? t('localModel.chromeProgress', { percent })
-              : left
-                ? t('localModel.progress', { done: megabytes(doneMB), total: megabytes(totalMB), left })
-                : t('localModel.progressNoTime', { done: megabytes(doneMB), total: megabytes(totalMB) })}
+              : checking
+                ? t('localModel.checking', { done: megabytes(doneMB), total: megabytes(totalMB) })
+                : left
+                  ? t('localModel.progress', { done: megabytes(doneMB), total: megabytes(totalMB), left })
+                  : t('localModel.progressNoTime', { done: megabytes(doneMB), total: megabytes(totalMB) })}
           </p>
         </>
       )}

@@ -207,7 +207,9 @@
   },
   "pointVia": "Seen: {{label}}, in your wording “{{words}}”.",
   "local": {
-    "unavailable": "The written explanation is not available this time; the findings above are complete.",
-    "assumption": "The wording was written by {{model}} on this device from the built-in check's findings. Every score and finding is the check's own."
+    "assumption": "The model {{model}} judged this on your device. It did not use the built-in check. A small model can be wrong about a design: read what it says with care. The built-in check is the steadier one, and it works the same way every time.",
+    "unjudged": "The model could not judge these steps, so they are left out of the total: {{steps}}.",
+    "empty": "Nothing was written or drawn for this step.",
+    "emptyEvidence": "Nothing for this criterion."
   }
 }

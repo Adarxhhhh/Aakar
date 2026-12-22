@@ -34,7 +34,7 @@ interface Props {
   flight: Preflighting;
   onCancel: () => void;
   onBuiltin: (review: Review) => void;
-  /** The built-in check, then a local model's words for it. */
+  /** The local model's own judgement, with no built-in check. */
   onLocal: (review: Review) => void;
   onSaveManual: (review: Review, events: ReviewEvent[], options: ReviewOptions) => void;
 }

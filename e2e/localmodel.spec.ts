@@ -43,16 +43,12 @@ function watch(page: Page) {
   return { errors, hosts };
 }
 
-test('a server on this computer writes the feedback, and the scores stay the check’s', async ({ page }) => {
+test('a server on this computer judges the design itself, without the built-in check', async ({ page }) => {
   test.slow();
   const server = await fixture();
   const seen = watch(page);
   try {
     await checked(page);
-    const score = await overview(page)
-      .getByText(/\d+ out of 100/)
-      .textContent();
-
     await panel(page).getByRole('button', { name: 'Get written feedback with a local model' }).click();
     await expect(dialog(page)).toContainText(
       'Get written feedback on this device. Free, private, no account.',
@@ -60,11 +56,12 @@ test('a server on this computer writes the feedback, and the scores stay the che
     await useServer(page, server);
 
     // Set up for the feedback it was opened for, and the feedback goes on at once.
-    await expect(panel(page)).toContainText('Built-in check, explained by fixture:1b on this device.', {
+    await expect(panel(page)).toContainText('Judged by fixture:1b on this device', {
       timeout: FIRST_CHECK,
     });
     await expect(panel(page)).toContainText('Feedback ready');
-    await expect(overview(page).getByText(/\d+ out of 100/)).toHaveText(score!);
+    // The model scored each criterion 3 of 4, and the app added them up: nothing of the built-in check is in it.
+    await expect(overview(page)).toContainText('out of 100');
     const card = panel(page).locator('details[data-step="high_level_design"]');
     await card.locator('summary').first().click();
     await expect(card).toContainText('FIXTURE SUMMARY in warm words.');
@@ -342,7 +339,7 @@ test('says there is not enough room, without fetching, and lets the person try a
   await button(dialog(page), 'Cancel').click();
 });
 
-test('offers the local model in the pre-flight dialog once it is set up, and runs the check and then the words', async ({
+test('offers the local model in the pre-flight dialog once it is set up, and judges without the built-in check', async ({
   page,
 }) => {
   test.slow();
@@ -366,14 +363,13 @@ test('offers the local model in the pre-flight dialog once it is set up, and run
     await accessible(page);
     await button(dialog(page), 'Get written feedback').click();
 
-    await expect(panel(page)).toContainText('Built-in check, explained by fixture:1b on this device.', {
+    await expect(panel(page)).toContainText('Judged by fixture:1b on this device', {
       timeout: FIRST_CHECK,
     });
     await expect(panel(page)).toContainText('Feedback ready');
-    // The built-in review is kept beside the written one.
-    const reviews = panel(page).getByRole('combobox');
-    await expect(reviews).toContainText('Built-in check');
-    await expect(reviews).toContainText('Local model');
+    // Only the model's own review is kept: the built-in check was not run.
+    await expect(panel(page).getByRole('combobox')).toHaveCount(0);
+    await expect(panel(page)).not.toContainText('This check looks for the expected parts');
   } finally {
     await server.close();
   }

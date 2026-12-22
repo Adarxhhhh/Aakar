@@ -126,6 +126,72 @@ describe('downloading a model', () => {
     expect(loads.length).toBe(2);
   });
 
+  it('carries on from where it stopped: the bar keeps its place while the stored files are looked over', async () => {
+    let report!: (fraction: number) => void;
+    let calls = 0;
+    const first = world({
+      loadWebllm: (_, { signal, onProgress }) => {
+        calls++;
+        report = onProgress;
+        if (calls > 1)
+          return new Promise((resolve) => signal.addEventListener('abort', () => resolve(generator())));
+        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(cancelled())));
+      },
+    });
+    const manager = new LocalModelManager(first.deps);
+    const running = manager.downloadWebllm('light');
+    await vi.waitFor(() => expect(report).toBeDefined());
+    for (const fraction of [0.1, 0.3, 0.45]) report(fraction);
+    manager.pause();
+    await running;
+    expect(manager.snapshot()).toMatchObject({ phase: 'paused', fraction: 0.45 });
+
+    // The next visit shows it where it stopped, too.
+    const later = new LocalModelManager(world({ memory: first.deps.memory }).deps);
+    await later.init();
+    expect(later.snapshot()).toMatchObject({ phase: 'paused', size: 'light', fraction: 0.45 });
+
+    const resumed = manager.resume();
+    await vi.waitFor(() => expect(calls).toBe(2));
+    expect(manager.snapshot()).toMatchObject({ phase: 'downloading', fraction: 0.45, checking: true });
+    // The library goes through the stored files from nothing; the bar does not go back with it.
+    for (const fraction of [0, 0.2, 0.44]) {
+      report(fraction);
+      expect(manager.snapshot()).toMatchObject({ fraction: 0.45, checking: true });
+    }
+    report(0.5);
+    expect(manager.snapshot()).toMatchObject({ fraction: 0.5, checking: false });
+    manager.pause();
+    await resumed;
+  });
+
+  it('shows the real progress if the stored files turned out to be gone, and forgets how far it got on a cancel', async () => {
+    let report!: (fraction: number) => void;
+    let time = 0;
+    const { deps, store } = world({
+      now: () => time,
+      loadWebllm: (_, { signal, onProgress }) => {
+        report = onProgress;
+        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(cancelled())));
+      },
+    });
+    const manager = new LocalModelManager(deps);
+    const running = manager.downloadWebllm('light');
+    await vi.waitFor(() => expect(report).toBeDefined());
+    report(0.6);
+    manager.pause();
+    await running;
+    const resumed = manager.resume();
+    await vi.waitFor(() => expect(manager.snapshot().phase).toBe('downloading'));
+    // Nothing was kept after all: after a few seconds the bar is the library's own count.
+    time += 11_000;
+    report(0.02);
+    expect(manager.snapshot()).toMatchObject({ fraction: 0.02, checking: false });
+    manager.cancel();
+    await resumed;
+    expect(JSON.parse(store.get(SAVE_KEY)!)).toMatchObject({ started: false, reached: 0 });
+  });
+
   it('cancels by stopping the load, forgetting the choice and giving back what was stored', async () => {
     const { deps, store, removed } = world({
       loadWebllm: (_, { signal }) =>

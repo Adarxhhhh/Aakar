@@ -60,6 +60,11 @@ export interface LocalState {
   doneMB: number;
   totalMB: number;
   secondsLeft: number | null;
+  /**
+   * A download carried on from what is stored is looking over those files first, which goes by quickly. The bar
+   * stays where it stopped, and says so, rather than starting again from nothing.
+   */
+  checking: boolean;
   failure: Failure | null;
   /** The model's name for the person, once it is set up. */
   label: string | null;
@@ -78,6 +83,7 @@ const NONE: LocalState = {
   doneMB: 0,
   totalMB: 0,
   secondsLeft: null,
+  checking: false,
   failure: null,
   label: null,
   kept: null,
@@ -97,6 +103,8 @@ const savedSchema = z.object({
   ready: z.boolean().catch(false),
   /** A download was begun and not finished. */
   started: z.boolean().catch(false),
+  /** How far that download had got, from 0 to 1, so that carrying on does not look like starting again. */
+  reached: z.number().min(0).max(1).catch(0),
   failed: z.array(z.enum(SIZES)).catch([]),
 });
 type Saved = z.infer<typeof savedSchema>;
@@ -132,6 +140,8 @@ export interface Deps {
 
 /** The model is let go of when nothing has asked for it for this long, and woken from storage when it is next wanted. */
 export const IDLE_MS = 10 * 60_000;
+/** The longest a resumed download is shown as looking over what it has, when the library has not caught up. */
+export const CHECKING_SECONDS = 10;
 
 const SELF_SCHEMA = {
   type: 'object',
@@ -213,7 +223,17 @@ export class LocalModelManager {
       if (ready)
         return this.set({ phase: 'ready', route, size, label: model.label, totalMB: model.downloadMB });
       // A download stopped midway: what is stored is carried on from when the person presses Resume.
-      if (started) return this.set({ phase: 'paused', route, size, totalMB: model.downloadMB });
+      if (started) {
+        const { reached } = this.saved;
+        return this.set({
+          phase: 'paused',
+          route,
+          size,
+          totalMB: model.downloadMB,
+          fraction: reached,
+          doneMB: Math.round(reached * model.downloadMB),
+        });
+      }
     } else if (route === 'chrome' && ready) {
       if ((await this.deps.chromeAvailability()) === 'available') {
         return this.set({ phase: 'ready', route, label: CHROME_LABEL });
@@ -238,7 +258,7 @@ export class LocalModelManager {
 
   // ---- Starting ----
 
-  private begin(route: RouteId, size: Size | null, total: number): AbortController {
+  private begin(route: RouteId, size: Size | null, total: number, floor = 0): AbortController {
     this.run?.abort();
     const run = new AbortController();
     this.run = run;
@@ -248,10 +268,11 @@ export class LocalModelManager {
       phase: 'downloading',
       route,
       size,
-      fraction: 0,
-      doneMB: 0,
+      fraction: floor,
+      doneMB: Math.round(floor * total),
       totalMB: total,
       secondsLeft: null,
+      checking: floor > 0,
       failure: null,
       label: null,
     });
@@ -269,12 +290,14 @@ export class LocalModelManager {
       // Browsers report what they will allow with care, so this is told with a way to try anyway.
       return this.fail({ kind: 'space', size, estimated: true });
     }
-    const run = this.begin('webllm', size, model.downloadMB);
-    this.save({ route: 'webllm', size, started: true, ready: false });
-    await this.load(model, run);
+    // Carrying on from the same size: the bar starts where it stopped, not at nothing.
+    const floor = this.saved.started && this.saved.size === size ? this.saved.reached : 0;
+    const run = this.begin('webllm', size, model.downloadMB, floor);
+    this.save({ route: 'webllm', size, started: true, ready: false, reached: floor });
+    await this.load(model, run, floor);
   }
 
-  private async load(model: LocalModel, run: AbortController): Promise<void> {
+  private async load(model: LocalModel, run: AbortController, floor = 0): Promise<void> {
     const began = this.deps.now();
     let from: number | undefined;
     let blocked: string | undefined;
@@ -282,13 +305,21 @@ export class LocalModelManager {
       const generator = await this.deps.loadWebllm(model, {
         signal: run.signal,
         onBlocked: (address) => (blocked = address),
-        onProgress: (fraction) => {
+        onProgress: (reported) => {
           if (run.signal.aborted) return;
-          from ??= fraction;
           const seconds = (this.deps.now() - began) / 1000;
-          const gained = fraction - from;
+          // The library counts the files already stored as it goes through them, from nothing. Until it has caught
+          // up with where the download had got (or for a few seconds, if the files turn out to be gone), the bar
+          // stays there.
+          const checking = reported < floor && seconds < CHECKING_SECONDS;
+          const fraction = checking ? floor : reported;
+          from ??= checking ? undefined : fraction;
+          const gained = from === undefined ? 0 : fraction - from;
+          if (Math.abs(fraction - this.saved.reached) >= 0.02 || fraction === 1)
+            this.save({ reached: fraction });
           this.set({
             fraction,
+            checking,
             doneMB: Math.round(fraction * model.downloadMB),
             secondsLeft:
               gained > 0.01 && seconds > 3 ? Math.round((seconds * (1 - fraction)) / gained) : null,
@@ -356,7 +387,7 @@ export class LocalModelManager {
   }
 
   private async selfTest(generator: Generator, run: AbortController, size: Size | undefined): Promise<void> {
-    this.set({ phase: 'testing', fraction: 1 });
+    this.set({ phase: 'testing', fraction: 1, checking: false });
     try {
       await this.ask(generator, run.signal);
     } catch (error) {
@@ -374,7 +405,7 @@ export class LocalModelManager {
     }
     this.generator = generator;
     this.touch();
-    this.save({ ready: true, started: false });
+    this.save({ ready: true, started: false, reached: 0 });
     this.set({ phase: 'ready', label: generator.label, failure: null, secondsLeft: null });
   }
 
@@ -383,7 +414,7 @@ export class LocalModelManager {
     // A run that was put aside by a newer one says nothing more.
     if (run !== this.run) return;
     if (isCancel(error)) {
-      if (this.why === 'pause') return this.set({ phase: 'paused', secondsLeft: null });
+      if (this.why === 'pause') return this.set({ phase: 'paused', secondsLeft: null, checking: false });
       return this.set({ ...NONE, capabilities: this.state.capabilities, kept: this.state.kept });
     }
     const flagged = error as { selfTest?: boolean; kind?: FailureKind };
@@ -399,7 +430,7 @@ export class LocalModelManager {
   }
 
   private fail(failure: Failure): void {
-    this.set({ phase: 'failed', failure, secondsLeft: null });
+    this.set({ phase: 'failed', failure, secondsLeft: null, checking: false });
   }
 
   // ---- Controls ----
@@ -429,7 +460,7 @@ export class LocalModelManager {
     } else {
       this.set({ ...NONE, capabilities: this.state.capabilities, kept: this.state.kept });
     }
-    this.save({ route: null, size: null, ready: false, started: false });
+    this.save({ route: null, size: null, ready: false, started: false, reached: 0 });
     if (size) void this.deps.removeDownloaded(modelOf(size)).catch(() => undefined);
   }
 
@@ -439,7 +470,7 @@ export class LocalModelManager {
     this.release();
     // Every size, so that none is left behind by an earlier choice.
     await Promise.all(LOCAL_MODELS.map((model) => this.deps.removeDownloaded(model).catch(() => undefined)));
-    this.save({ route: null, size: null, ready: false, started: false });
+    this.save({ route: null, size: null, ready: false, started: false, reached: 0 });
     this.set({ ...NONE, capabilities: this.state.capabilities });
   }
 
