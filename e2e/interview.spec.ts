@@ -123,15 +123,15 @@ test('starts a practice session from a problem and keeps its steps and notes', a
   await expect(page.getByRole('timer', { name: 'Time left' })).not.toHaveText('45:00', { timeout: 4000 });
   await button(page, 'Pause timer').click();
 
-  // Reset asks once; Keep leaves the time as it was, and Reset clears it and goes grey, with nothing to clear.
+  // Reset clears at once and offers a few seconds to take it back; Undo puts the time back.
   const left = page.getByRole('timer', { name: 'Time left' });
   const was = await left.textContent();
   await button(page, 'Reset timer').click();
-  await expect(page.getByRole('group', { name: 'Clear all step times?' })).toBeVisible();
-  await button(page, 'Keep').click();
+  await expect(left).toHaveText('45:00');
+  await expect(page.getByText('Step times cleared.')).toBeVisible();
+  await button(page, 'Undo reset').click();
   await expect(left).toHaveText(was!);
   await button(page, 'Reset timer').click();
-  await button(page, 'Reset').click();
   await expect(left).toHaveText('45:00');
   await expect(button(page, 'Reset timer')).toBeDisabled();
 

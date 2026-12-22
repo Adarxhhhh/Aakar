@@ -12,6 +12,8 @@ import styles from './interview.module.css';
 import { useNow, type Panel } from './useInterview';
 
 const NUDGES = 'aakar.nudges';
+/** How long the times can be put back after Reset timer. */
+const UNDO_MS = 8000;
 // Only for the plain list on a narrow screen, where an option cannot hold a picture.
 const MARKS = { notStarted: '○', inProgress: '◐', done: '✓' } as const;
 
@@ -44,15 +46,19 @@ export function StepBar({
   const now = useNow(running);
   const [nudges, setNudges] = useState(nudgesWanted);
   const [dismissed, setDismissed] = useState<readonly string[]>([]);
-  // Clearing the times cannot be undone, so the button asks once; it stops asking after a few seconds.
-  const [asking, setAsking] = useState(false);
+  // Clearing the times is done at once, and can be taken back for a few seconds.
+  const [lastReset, setLastReset] = useState<{ undo: () => Promise<void>; boardId: string | null } | null>(
+    null,
+  );
   const readOnly = state.status !== 'ready';
   const used = isUsed(meta.timer);
   useEffect(() => {
-    if (!asking) return;
-    const timeout = setTimeout(() => setAsking(false), 6000);
+    if (!lastReset) return;
+    const timeout = setTimeout(() => setLastReset(null), UNDO_MS);
     return () => clearTimeout(timeout);
-  }, [asking]);
+  }, [lastReset]);
+  // Another board has other times, and a clock that has run again has moved on.
+  const cleared = lastReset && lastReset.boardId === boardId && !used ? lastReset.undo : null;
 
   const duration = meta.timer.durationMin ? meta.timer.durationMin * 60 : null;
   const elapsed = total(meta.timer, now);
@@ -160,41 +166,13 @@ export function StepBar({
         >
           {t(running ? 'interview.pause' : 'interview.start')}
         </Button>
-        {asking && used ? (
-          <span
-            className={styles.asking}
-            role="group"
-            aria-label={t('interview.resetSure')}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setAsking(false);
-            }}
-          >
-            <span>{t('interview.resetSure')}</span>
-            <Button
-              size="sm"
-              variant="danger"
-              // The question has just appeared under the pointer, and this is where the answer goes.
-              autoFocus
-              onClick={() => {
-                setAsking(false);
-                void session.resetTimer();
-              }}
-            >
-              {t('interview.resetYes')}
-            </Button>
-            <Button size="sm" onClick={() => setAsking(false)}>
-              {t('interview.resetNo')}
-            </Button>
-          </span>
-        ) : (
-          <IconButton
-            size="sm"
-            icon="reset"
-            label={t('interview.reset')}
-            disabled={readOnly || !used}
-            onClick={() => setAsking(true)}
-          />
-        )}
+        <IconButton
+          size="sm"
+          icon="reset"
+          label={t('interview.reset')}
+          disabled={readOnly || !used}
+          onClick={() => void session.resetTimer().then((undo) => setLastReset(undo && { undo, boardId }))}
+        />
       </div>
       <Button
         size="sm"
@@ -208,6 +186,20 @@ export function StepBar({
       <Button size="sm" icon="notes" collapse="wide" aria-pressed={panel.open} onClick={panel.toggle}>
         {t('interview.panel')}
       </Button>
+      {cleared && (
+        <output className={styles.nudge}>
+          <span>{t('interview.cleared')}</span>
+          <Button
+            size="sm"
+            onClick={() => {
+              setLastReset(null);
+              void cleared();
+            }}
+          >
+            {t('interview.undoReset')}
+          </Button>
+        </output>
+      )}
       {nudge && (
         <output className={styles.nudge}>
           <span>{t('interview.nudge', { name: active.title })}</span>

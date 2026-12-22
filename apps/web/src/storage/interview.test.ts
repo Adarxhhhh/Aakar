@@ -128,6 +128,34 @@ describe('a board’s interview', () => {
     expect(open.session.current().meta.timer.elapsedByStepSec).toEqual({ architecture: 3 });
   });
 
+  it('puts the times back, stopped, when the reset is taken back, unless the clock has been used since', async () => {
+    const open = await tab(`interview-${++databases}`);
+    await open.session.newBoard({ ...chosen, mode: 'mock', frameworkId: 'radio' });
+    now += 5000;
+    await open.session.setStep('architecture');
+    now += 7000;
+    const undo = await open.session.resetTimer();
+    expect(open.session.current().meta.timer.elapsedByStepSec).toEqual({});
+    await undo?.();
+    // What was running is counted up to the reset, and the clock stays stopped.
+    expect(open.session.current().meta.timer).toMatchObject({
+      elapsedByStepSec: { requirements: 5, architecture: 7 },
+      startedAt: null,
+    });
+    // A second way back, after the clock has run again, changes nothing.
+    const again = await open.session.resetTimer();
+    await open.session.startTimer();
+    now += 2000;
+    await open.session.pauseTimer();
+    await again?.();
+    expect(open.session.current().meta.timer.elapsedByStepSec).toEqual({ architecture: 2 });
+  });
+
+  it('has no way back from a reset that cleared nothing', async () => {
+    const open = await tab(`interview-${++databases}`);
+    expect(await open.session.resetTimer()).toBeNull();
+  });
+
   it('leaves a clock that has counted nothing as it is', async () => {
     const open = await tab(`interview-${++databases}`);
     const before = open.session.current().meta;

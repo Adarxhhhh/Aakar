@@ -319,9 +319,20 @@ export class Session {
     });
   }
 
-  /** Stops the clock and clears the time counted on every step. */
-  resetTimer(): Promise<void> {
-    return this.updateMeta((meta) => (isUsed(meta.timer) ? { ...meta, timer: reset(meta.timer) } : meta));
+  /**
+   * Stops the clock and clears the time counted on every step. Returns a way to put the times back, stopped, or
+   * null when there was nothing to clear. It does nothing if the clock has been used again since.
+   */
+  async resetTimer(): Promise<(() => Promise<void>) | null> {
+    const cleared: { was?: ReturnType<typeof reset> } = {};
+    await this.updateMeta((meta) => {
+      if (!isUsed(meta.timer)) return meta;
+      cleared.was = pause(meta.timer, meta.activeStepId, this.options.env.now());
+      return { ...meta, timer: reset(meta.timer) };
+    });
+    const { was } = cleared;
+    if (!was) return null;
+    return () => this.updateMeta((meta) => (isUsed(meta.timer) ? meta : { ...meta, timer: was }));
   }
 
   /**
