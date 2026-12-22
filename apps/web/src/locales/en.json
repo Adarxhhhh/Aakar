@@ -989,6 +989,7 @@
     "serverNone": "The server answered, but has no models.",
     "progress": "{{done}} of {{total}}, {{left}}",
     "progressNoTime": "{{done}} of {{total}}",
+    "checking": "Looking over what is already saved ({{done}} of {{total}}). Only what is missing is fetched.",
     "left": {
       "under": "less than a minute left",
       "minutes_one": "about {{count}} minute left",
