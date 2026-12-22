@@ -302,6 +302,19 @@ test('keeps the model chip to one short line at phone width', async ({ page }) =
   expect(overflow).toBeLessThanOrEqual(0);
   const edge = await page.getByRole('button', { name: 'Submit for feedback' }).boundingBox();
   expect(edge!.x + edge!.width).toBeLessThanOrEqual(390);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  // Paused has more to say than a number, and still fits on the screen.
+  await chip.click();
+  await button(dialog(page), 'Pause').click();
+  await button(dialog(page), 'Keep drawing').click();
+  const paused = page.getByRole('button', { name: 'Local model: Download paused' });
+  await expect(paused).toBeVisible();
+  const where = (await paused.boundingBox())!;
+  expect(where.x).toBeGreaterThanOrEqual(0);
+  expect(where.x + where.width).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 });
 
 test('says there is not enough room, without fetching, and lets the person try anyway', async ({ page }) => {
