@@ -1,5 +1,13 @@
 /** The problem and the notes, beside the board. Along the foot of a narrow screen. */
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '../../editor/editor';
 import { frameworkOf, stepOf } from '../../interview/frameworks';
@@ -12,6 +20,8 @@ import { StepGuide } from './StepGuide';
 import { PANEL_WIDTH, type Panel, type Tab } from './useInterview';
 
 const TABS: readonly Tab[] = ['problem', 'notes', 'feedback'];
+/** What the panel shows while something is selected (or a tool is about to draw): the style of it. */
+type View = Tab | 'style';
 
 export function InterviewPanel({
   editor,
@@ -20,6 +30,7 @@ export function InterviewPanel({
   panel,
   feedback,
   unseen,
+  style,
 }: Readonly<{
   editor: Editor;
   session: Session;
@@ -29,6 +40,8 @@ export function InterviewPanel({
   feedback: ReactNode;
   /** Whether there is feedback not looked at yet. */
   unseen: boolean;
+  /** The style of what is selected, or null with nothing to style: then it is the guide and the notes. */
+  style: ReactNode;
 }>) {
   const { t } = useTranslation();
   const tabs = useRef<HTMLDivElement>(null);
@@ -41,13 +54,38 @@ export function InterviewPanel({
   const updateMeta = (change: Parameters<Session['updateMeta']>[0]) => void session.updateMeta(change);
   const done = meta.doneSteps?.includes(step.id) ?? false;
 
+  // The panel follows what is going on: with something to style it opens on Style, and with nothing it is back to
+  // the guide. It stays where it is while it is being used (a button in it may well select what it has just made),
+  // and a tab asked for by name (the feedback arriving, or a click) is looked at until the context changes.
+  const styling = style !== null;
+  const views: readonly View[] = styling ? ['style', ...TABS] : TABS;
+  const [away, setAway] = useState({ styling, asked: panel.asked, used: false });
+  if (away.styling !== styling) setAway((now) => ({ styling, asked: panel.asked, used: now.used }));
+  const elsewhere = away.used || away.asked !== panel.asked;
+  const view: View = styling && !elsewhere ? 'style' : panel.tab;
+  const pick = (next: View) => {
+    if (next === 'style') setAway({ styling, asked: panel.asked, used: false });
+    else panel.show(next);
+  };
+  // A press anywhere but in the panel, on the board, hands it back to what is selected.
+  const aside = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const outside = (event: Event) => {
+      if (event.target instanceof Node && !aside.current?.contains(event.target)) {
+        setAway((now) => (now.used ? { ...now, used: false, asked: panel.asked } : now));
+      }
+    };
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [panel.asked]);
+
   const onTabKey = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     event.stopPropagation();
-    const by = event.key === 'ArrowRight' ? 1 : TABS.length - 1;
-    const next = TABS[(TABS.indexOf(panel.tab) + by) % TABS.length]!;
-    panel.show(next);
+    const by = event.key === 'ArrowRight' ? 1 : views.length - 1;
+    const next = views[(views.indexOf(view) + by) % views.length]!;
+    pick(next);
     tabs.current?.querySelector<HTMLElement>(`#panel-tab-${next}`)?.focus();
   };
 
@@ -59,8 +97,10 @@ export function InterviewPanel({
 
   return (
     <aside
+      ref={aside}
       className={styles.panel}
       aria-label={t('interview.panel')}
+      onPointerDownCapture={() => setAway((now) => (now.used ? now : { ...now, used: true }))}
       style={{ '--panel-width': `${panel.width}px` } as CSSProperties}
     >
       <div // NOSONAR: a splitter takes focus and arrow keys, as ARIA describes it; an <hr> takes neither
@@ -84,20 +124,20 @@ export function InterviewPanel({
       />
       <div className={styles.tabs}>
         <div ref={tabs} role="tablist" aria-label={t('interview.panel')}>
-          {TABS.map((tab) => (
+          {views.map((tab) => (
             <button
               key={tab}
               id={`panel-tab-${tab}`}
               type="button"
               role="tab"
               className={styles.tab}
-              aria-selected={panel.tab === tab}
+              aria-selected={view === tab}
               aria-controls="panel-body"
-              tabIndex={panel.tab === tab ? 0 : -1}
-              onClick={() => panel.show(tab)}
+              tabIndex={view === tab ? 0 : -1}
+              onClick={() => pick(tab)}
               onKeyDown={onTabKey}
             >
-              {t(`interview.tab.${tab}`)}
+              {t(tab === 'style' ? 'style.label' : `interview.tab.${tab}`)}
               {tab === 'feedback' && unseen && (
                 <>
                   <span className={styles.dot} aria-hidden="true" />
@@ -120,11 +160,12 @@ export function InterviewPanel({
         id="panel-body"
         className={styles.body}
         role="tabpanel"
-        aria-labelledby={`panel-tab-${panel.tab}`}
+        aria-labelledby={`panel-tab-${view}`}
         tabIndex={0}
       >
-        {panel.tab === 'feedback' && feedback}
-        {panel.tab === 'problem' && (
+        {view === 'style' && style}
+        {view === 'feedback' && feedback}
+        {view === 'problem' && (
           <>
             <h2>{meta.problem.title || t('interview.noProblem')}</h2>
             <p className={styles.note}>
@@ -157,7 +198,7 @@ export function InterviewPanel({
             />
           </>
         )}
-        {panel.tab === 'notes' && (
+        {view === 'notes' && (
           <fieldset className={styles.plain} disabled={readOnly}>
             <h2>{step.title}</h2>
             <p>{step.goal}</p>

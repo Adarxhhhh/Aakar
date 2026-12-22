@@ -449,6 +449,8 @@
     "noProblem": "No problem chosen",
     "steps": "Interview steps",
     "step": "Step",
+    "where": "Step {{number}} of {{total}}: {{name}}",
+    "finished": "{{done}} of {{total}} done",
     "stepTitle": "{{name}} (Alt+{{number}}). Alt-click selects what was drawn in it.",
     "state": {
       "notStarted": "Not started",

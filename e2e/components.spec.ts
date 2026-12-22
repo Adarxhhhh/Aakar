@@ -215,9 +215,10 @@ test('says how a connection behaves, and numbers the flow', async ({ page }) => 
   const bounds = (await canvas(page).boundingBox())!;
   const at = (x: number, y: number) => [bounds.x + x, bounds.y + y] as const;
   await page.keyboard.press('a');
-  await page.mouse.move(...at(360, 420));
+  // Clear of the component wheel, which is open and stands beside the rail of tools.
+  await page.mouse.move(...at(520, 420));
   await page.mouse.down();
-  await page.mouse.move(...at(600, 420), { steps: 5 });
+  await page.mouse.move(...at(760, 420), { steps: 5 });
   await page.mouse.up();
 
   const panel = details(page, 'Connection');

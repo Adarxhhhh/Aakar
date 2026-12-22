@@ -318,7 +318,7 @@ function paintText(ctx: CanvasRenderingContext2D, element: ElementOf<'text'>): v
 }
 
 /** The faint wash of a zone, such as a region. */
-export const ZONE = { tint: '#4b53bc', strength: 0.07, dash: [8, 6] };
+export const ZONE = { tint: '#0d6b66', strength: 0.07, dash: [8, 6] };
 
 function paintFrame(ctx: CanvasRenderingContext2D, element: ElementOf<'frame'>, shade: Shade): void {
   const zone = componentShape(element) === 'zone';

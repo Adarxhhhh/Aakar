@@ -1,4 +1,5 @@
 import '@fontsource-variable/caveat';
+import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import { StrictMode } from 'react';

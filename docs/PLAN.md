@@ -214,11 +214,18 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
       **Section 15.4 items 6, 9, 11, 16 and 17 are met.** Item 12 is not ticked: frame rates and the review pictures' time
       are `pnpm bench`'s, which was not run. Items 13 and 19 are unticked and have steps in the checklist, as do 2, 5, 14
       and 21. Nothing is tagged, pushed or published. The rough-drawing pictures exist for macOS only.
-- [x] Phase 20 (M11a): in progress on branch `phase-20` (D155 to D160). The bug list is in `docs/UI-AUDIT.md`. Done: the home
+- [x] Phase 20 (M11a): done, merged to `main` (D155 to D160). The bug list is in `docs/UI-AUDIT.md`. Done: the home
       screen's blank space and cut-off list, the problem list by topic, Reset timer with no question and an Undo, the
       component wheel that fits its room (a test at six window sizes), the local model card's leftovers, the step picker
       and the tour card at 390 px, and the README's Node version. Left for phase 21: demoting rarely used controls, since
       the layout move changes where they live.
+- [x] Phase 21 (M11b): done on branch `phase-21`, for review (D161 to D166). The drafting-table look: warm paper, deep ink and one
+      teal accent in the page, the mark, the icons and the canvas paper; a dark theme that is the same table by lamplight, with the
+      page and the canvas agreeing; Fraunces for titles; the step bar says where the interview is; a component names its
+      technology on a chip; the tools stand in a rail down the left side of a board 701 by 560 or larger; the panel beside the
+      board follows the selection (Style when something is selected, the guide and notes when not); the home screen is wider with
+      lifting cards. The rough-drawing baselines (macOS) and the README pictures are retaken. Not done: demoting the top bar's
+      buttons into menus (see `docs/UI-AUDIT.md` 13), and the pins that briefly disagree during a local review (14).
 - UI after phase 15 (D104 to D109): the component wheel, the style panel on the right, a Reset timer button, and smoother
   motion. The wheel replaces the open-by-default left column.
 - Phase 15 notes: the pre-flight dialog goes in front of `submit` in `app/feedback/useReviews.ts` (D76), with

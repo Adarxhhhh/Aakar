@@ -186,6 +186,22 @@ export function StepBar({
       <Button size="sm" icon="notes" collapse="wide" aria-pressed={panel.open} onClick={panel.toggle}>
         {t('interview.panel')}
       </Button>
+      <p className={styles.prompt}>
+        <span className={styles.where}>
+          {t('interview.where', {
+            number: framework.steps.indexOf(active) + 1,
+            total: framework.steps.length,
+            name: active.title,
+          })}
+        </span>
+        <span className={styles.goal}>{active.goal}</span>
+        <span className={styles.finished}>
+          {t('interview.finished', {
+            done: framework.steps.filter((step) => statusOf(step) === 'done').length,
+            total: framework.steps.length,
+          })}
+        </span>
+      </p>
       {cleared && (
         <output className={styles.nudge}>
           <span>{t('interview.cleared')}</span>

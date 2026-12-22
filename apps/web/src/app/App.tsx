@@ -46,6 +46,7 @@ import { SettingsDialog } from './settings/SettingsDialog';
 import { Tour } from './tour/Tour';
 import { loadTourDone, saveTourDone, type TourShow } from './tour/tourState';
 import { UpgradeDialog } from './UpgradeDialog';
+import { useMedia } from './ui/useMedia';
 import { usePresence } from './ui/usePresence';
 import type { IconName } from './ui/icons';
 import { useHome } from './useHome';
@@ -89,6 +90,9 @@ export function App() {
   const [wheelWanted, setWheelWanted] = useState(false);
   if (sidebar.open && !wheelWanted) setWheelWanted(true);
   const panel = usePanel();
+  // Beside the board the interview panel is a column, and it holds the style of the selection; on a phone or a
+  // tablet held upright it is a sheet over the foot of the board (see interview.module.css), and the card stays up.
+  const wide = useMedia('(min-width: 1024px)');
   const ui = useUi(editor);
   const framework = frameworkOf(state.meta.frameworkId);
   const reviews = useReviews(editor, session, state, () => panel.show('feedback'));
@@ -377,7 +381,8 @@ export function App() {
               />
             ),
           }}
-          panel={
+          styleInPanel={panel.open && wide}
+          panel={(style) => (
             <Slide show={panel.open} width={panel.width}>
               <InterviewPanel
                 editor={editor}
@@ -385,6 +390,7 @@ export function App() {
                 state={state}
                 panel={panel}
                 unseen={unseen}
+                style={style}
                 feedback={
                   <FeedbackPanel
                     editor={editor}
@@ -395,7 +401,7 @@ export function App() {
                 }
               />
             </Slide>
-          }
+          )}
           sidebar={
             wheelWanted && (
               <Dial

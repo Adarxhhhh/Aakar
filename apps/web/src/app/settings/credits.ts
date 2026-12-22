@@ -21,6 +21,11 @@ export const CREDITS: readonly Credit[] = [
   { name: 'open-color', licence: 'MIT', use: 'the colours' },
   { name: '@fontsource-variable/inter', licence: 'OFL-1.1', use: 'the text of the screens' },
   { name: '@fontsource-variable/caveat', licence: 'OFL-1.1', use: 'the hand-drawn text on the board' },
+  {
+    name: '@fontsource-variable/fraunces',
+    licence: 'OFL-1.1',
+    use: 'the titles on the home screen and in dialogs',
+  },
   { name: '@fontsource-variable/jetbrains-mono', licence: 'OFL-1.1', use: 'code and numbers' },
   {
     name: '@huggingface/transformers',

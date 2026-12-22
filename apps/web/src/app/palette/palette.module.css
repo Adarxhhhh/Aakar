@@ -41,6 +41,13 @@
     visibility 0s;
 }
 
+/* Beside the rail of tools, where the board has one (board.module.css has the sizes). */
+@container (min-width: 701px) and (min-height: 560px) {
+  .dial {
+    left: 52px;
+  }
+}
+
 /* The half-disc behind the capsules. */
 .disc {
   position: absolute;
@@ -343,6 +350,17 @@ textarea.input {
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
   animation: float-in var(--ease-slow) both;
+}
+/* In the interview panel it is part of the column, not a card over the board. */
+.float.flat {
+  flex: none;
+  overflow: visible;
+  padding: var(--space-2) 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
 }
 /* One that is told whether it is shown slides in from the side and back out, as the wheel does. */
 .float[data-shown] {

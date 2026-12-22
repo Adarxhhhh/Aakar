@@ -1,6 +1,6 @@
 /**
- * What a component or a numbered arrow shows besides its outline: an icon, chips for replicas,
- * shards and role, and a flow number. Worked out here once, for the canvas and SVG alike, in the
+ * What a component or a numbered arrow shows besides its outline: an icon, chips for its technology,
+ * replicas, shards and role, and a flow number. Worked out here once, for the canvas and SVG alike, in the
  * element's own coordinates.
  */
 import { componentMeta, edgeMeta, flatten, isCurved, type Element, type Point } from '../engine/index.ts';
@@ -11,6 +11,8 @@ export const ICON_SIZE = 16;
 export const CHIP_HEIGHT = 16;
 export const CHIP_FONT = 11;
 export const BADGE_RADIUS = 10;
+/** The longest technology name a chip carries before it is cut short with an ellipsis. */
+export const TECH_CHIP_LETTERS = 14;
 /** How far each copy of a replicated component stands behind the one before. */
 export const STACK = 6;
 /** How far along its line a flow number sits, and at most how far in scene units. */
@@ -52,11 +54,16 @@ export interface Chip {
 
 const chipWidth = (text: string) => Math.ceil(text.length * CHIP_FONT * 0.56) + 10;
 
+/** A technology's name is kept to what fits on a chip. */
+const shortened = (text: string) =>
+  text.length > TECH_CHIP_LETTERS ? `${text.slice(0, TECH_CHIP_LETTERS - 1)}…` : text;
+
 function chipWords(element: Element): string[] {
   const meta = componentMeta(element);
   if (!meta || !componentShape(element)) return [];
-  const { replicas = 1, shards = 1, role } = meta;
+  const { tech, replicas = 1, shards = 1, role } = meta;
   return [
+    ...(tech ? [shortened(tech)] : []),
     ...(replicas > 1 ? [`x${replicas}`] : []),
     ...(shards > 1 ? [`${shards} shards`] : []),
     ...(role ? [role] : []),

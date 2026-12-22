@@ -156,9 +156,12 @@ export function StylePanel({
   panel,
   links,
   steps,
+  flat = false,
 }: Readonly<{
   editor: Editor;
   panel: PanelState;
+  /** Set in a column of its own rather than floating over the board. */
+  flat?: boolean;
   /** What can be done with the selection as a whole. */
   links: { canGroup: boolean; canUngroup: boolean; onLink: (() => void) | null };
   /** The steps the selection can be moved to. */
@@ -170,7 +173,11 @@ export function StylePanel({
   const [open, setOpen] = useState(false);
 
   return (
-    <aside className={styles.panel} aria-label={t('style.label')} data-open={open}>
+    <aside
+      className={flat ? `${styles.panel} ${styles.flat}` : styles.panel}
+      aria-label={t('style.label')}
+      data-open={open}
+    >
       <button
         type="button"
         className={styles.styleToggle}
