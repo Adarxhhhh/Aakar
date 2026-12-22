@@ -10,6 +10,7 @@ import localJudge from '../ai/prompts/local-judge.md?raw';
 import localRetry from '../ai/prompts/local-retry.md?raw';
 import type { Level } from '../interview/frameworks.ts';
 import { tidy } from '../serialize/tidy.ts';
+import { JUDGE_SCHEMA, criterionKey } from './reply.ts';
 import type { ReviewInput } from '../serialize/types.ts';
 
 /** System message and question together: about 2,400 tokens at four characters to a token, so that a window of 4,096 has room to answer. */
@@ -28,7 +29,19 @@ export interface JudgeAsk {
   elements: ReadonlySet<string>;
   /** The criteria the step is scored on. */
   criteria: readonly string[];
+  /** The shape of the reply, for a runtime that can hold a model to one. */
+  schema: typeof JUDGE_SCHEMA;
+  /** How many tokens the reply may take: what is left of the window, up to a most. */
+  maxTokens: number;
 }
+
+/** The window of the smallest model, in tokens, and what the reply may use of it. */
+const WINDOW = 4096;
+export const MOST_TOKENS = 1800;
+const LEAST_TOKENS = 700;
+/** Text in this prompt is ids and short words, so a token is taken to be three characters, not four. */
+export const replyTokens = (chars: number): number =>
+  Math.min(MOST_TOKENS, Math.max(LEAST_TOKENS, WINDOW - Math.ceil(chars / 3) - 150));
 
 /** What the candidate wrote for a step, as a few lines and no more than `most` characters. */
 export function notesOf(input: ReviewInput, stepId: string, most: number): string {
@@ -72,7 +85,7 @@ export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
   const draft = ({ notes, nodes: most, edges: edgesMost, anchor }: Size) => {
     const part = (node: (typeof nodes)[number]) => {
       const facts = [
-        node.kind !== 'generic_box' ? node.kind : '',
+        node.kind !== 'generic_box' ? `kind ${node.kind}` : '',
         node.tech,
         node.replicas && node.replicas > 1 ? `x${node.replicas}` : '',
         node.shards && node.shards > 1 ? `${node.shards} shards` : '',
@@ -98,8 +111,8 @@ export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
       rubric?.pitfalls.length ? `Common pitfalls: ${shorten(rubric.pitfalls.join('; '), 240)}` : '',
       `Criteria to score from 0 to 4:\n${criteria
         .map(
-          (one) =>
-            `- ${one.id} "${shorten(one.label, 80)}": 0 = ${shorten(one.anchors['0'], anchor)} | 2 = ${shorten(one.anchors['2'], anchor)} | 4 = ${shorten(one.anchors['4'], anchor)}`,
+          (one, at) =>
+            `- ${criterionKey(at)} "${shorten(one.label, 80)}": 0 = ${shorten(one.anchors['0'], anchor)} | 2 = ${shorten(one.anchors['2'], anchor)} | 4 = ${shorten(one.anchors['4'], anchor)}`,
         )
         .join('\n')}`,
       notes && notesOf(input, stepId, notes)
@@ -143,7 +156,14 @@ export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
     ...zones.map((one) => one.id),
     ...annotations.map((one) => one.id),
   ]);
-  return { system, user, elements: named, criteria: criteria.map((one) => one.id) };
+  return {
+    system,
+    user,
+    elements: named,
+    criteria: criteria.map((one) => one.id),
+    schema: JUDGE_SCHEMA,
+    maxTokens: replyTokens(system.length + user.length),
+  };
 }
 
 /** The line added to the same question when the first reply could not be read. */

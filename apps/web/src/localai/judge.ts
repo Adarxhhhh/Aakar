@@ -11,12 +11,10 @@ import { cleanEvents, type ReviewEvent, type StepEvent } from '../review/events.
 import { manualEvents } from '../review/manual.ts';
 import { contextOf } from '../review/record.ts';
 import type { ReviewInput } from '../serialize/types.ts';
+import { logError } from '../shared/logger.ts';
 import { hasContent, judgeAsk, retryReminder } from './prompt.ts';
-import { JUDGE_SCHEMA, readJudgement, type Judgement } from './reply.ts';
+import { readJudgement, type Judgement } from './reply.ts';
 import { cancelled, classify, type Generator } from './route.ts';
-
-/** Room for a reply of about 700 tokens inside a window of 4,096. */
-export const MOST_TOKENS = 900;
 
 export interface Judged {
   /** The step events the model wrote, and the ones made for steps with nothing on them. */
@@ -87,8 +85,8 @@ async function judgeStep(
       const said = await generator.generate({
         system: ask.system,
         user: reminder ? `${ask.user}\n\n${retryReminder()}` : ask.user,
-        schema: JUDGE_SCHEMA,
-        maxTokens: MOST_TOKENS,
+        schema: ask.schema,
+        maxTokens: ask.maxTokens,
         signal,
       });
       const reply = readJudgement(said, ask.criteria);
@@ -98,6 +96,7 @@ async function judgeStep(
         if (clean?.t === 'step') return clean;
       }
     } catch (error) {
+      logError('a step could not be judged', error);
       // A model that fails is not asked again about a device that is gone; the reason is for the caller.
       if (signal.aborted) throw cancelled();
       if (classify(error) === 'gpu') throw error;

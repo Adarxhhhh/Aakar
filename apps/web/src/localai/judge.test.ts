@@ -34,11 +34,12 @@ const judging =
     JSON.stringify({
       coverage: 'partial',
       summary: 'A judgement of the step.',
-      criteria: [...ask.user.matchAll(/^- (\S+) "/gm)].map((one) => ({
-        id: one[1],
-        score,
-        evidence: 'Because of the board.',
-      })),
+      criteria: Object.fromEntries(
+        [...ask.user.matchAll(/^- (c\d+) "/gm)].map((one) => [
+          one[1],
+          { score, evidence: 'Because of the board.' },
+        ]),
+      ),
       didWell: [{ text: 'A good part.', targets: [] }],
       gaps: [{ severity: 'major', title: 'A gap', detail: 'Why it matters.', targets: ['n999'] }],
       suggestions: [{ priority: 1, kind: 'add', title: 'Add one', why: 'Why.', how: 'How.', targets: [] }],
@@ -65,13 +66,71 @@ describe('reading a reply', () => {
     const some = (n: number, summary = 'Fine.') =>
       JSON.stringify({
         summary,
-        criteria: wanted.slice(0, n).map((id) => ({ id, score: 2, evidence: 'x' })),
+        criteria: Object.fromEntries(
+          wanted.slice(0, n).map((_, i) => [`c${i + 1}`, { score: 2, evidence: 'x' }]),
+        ),
       });
     expect(readJudgement(some(0), wanted)).toBeNull();
     expect(readJudgement(some(1), wanted)).toBeNull();
     expect(readJudgement(some(2), wanted)?.criteria.length).toBe(2);
     expect(readJudgement('nothing here', wanted)).toBeNull();
     expect(readJudgement(some(3, 'x'.repeat(5000)), wanted)!.summary.length).toBeLessThanOrEqual(700);
+  });
+});
+
+describe('the criteria in a reply', () => {
+  const wanted = ['coverage_of_needs', 'fit', 'simplicity'];
+
+  it('are read from an object keyed c1, c2, and from a list with either a key or the criterion id', () => {
+    const keyed = JSON.stringify({
+      criteria: { c1: { score: 4, evidence: 'a' }, c2: { score: 1, evidence: 'b' } },
+    });
+    const listed = JSON.stringify({
+      criteria: [
+        { id: 'c1', score: 4, evidence: 'a' },
+        { id: 'fit', score: 1, evidence: 'b' },
+      ],
+    });
+    for (const text of [keyed, listed]) {
+      const read = readJudgement(text, wanted)!;
+      expect(read.criteria.map((one) => [one.id, one.score])).toEqual([
+        ['coverage_of_needs', 4],
+        ['fit', 1],
+      ]);
+    }
+  });
+
+  it('are dropped when they are named for a part of the board, as a small model sometimes does', () => {
+    const text = JSON.stringify({
+      criteria: [
+        { id: 'n1', score: 4, evidence: 'a' },
+        { id: 'db_sql', score: 2, evidence: 'b' },
+      ],
+    });
+    expect(readJudgement(text, wanted)).toBeNull();
+  });
+
+  it('are held by the schema to the keys c1 to c10, the same schema for every step, and the reply gets what is left of the window', () => {
+    const first = judgeAsk(reviewOf().input, 'high_level_design');
+    const second = judgeAsk(reviewOf().input, 'data_flow');
+    expect(first.schema).toBe(second.schema);
+    expect(first.schema.properties.criteria.items.properties.id.enum).toEqual(
+      Array.from({ length: 10 }, (_, i) => `c${i + 1}`),
+    );
+    expect(first.user).toContain('- c1 "');
+    expect(first.maxTokens).toBeGreaterThanOrEqual(700);
+    expect(first.maxTokens).toBeLessThanOrEqual(1800);
+  });
+
+  it('count once when a key is repeated', () => {
+    const text = JSON.stringify({
+      criteria: [
+        { id: 'c1', score: 4, evidence: 'a' },
+        { id: 'c1', score: 0, evidence: 'b' },
+        { id: 'c2', score: 2, evidence: 'c' },
+      ],
+    });
+    expect(readJudgement(text, wanted)!.criteria.map((one) => one.score)).toEqual([4, 2]);
   });
 });
 
@@ -85,7 +144,7 @@ describe('what the model is asked', () => {
         expect(ask.system.length + ask.user.length).toBeLessThanOrEqual(MOST_CHARS);
         expect(ask.user).toContain(`Level: ${input.level}`);
         expect(ask.criteria.length).toBeGreaterThan(0);
-        for (const id of ask.criteria) expect(ask.user).toContain(`- ${id} "`);
+        for (const [i] of ask.criteria.entries()) expect(ask.user).toContain(`- c${i + 1} "`);
         // No finding of the built-in check is in it.
         expect(ask.user).not.toMatch(/\bmissing\b.*\bM\d\b/);
       }

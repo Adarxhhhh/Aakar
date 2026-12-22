@@ -103,17 +103,26 @@ export async function loadWebllm(
       const stopGenerating = () => void engine.interruptGenerate();
       asked.addEventListener('abort', stopGenerating, { once: true });
       try {
-        const result = await engine.chat.completions.create({
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: user },
-          ],
-          temperature: 0.2,
-          max_tokens: maxTokens,
-          stream: false,
-          response_format: { type: 'json_object', schema: JSON.stringify(schema) },
-          // Qwen3-family models think aloud unless told not to; the others ignore this.
-          ...(model.thinking ? { extra_body: { enable_thinking: false } } : {}),
+        const ask = (constrained: boolean) =>
+          engine.chat.completions.create({
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: user },
+            ],
+            temperature: 0.2,
+            max_tokens: maxTokens,
+            stream: false,
+            ...(constrained
+              ? { response_format: { type: 'json_object', schema: JSON.stringify(schema) } }
+              : {}),
+            // Qwen3-family models think aloud unless told not to; the others ignore this.
+            ...(model.thinking ? { extra_body: { enable_thinking: false } } : {}),
+          });
+        // The runtime's grammar can fail to start for a schema it dislikes. The question is then asked without it:
+        // the prompt gives the shape, and the reply is read and checked as any other is.
+        const result = await ask(true).catch((error: unknown) => {
+          if (asked.aborted || !/grammar/i.test(String(error))) throw error;
+          return ask(false);
         });
         if (asked.aborted) throw cancelled();
         return result.choices[0]?.message.content ?? '';

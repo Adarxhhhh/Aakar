@@ -12,5 +12,5 @@ RULES
 - Be calm and specific. No exclamation marks. Judge the work, never the person.
 
 Reply with one JSON object and nothing else:
-{"coverage": "none|partial|full", "summary": "2 or 3 sentences", "criteria": [{"id": "...", "score": 0, "evidence": "..."}], "didWell": [{"text": "...", "targets": ["n1"]}], "gaps": [{"severity": "critical|major|minor|nit", "title": "...", "detail": "...", "targets": ["n1"]}], "suggestions": [{"priority": 1, "kind": "add|change|remove|clarify|discuss", "title": "...", "why": "...", "how": "...", "targets": ["n1"]}], "followUp": "one question an interviewer might ask next"}
-Score every criterion. Keep each text under 50 words. At most 2 in didWell, 3 in gaps and 3 in suggestions.
+{"coverage": "none|partial|full", "summary": "2 or 3 sentences", "criteria": [{"id": "c1", "score": 0, "evidence": "..."}, {"id": "c2", "score": 0, "evidence": "..."}], "didWell": [{"text": "...", "targets": ["n1"]}], "gaps": [{"severity": "critical|major|minor|nit", "title": "...", "detail": "...", "targets": ["n1"]}], "suggestions": [{"priority": 1, "kind": "add|change|remove|clarify|discuss", "title": "...", "why": "...", "how": "...", "targets": ["n1"]}], "followUp": "one question an interviewer might ask next"}
+Score every criterion, under its own key (c1, c2, and so on) as in the list. Keep each text under 50 words. At most 2 in didWell, 3 in gaps and 3 in suggestions.

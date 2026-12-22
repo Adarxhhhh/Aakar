@@ -59,7 +59,7 @@ export async function fixture(): Promise<Fixture> {
         };
       } else {
         // A judgement of the step: a score for each criterion it was asked about, and one finding and suggestion.
-        const criteria = [...user.matchAll(/^- (\S+) "/gm)].map((one) => ({
+        const criteria = [...user.matchAll(/^- (c\d+) "/gm)].map((one) => ({
           id: one[1]!,
           score: 3,
           evidence: 'FIXTURE EVIDENCE.',
