@@ -24,31 +24,31 @@ To release it, once `main` holds this work and `v1.2.1`:
 Ticked only where a test shows it. In `PROMPT.md`, tick the same ones (that file is not in the repository, and was not
 changed here).
 
-| #   | Item                                       | State | How it is shown, or what is left                                                                  |
-| --- | ------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------- |
-| 1   | Draw, group, frame, bind, undo             | ☑     | Phase 5 tests                                                                                     |
-| 2   | 20 components in 5 minutes                 | ☐     | Needs a timed try by a person                                                                     |
-| 3   | Boards, notes, reviews survive reloads     | ☑     | Phase 12 tests                                                                                    |
-| 4   | `.aakar` round trip                        | ☑     | Phase 6 tests                                                                                     |
-| 5   | First card within 8 s, cancel and resume   | ☐     | Needs Chrome with WebGPU to time the Light size (phase 17)                                        |
-| 6   | No key, password or remote AI              | ☑     | `secrets.test.ts` (no field, no header), `pnpm check:bundle` (no vendor host or key field)        |
-| 7   | Copy-and-paste bridge                      | ☑     | Phase 15, tried by the maintainer in a real chat                                                  |
-| 8   | Self review                                | ☑     | Phase 12 tests                                                                                    |
-| 9   | AI comments cite ids or say "not shown"    | ☑     | Invalid targets dropped (`events`, `explain` tests), **Not shown on the board** (`feedback.spec`) |
-| 10  | Network allowlist                          | ☑     | `network.spec.ts`                                                                                 |
-| 11  | No secrets stored or logged                | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)             |
-| 12  | Performance budgets, offline               | ☐     | Met except two budgets that only `pnpm bench` shows: see below                                    |
-| 13  | CI on three systems, installed app offline | ☐     | Needs a GitHub repository and a Windows PC: see below                                             |
-| 14  | `npx aakar` and global install             | ☐     | Needs an npm account and a Windows PC (`docs/COMMAND.md`)                                         |
-| 15  | All 52 problems with no network            | ☑     | Phase 14 tests                                                                                    |
-| 16  | WCAG 2.2 AA, keyboard path                 | ☑     | `accessibility.spec.ts`: every key screen in both themes, 200% text, a keyboard-only path         |
-| 17  | Licences green, documents present          | ☑     | `pnpm check:licenses`, `scripts/documents.test.ts`. Confirm the licence step in the first CI run  |
-| 18  | Starting point card within 1 s             | ☑     | Phase 10 test                                                                                     |
-| 19  | A first-time user with no setup            | ☐     | Needs a stranger: [USABILITY.md](USABILITY.md)                                                    |
-| 20  | Reworded board scores alike                | ☑     | Phase 15, in the terms of D103                                                                    |
-| 21  | Local model download and fallback          | ☐     | Needs Chrome with WebGPU to try Chrome's AI and the Light size                                    |
-| 22  | Network test with the local model          | ☑     | `network.spec.ts`                                                                                 |
-| 23  | "Aakar" everywhere, one `APP_NAME`         | ☑     | `appName.test.ts`                                                                                 |
+| #   | Item                                                    | State | How it is shown, or what is left                                                                  |
+| --- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------- |
+| 1   | Draw, group, frame, bind, undo                          | ☑     | Phase 5 tests                                                                                     |
+| 2   | 20 components in 5 minutes                              | ☐     | Needs a timed try by a person                                                                     |
+| 3   | Boards, notes, reviews survive reloads                  | ☑     | Phase 12 tests                                                                                    |
+| 4   | `.aakar` round trip                                     | ☑     | Phase 6 tests                                                                                     |
+| 5   | First judged step within about 2 min, cancel and resume | ☐     | Needs Chrome with WebGPU to time the Light size (phase 17; D168, D169)                            |
+| 6   | No key, password or remote AI                           | ☑     | `secrets.test.ts` (no field, no header), `pnpm check:bundle` (no vendor host or key field)        |
+| 7   | Copy-and-paste bridge                                   | ☑     | Phase 15, tried by the maintainer in a real chat                                                  |
+| 8   | Self review                                             | ☑     | Phase 12 tests                                                                                    |
+| 9   | AI comments cite ids or say "not shown"                 | ☑     | Invalid targets dropped (`events`, `explain` tests), **Not shown on the board** (`feedback.spec`) |
+| 10  | Network allowlist                                       | ☑     | `network.spec.ts`                                                                                 |
+| 11  | No secrets stored or logged                             | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)             |
+| 12  | Performance budgets, offline                            | ☐     | Met except two budgets that only `pnpm bench` shows: see below                                    |
+| 13  | CI on three systems, installed app offline              | ☐     | Needs a GitHub repository and a Windows PC: see below                                             |
+| 14  | `npx aakar` and global install                          | ☐     | Needs an npm account and a Windows PC (`docs/COMMAND.md`)                                         |
+| 15  | All 52 problems with no network                         | ☑     | Phase 14 tests                                                                                    |
+| 16  | WCAG 2.2 AA, keyboard path                              | ☑     | `accessibility.spec.ts`: every key screen in both themes, 200% text, a keyboard-only path         |
+| 17  | Licences green, documents present                       | ☑     | `pnpm check:licenses`, `scripts/documents.test.ts`. Confirm the licence step in the first CI run  |
+| 18  | Starting point card within 1 s                          | ☑     | Phase 10 test                                                                                     |
+| 19  | A first-time user with no setup                         | ☐     | Needs a stranger: [USABILITY.md](USABILITY.md)                                                    |
+| 20  | Reworded board scores alike (the built-in check)        | ☑     | Phase 15, in the terms of D103. A local model's judgement can differ between runs (D168)          |
+| 21  | Local model download and fallback                       | ☐     | Needs Chrome with WebGPU to try Chrome's AI and the Light size                                    |
+| 22  | Network test with the local model                       | ☑     | `network.spec.ts`                                                                                 |
+| 23  | "Aakar" everywhere, one `APP_NAME`                      | ☑     | `appName.test.ts`                                                                                 |
 
 ### Item 12: what is shown, and what is not
 
@@ -101,7 +101,7 @@ provenance, and try `npx aakar` and `npm install -g aakar` in Command Prompt, Po
 **Item 19: a stranger.** Follow [USABILITY.md](USABILITY.md), write down what you learn, and change what confused them.
 
 **Items 2, 5 and 21.** A timed try of 20 components (item 2). On a desktop Chrome with WebGPU, download the Light size
-and time **Submit for feedback** to the first card, cancel and resume it; then try **Use Chrome's AI** (items 5 and 21),
+and time **Submit for feedback** to the first judged step (about two minutes is expected; a step that takes three is left out), cancel and resume it; then try **Use Chrome's AI** (items 5 and 21),
 as [LOCAL-MODELS.md](LOCAL-MODELS.md) says.
 
 **Item 12.** Run `pnpm bench`, which needs your machine and a free port 4174.

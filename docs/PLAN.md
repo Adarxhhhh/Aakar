@@ -49,31 +49,31 @@ Every phase also follows the architecture rules (lines 173-191) and, where it ad
 
 An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for each:
 
-| Item | Summary                                               | Phase | Needs you                 |
-| ---- | ----------------------------------------------------- | ----- | ------------------------- |
-| 1    | Draw, group, frame, bind, undo                        | 5     |                           |
-| 2    | 20 components in 5 minutes                            | 8     | a timed try               |
-| 3    | Boards, notes, reviews survive reload and round trips | 12    |                           |
-| 4    | `.aakar` round trip (D11)                             | 6     |                           |
-| 5    | First card within 8 s, cancel and resume              | 17    | a model                   |
-| 6    | No key, password or remote AI                         | 19    |                           |
-| 7    | Copy-and-paste bridge                                 | 15    | a chat window             |
-| 8    | Self review                                           | 12    |                           |
-| 9    | Comments cite ids, invalid targets dropped            | 12    |                           |
-| 10   | Network allowlist                                     | 18    |                           |
-| 11   | No secrets stored or logged                           | 19    |                           |
-| 12   | Performance budgets, offline                          | 19    |                           |
-| 13   | CI on three systems, installed app offline            | 19    | GitHub repo, a Windows PC |
-| 14   | `npx aakar` and global install                        | 18    | npm account, a Windows PC |
-| 15   | All 52 problems with no network                       | 14    |                           |
-| 16   | WCAG 2.2 AA, keyboard path                            | 19    |                           |
-| 17   | Licences green, documents present                     | 19    | GitHub repo               |
-| 18   | Starting point card within 1 s                        | 10    |                           |
-| 19   | First-time user with no setup                         | 19    | a stranger to try it      |
-| 20   | Reworded board scores alike                           | 15    |                           |
-| 21   | Local model download and fallback                     | 17    | Chrome or WebGPU          |
-| 22   | Network test with the local model                     | 18    |                           |
-| 23   | "Aakar" everywhere, one `APP_NAME`                    | 18    |                           |
+| Item | Summary                                                 | Phase | Needs you                 |
+| ---- | ------------------------------------------------------- | ----- | ------------------------- |
+| 1    | Draw, group, frame, bind, undo                          | 5     |                           |
+| 2    | 20 components in 5 minutes                              | 8     | a timed try               |
+| 3    | Boards, notes, reviews survive reload and round trips   | 12    |                           |
+| 4    | `.aakar` round trip (D11)                               | 6     |                           |
+| 5    | First judged step within about 2 min, cancel and resume | 17    | a model                   |
+| 6    | No key, password or remote AI                           | 19    |                           |
+| 7    | Copy-and-paste bridge                                   | 15    | a chat window             |
+| 8    | Self review                                             | 12    |                           |
+| 9    | Comments cite ids, invalid targets dropped              | 12    |                           |
+| 10   | Network allowlist                                       | 18    |                           |
+| 11   | No secrets stored or logged                             | 19    |                           |
+| 12   | Performance budgets, offline                            | 19    |                           |
+| 13   | CI on three systems, installed app offline              | 19    | GitHub repo, a Windows PC |
+| 14   | `npx aakar` and global install                          | 18    | npm account, a Windows PC |
+| 15   | All 52 problems with no network                         | 14    |                           |
+| 16   | WCAG 2.2 AA, keyboard path                              | 19    |                           |
+| 17   | Licences green, documents present                       | 19    | GitHub repo               |
+| 18   | Starting point card within 1 s                          | 10    |                           |
+| 19   | First-time user with no setup                           | 19    | a stranger to try it      |
+| 20   | Reworded board scores alike (the built-in check)        | 15    |                           |
+| 21   | Local model download and fallback                       | 17    | Chrome or WebGPU          |
+| 22   | Network test with the local model                       | 18    |                           |
+| 23   | "Aakar" everywhere, one `APP_NAME`                      | 18    |                           |
 
 ## Risks
 
