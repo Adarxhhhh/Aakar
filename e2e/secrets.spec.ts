@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { add, button, dialog, fixture, FIRST_CHECK, openPreflight, panel } from './localServer';
 
 const { unzipSync, strFromU8 } = createRequire(new URL('../apps/web/package.json', import.meta.url))(
@@ -70,9 +70,14 @@ test('stores, logs, sends and exports no secret in a full session with a local m
   page.on('console', (message) => logs.push(`${message.type()}: ${message.text()}`));
   page.on('pageerror', (error) => logs.push(`pageerror: ${error.message}`));
   const headers: Record<string, string>[] = [];
-  context.on('request', (request) => {
-    void request.allHeaders().then((all) => headers.push(all));
-  });
+  const note = (request: Request) => {
+    // A request still being read when the test ends has nothing more to say, and is no failure of the test.
+    void request
+      .allHeaders()
+      .then((all) => headers.push(all))
+      .catch(() => undefined);
+  };
+  context.on('request', note);
   try {
     await page.goto('/');
     await expect(page.getByRole('img', { name: 'Drawing canvas' })).toBeVisible();
@@ -132,6 +137,7 @@ test('stores, logs, sends and exports no secret in a full session with a local m
     expect(server.sent.length).toBeGreaterThan(0);
     for (const body of server.sent) expect(looksSecret(body)).toBe(false);
   } finally {
+    context.off('request', note);
     await server.close();
   }
 });
