@@ -120,6 +120,41 @@ async function answerWithin(
   }
 }
 
+type Asked = ReturnType<typeof judgeAsk>;
+
+/** One try at a step: what was read from the reply, `null` if it cannot be read, or `LATE` if it did not come in time. */
+async function tryStep(
+  input: ReviewInput,
+  ids: Readonly<Record<string, string>>,
+  stepId: string,
+  generator: Generator,
+  ask: Asked,
+  reminder: boolean,
+  { signal, stepSeconds = STEP_SECONDS }: Pick<Hooks, 'signal' | 'stepSeconds'>,
+): Promise<StepEvent | null | typeof LATE> {
+  const said = await answerWithin(
+    generator,
+    {
+      system: ask.system,
+      user: reminder ? `${ask.user}\n\n${retryReminder()}` : ask.user,
+      schema: ask.schema,
+      maxTokens: ask.maxTokens,
+      signal,
+    },
+    signal,
+    stepSeconds,
+  );
+  if (said === LATE) {
+    logError('a step took too long', new Error(`No reply within ${stepSeconds} seconds.`));
+    return LATE;
+  }
+  const reply = readJudgement(said, ask.criteria);
+  if (!reply) return null;
+  // Read again like any reply: unknown names are dropped, and the text is cut to size.
+  const clean = cleanEvents([rawStep(stepId, reply)], contextOf(input, ids))[0];
+  return clean?.t === 'step' ? clean : null;
+}
+
 /**
  * One step, asked once and then once more with a reminder; `null` after two replies that cannot be read. A step that
  * runs out of time is not asked again: a model that has stalled would only be waited for twice.
@@ -129,39 +164,20 @@ async function judgeStep(
   ids: Readonly<Record<string, string>>,
   stepId: string,
   generator: Generator,
-  { signal, visible, stepSeconds = STEP_SECONDS }: Hooks,
+  hooks: Hooks,
 ): Promise<StepEvent | null> {
   const ask = judgeAsk(input, stepId);
   for (const reminder of [false, true]) {
-    await visible?.();
-    if (signal.aborted) throw cancelled();
+    await hooks.visible?.();
+    if (hooks.signal.aborted) throw cancelled();
     try {
-      const said = await answerWithin(
-        generator,
-        {
-          system: ask.system,
-          user: reminder ? `${ask.user}\n\n${retryReminder()}` : ask.user,
-          schema: ask.schema,
-          maxTokens: ask.maxTokens,
-          signal,
-        },
-        signal,
-        stepSeconds,
-      );
-      if (said === LATE) {
-        logError('a step took too long', new Error(`No reply within ${stepSeconds} seconds.`));
-        return null;
-      }
-      const reply = readJudgement(said, ask.criteria);
-      if (reply) {
-        // Read again like any reply: unknown names are dropped, and the text is cut to size.
-        const clean = cleanEvents([rawStep(stepId, reply)], contextOf(input, ids))[0];
-        if (clean?.t === 'step') return clean;
-      }
+      const got = await tryStep(input, ids, stepId, generator, ask, reminder, hooks);
+      if (got === LATE) return null;
+      if (got) return got;
     } catch (error) {
       logError('a step could not be judged', error);
       // A model that fails is not asked again about a device that is gone; the reason is for the caller.
-      if (signal.aborted) throw cancelled();
+      if (hooks.signal.aborted) throw cancelled();
       if (classify(error) === 'gpu') throw error;
     }
   }

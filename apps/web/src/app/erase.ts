@@ -59,7 +59,9 @@ export function browserPlaces(): Places {
         request.onblocked = () => undefined;
       }),
     caches: async () => (typeof caches === 'undefined' ? [] : caches.keys()),
-    deleteCache: async (name) => void (await caches.delete(name)),
+    deleteCache: async (name) => {
+      await caches.delete(name);
+    },
     workers: async () =>
       'serviceWorker' in navigator ? [...(await navigator.serviceWorker.getRegistrations())] : [],
     clearPreferences: () => {

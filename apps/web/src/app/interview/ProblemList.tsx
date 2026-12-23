@@ -45,7 +45,11 @@ export function ProblemList({
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
         )}
-        <div role="group" aria-label={t('problems.difficulty')} className={styles.chips}>
+        <div // NOSONAR: a row of toggle buttons is a group, as ARIA describes it; a <fieldset> would bring a border and a legend
+          role="group"
+          aria-label={t('problems.difficulty')}
+          className={styles.chips}
+        >
           <Chip pressed={difficulty === ''} onClick={() => setDifficulty('')}>
             {t('problems.any')}
           </Chip>
@@ -55,7 +59,11 @@ export function ProblemList({
             </Chip>
           ))}
         </div>
-        <div role="group" aria-label={t('problems.topics')} className={styles.chips}>
+        <div // NOSONAR: a row of toggle buttons is a group, as ARIA describes it; a <fieldset> would bring a border and a legend
+          role="group"
+          aria-label={t('problems.topics')}
+          className={styles.chips}
+        >
           <Chip pressed={topic === ''} onClick={() => setTopic('')}>
             {t('problems.allTopics')}
           </Chip>

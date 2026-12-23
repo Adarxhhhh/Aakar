@@ -195,7 +195,7 @@ test('fetches nothing until Download is pressed, then only from the listed hosts
   await window.getByRole('radio', { name: /Light/ }).check();
   await accessible(page);
   // Looking at the choices has fetched nothing.
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(500); // NOSONAR: that nothing was asked for can only be shown by waiting a little
   expect(asked).toEqual([]);
 
   await button(window, 'Download (1.1 GB)').click();

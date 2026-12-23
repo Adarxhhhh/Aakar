@@ -2,14 +2,27 @@
 // page and for a path it must refuse. This is as much of `npx aakar` as can be tried without publishing anything.
 // Run `pnpm build && pnpm build:command` first.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const packageDir = fileURLToPath(new URL('../packages/aakar/', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'aakar-pack-'));
+
+// The programs are named by where they are, not looked up on the search path: npm sits beside this Node, and tar is
+// the system's own.
+const nodeDir = dirname(process.execPath);
+const npmCli = [
+  join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+  join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+].find((file) => existsSync(file));
+const tar =
+  process.platform === 'win32'
+    ? join(process.env.SystemRoot ?? String.raw`C:\Windows`, 'System32', 'tar.exe')
+    : '/usr/bin/tar';
+
 const fail = (text) => {
   console.error(`check:command: ${text}`);
   process.exitCode = 1;
@@ -26,12 +39,12 @@ const freePort = () =>
 
 let child;
 try {
-  const shell = process.platform === 'win32';
-  const packed = spawnSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', scratch], {
-    cwd: packageDir,
-    encoding: 'utf8',
-    shell,
-  });
+  if (!npmCli) throw new Error(`npm was not found beside ${process.execPath}`);
+  const packed = spawnSync(
+    process.execPath,
+    [npmCli, 'pack', '--json', '--ignore-scripts', '--pack-destination', scratch],
+    { cwd: packageDir, encoding: 'utf8' },
+  );
   if (packed.status !== 0) throw new Error(`npm pack failed:\n${packed.stderr}`);
   const [info] = JSON.parse(packed.stdout);
   const names = info.files.map((file) => file.path);
@@ -58,7 +71,7 @@ try {
 
   const into = join(scratch, 'unpacked');
   mkdirSync(into);
-  const untar = spawnSync('tar', ['-xzf', join(scratch, info.filename), '-C', into], { encoding: 'utf8' });
+  const untar = spawnSync(tar, ['-xzf', join(scratch, info.filename), '-C', into], { encoding: 'utf8' });
   if (untar.status !== 0) throw new Error(`could not unpack: ${untar.stderr}`);
 
   const port = await freePort();

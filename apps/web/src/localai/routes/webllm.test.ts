@@ -45,7 +45,7 @@ describe('loading the model', () => {
     // The pause lands while the library and its settings are still being read, with nothing listening yet.
     run.abort();
     await expect(loading).rejects.toThrow('cancelled');
-    expect(workers.length).toBe(0);
+    expect(workers).toHaveLength(0);
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe('loading the model', () => {
     await expect(loadWebllm(light, { onProgress: () => {}, signal: run.signal })).rejects.toThrow(
       'cancelled',
     );
-    expect(workers.length).toBe(0);
+    expect(workers).toHaveLength(0);
   });
 
   it('stops the worker when it is paused once the download is under way', async () => {
@@ -68,7 +68,7 @@ describe('loading the model', () => {
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
     run.abort();
     await expect(loading).rejects.toThrow('cancelled');
-    expect(workers.length).toBe(1);
+    expect(workers).toHaveLength(1);
     expect(workers[0]!.terminated).toBe(true);
   });
 });

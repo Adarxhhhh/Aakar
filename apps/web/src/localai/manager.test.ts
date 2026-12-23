@@ -116,14 +116,14 @@ describe('downloading a model', () => {
     });
     const manager = new LocalModelManager(deps);
     const first = manager.downloadWebllm('tiny');
-    await vi.waitFor(() => expect(loads.length).toBe(1));
+    await vi.waitFor(() => expect(loads).toHaveLength(1));
     manager.pause();
     await first;
     expect(manager.snapshot()).toMatchObject({ phase: 'paused', size: 'tiny', route: 'webllm' });
     expect(JSON.parse(store.get(SAVE_KEY)!)).toMatchObject({ started: true, ready: false });
     await manager.resume();
     expect(manager.snapshot().phase).toBe('ready');
-    expect(loads.length).toBe(2);
+    expect(loads).toHaveLength(2);
   });
 
   it('carries on from where it stopped: the bar keeps its place while the stored files are looked over', async () => {
@@ -218,7 +218,7 @@ describe('downloading a model', () => {
     });
     const manager = new LocalModelManager(deps);
     const first = manager.downloadWebllm('light');
-    await vi.waitFor(() => expect(signals.length).toBe(1));
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
     await manager.downloadWebllm('tiny');
     await first;
     expect(manager.snapshot()).toMatchObject({ phase: 'ready', size: 'tiny' });

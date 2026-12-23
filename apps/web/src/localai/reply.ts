@@ -165,6 +165,13 @@ export const JUDGE_SCHEMA = (() => {
   } as const;
 })();
 
+/** What a model gave as its items: a list (each named by its own `id`), an object keyed by name, or nothing usable. */
+function namedItems(value: unknown): [unknown, unknown][] {
+  if (Array.isArray(value)) return value.map((one) => [(one as { id?: unknown } | null)?.id, one]);
+  if (value !== null && typeof value === 'object') return Object.entries(value);
+  return [];
+}
+
 /**
  * The criteria as a list of `{id, score, evidence}` with the criteria's own ids, from either shape a model may give:
  * an object keyed `c1`, `c2`… (the shape asked for) or a list of items with an `id` that is a key or the criterion's id.
@@ -175,11 +182,7 @@ function criteriaOf(value: unknown, wanted: readonly string[]): unknown[] {
     const at = wanted.findIndex((_, i) => criterionKey(i) === name.trim().toLowerCase());
     return at >= 0 ? wanted[at] : wanted.find((id) => id === name.trim());
   };
-  const items: [unknown, unknown][] = Array.isArray(value)
-    ? value.map((one) => [(one as { id?: unknown } | null)?.id, one])
-    : value !== null && typeof value === 'object'
-      ? Object.entries(value)
-      : [];
+  const items = namedItems(value);
   const seen = new Set<string>();
   return items.flatMap(([name, one]) => {
     const id = idOf(name);

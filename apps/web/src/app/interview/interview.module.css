@@ -478,19 +478,16 @@ textarea.input {
     inset-inline: 0;
     bottom: 0;
     width: auto;
-    height: 55%;
     border-top: 1px solid var(--border);
     box-shadow: var(--shadow-sheet);
-  }
-  .grip {
-    display: none;
-  }
-  /* A sheet: rounded at the top, with a handle, and clear of a phone's home bar. */
-  .panel {
+    /* A sheet: rounded at the top, with a handle, and clear of a phone's home bar. */
     height: min(60%, 34rem);
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: var(--radius) var(--radius) 0 0;
     overscroll-behavior: contain;
+  }
+  .grip {
+    display: none;
   }
   .panel::before {
     content: '';

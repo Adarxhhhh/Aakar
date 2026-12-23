@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Editor } from '../editor/editor';
 import { browserEnvironment, Engine } from '../engine';
@@ -268,6 +268,28 @@ export function App() {
     setTheme,
   };
 
+  // Not a component: the board calls it with what it would show of the style of the selection.
+  const renderPanel = (style: ReactNode) => (
+    <Slide show={panel.open} width={panel.width}>
+      <InterviewPanel
+        editor={editor}
+        session={session}
+        state={state}
+        panel={panel}
+        unseen={unseen}
+        style={style}
+        feedback={
+          <FeedbackPanel
+            editor={editor}
+            reviews={reviews}
+            problemId={state.meta.problem.id}
+            onLocal={writeLocally}
+          />
+        }
+      />
+    </Slide>
+  );
+
   return (
     <div className={styles.shell}>
       <header className={styles.topBar}>
@@ -382,26 +404,7 @@ export function App() {
             ),
           }}
           styleInPanel={panel.open && wide}
-          panel={(style) => (
-            <Slide show={panel.open} width={panel.width}>
-              <InterviewPanel
-                editor={editor}
-                session={session}
-                state={state}
-                panel={panel}
-                unseen={unseen}
-                style={style}
-                feedback={
-                  <FeedbackPanel
-                    editor={editor}
-                    reviews={reviews}
-                    problemId={state.meta.problem.id}
-                    onLocal={writeLocally}
-                  />
-                }
-              />
-            </Slide>
-          )}
+          panel={renderPanel}
           sidebar={
             wheelWanted && (
               <Dial

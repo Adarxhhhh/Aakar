@@ -28,7 +28,7 @@ export function Tour({ at, onStart, onSkip, onGo, onShow, onFinish }: Readonly<P
 
   if (at === 'offer') {
     return (
-      <section
+      <section // NOSONAR: Escape skips the tour from anywhere in it; what is operated are the buttons inside
         className={styles.tour}
         aria-labelledby="tour-title"
         onKeyDown={(event) => event.key === 'Escape' && onSkip()}
@@ -51,7 +51,7 @@ export function Tour({ at, onStart, onSkip, onGo, onShow, onFinish }: Readonly<P
   if (!stop) return null;
   const last = at === TOUR_STOPS.length - 1;
   return (
-    <section
+    <section // NOSONAR: Escape skips the tour from anywhere in it; what is operated are the buttons inside
       className={styles.tour}
       aria-labelledby="tour-title"
       onKeyDown={(event) => event.key === 'Escape' && onSkip()}

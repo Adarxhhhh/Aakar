@@ -47,7 +47,11 @@ export function DeleteAll({ session }: Readonly<{ session: Session }>) {
     );
   }
   return (
-    <div className={styles.confirm} role="group" aria-labelledby="delete-title">
+    <div // NOSONAR: a set of controls under one title is a group, as ARIA describes it; a <fieldset> would bring a border
+      className={styles.confirm}
+      role="group"
+      aria-labelledby="delete-title"
+    >
       <h4 id="delete-title">{t('settings.deleteTitle')}</h4>
       {step === 'asking' && (
         <>
@@ -70,7 +74,13 @@ export function DeleteAll({ session }: Readonly<{ session: Session }>) {
           </div>
         </>
       )}
-      {step === 'working' && <p role="status">{t('settings.deleting')}</p>}
+      {step === 'working' && (
+        <p // NOSONAR: a message read out when it appears, in a paragraph's place; an <output> is inline
+          role="status"
+        >
+          {t('settings.deleting')}
+        </p>
+      )}
       {step === 'partial' && (
         <>
           <p role="alert">

@@ -27,24 +27,32 @@ import { clip, git, gitOut, isAlive, notify, readJson, run, sleep, stamp, tail, 
 const BASELINE_TESTS = 1122; // where phase 16 ended (docs/PLAN.md)
 const E2E = path.join(ORCH_SCRIPTS, 'e2e.mjs');
 
+const VALUE_OPTIONS = new Map([
+  ['--phases', ['phases', (v) => v.split(',').map(Number)]],
+  ['--base', ['base', String]],
+  ['--model', ['model', String]],
+  ['--reviewer-model', ['reviewerModel', String]],
+  ['--effort', ['effort', String]],
+  ['--budget', ['budget', Number]],
+  ['--max-attempts', ['maxAttempts', Number]],
+  ['--reserve', ['reserve', Number]],
+  ['--claude-bin', ['bin', String]],
+]);
+const FLAG_OPTIONS = new Map([
+  ['--no-review', 'noReview'],
+  ['--fresh', 'fresh'],
+  ['--dry-run', 'dryRun'],
+  ['--open', 'open'],
+]);
+
 function parseArgs(argv) {
   const args = { _: [], phases: [17, 18, 19] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    const value = () => argv[++i];
-    if (a === '--phases') args.phases = value().split(',').map(Number);
-    else if (a === '--base') args.base = value();
-    else if (a === '--model') args.model = value();
-    else if (a === '--reviewer-model') args.reviewerModel = value();
-    else if (a === '--effort') args.effort = value();
-    else if (a === '--budget') args.budget = Number(value());
-    else if (a === '--max-attempts') args.maxAttempts = Number(value());
-    else if (a === '--reserve') args.reserve = Number(value());
-    else if (a === '--claude-bin') args.bin = value();
-    else if (a === '--no-review') args.noReview = true;
-    else if (a === '--fresh') args.fresh = true;
-    else if (a === '--dry-run') args.dryRun = true;
-    else if (a === '--open') args.open = true;
+    if (VALUE_OPTIONS.has(a)) {
+      const [key, convert] = VALUE_OPTIONS.get(a);
+      args[key] = convert(argv[++i]);
+    } else if (FLAG_OPTIONS.has(a)) args[FLAG_OPTIONS.get(a)] = true;
     else if (a.startsWith('--')) throw new Error(`Unknown option ${a}`);
     else args._.push(a);
   }
@@ -209,38 +217,50 @@ async function waitForReset(ctx, outcome) {
   return {};
 }
 
+/** One session of the worker, with its cost taken into the status. */
+async function session(ctx, n, ps, prompt) {
+  const resume = Boolean(ps.sessionId);
+  ps.sessionId ??= randomUUID();
+  ctx.status.update((d) => Object.assign(d.phases[n], { sessionId: ps.sessionId, status: 'working' }));
+  const outcome = await runClaude({
+    cwd: ctx.worktree,
+    prompt,
+    sessionId: ps.sessionId,
+    resume,
+    settings: path.join(ctx.stateDir, 'worker-settings.json'),
+    permissionMode: 'acceptEdits',
+    model: ctx.args.model ?? (ctx.smoke ? 'haiku' : undefined),
+    effort: ctx.args.effort,
+    budgetUsd: ctx.args.budget ?? (ctx.smoke ? 1 : LIMITS.workerBudgetUsd),
+    logFile: path.join(ctx.logDir, `phase-${n}-try-${ps.attempt}.jsonl`),
+    bin: ctx.bin,
+    watch: watcher(ctx, n),
+  });
+  ctx.status.update((d) => {
+    d.phases[n].cost += outcome.cost;
+    d.run.cost = (d.run.cost ?? 0) + outcome.cost;
+  });
+  return outcome;
+}
+
+/** What to tell a worker whose session ended for a reason that was not its finishing. */
+function restartPrompt(outcome) {
+  if (outcome.reason === 'redflag')
+    return `STOP. The orchestrator ended your last action because it ${outcome.detail}. Undo it if it did any harm (git status will show), do not do it again, and carry on with the phase.`;
+  return `Your session ended (${outcome.reason}: ${outcome.detail}). Run git status and git log to see where you got to, then carry on with the phase, committing as you go.`;
+}
+
 async function work(ctx, n, phase, ps, prompt) {
   let restarts = 0;
-  let report = ps.report ?? '';
+  const report = ps.report ?? '';
   for (;;) {
-    const resume = Boolean(ps.sessionId);
-    ps.sessionId ??= randomUUID();
-    ctx.status.update((d) => Object.assign(d.phases[n], { sessionId: ps.sessionId, status: 'working' }));
-    const outcome = await runClaude({
-      cwd: ctx.worktree,
-      prompt,
-      sessionId: ps.sessionId,
-      resume,
-      settings: path.join(ctx.stateDir, 'worker-settings.json'),
-      permissionMode: 'acceptEdits',
-      model: ctx.args.model ?? (ctx.smoke ? 'haiku' : undefined),
-      effort: ctx.args.effort,
-      budgetUsd: ctx.args.budget ?? (ctx.smoke ? 1 : LIMITS.workerBudgetUsd),
-      logFile: path.join(ctx.logDir, `phase-${n}-try-${ps.attempt}.jsonl`),
-      bin: ctx.bin,
-      watch: watcher(ctx, n),
-    });
-    ctx.status.update((d) => {
-      d.phases[n].cost += outcome.cost;
-      d.run.cost = (d.run.cost ?? 0) + outcome.cost;
-    });
-    if (outcome.reason === 'done') return { ok: true, report: outcome.result || report };
-    if (outcome.reason === 'idle') return { ok: true, report: outcome.result || report };
+    const outcome = await session(ctx, n, ps, prompt);
+    if (outcome.reason === 'done' || outcome.reason === 'idle')
+      return { ok: true, report: outcome.result || report };
     if (outcome.reason === 'stopped') return { stopped: ctx.stopSoft ?? 'Stopped on request.' };
     if (outcome.reason === 'ratelimit') {
       const waited = await waitForReset(ctx, outcome);
-      if (waited.stopped) return { stopped: 'Stopped on request.' };
-      if (waited.paused) return { stopped: waited.paused };
+      if (waited.stopped || waited.paused) return { stopped: waited.paused ?? 'Stopped on request.' };
       prompt = 'The usage limit has reset. Carry on where you stopped.';
       continue;
     }
@@ -255,24 +275,125 @@ async function work(ctx, n, phase, ps, prompt) {
         why: `The session ended ${restarts} times in a row: ${outcome.reason} ${outcome.detail}`,
       };
     say(ctx, 'flag', `Restarting the worker (${outcome.reason}: ${outcome.detail})`);
-    prompt =
-      outcome.reason === 'redflag'
-        ? `STOP. The orchestrator ended your last action because it ${outcome.detail}. Undo it if it did any harm (git status will show), do not do it again, and carry on with the phase.`
-        : `Your session ended (${outcome.reason}: ${outcome.detail}). Run git status and git log to see where you got to, then carry on with the phase, committing as you go.`;
+    prompt = restartPrompt(outcome);
   }
 }
 
 // ---------------------------------------------------------------- one phase
 
+async function switchToBranch(ctx, phase) {
+  const current = await gitOut(ctx.worktree, 'rev-parse', '--abbrev-ref', 'HEAD');
+  if (current === phase.branch) return;
+  const exists =
+    (await git(ctx.worktree, 'rev-parse', '--verify', '--quiet', `refs/heads/${phase.branch}`)).code === 0;
+  await gitOut(ctx.worktree, 'switch', ...(exists ? [phase.branch] : ['-c', phase.branch]));
+}
+
+/** What the worker is told at the start of a try. */
+function attemptPrompt(ps, n, phase, feedback) {
+  if (!ps.sessionId) return workerPrompt(phase, E2E);
+  if (feedback)
+    return `The orchestrator checked your phase ${n} work and it is not accepted yet. Fix every problem below, re-run the failing checks yourself, commit with explicit paths, keep docs/PLAN.md and docs/DECISIONS.md true, leave the tree clean, and end with your report.\n\n${feedback}`;
+  return 'The run was interrupted. Run git status and git log to see where you got to, then carry on with the phase and finish with your report.';
+}
+
+/** Runs the checks on the work. Resolves { feedback } (null when every check passed) and the count of tests seen. */
+async function gatePhase(ctx, n, ps, report) {
+  ctx.status.update((d) => Object.assign(d.phases[n], { status: 'gating', gate: [], report }));
+  const gateCtx = {
+    say: (kind, text) => say(ctx, kind, text),
+    cwd: ctx.worktree,
+    base: ps.base,
+    phase: n,
+    smoke: ctx.smoke,
+    baselineTests: ctx.status.data.run.testCount ?? BASELINE_TESTS,
+  };
+  const gate = await runGate(gateCtx, {
+    only: ctx.smoke ? ['committed', 'static'] : undefined,
+    onStep: (name, state) => {
+      say(ctx, state === 'failed' ? 'error' : 'info', `Check "${name}": ${state}`);
+      ctx.status.update((d) => {
+        if (state === 'start') d.phases[n].gate.push({ name, ok: null });
+      });
+    },
+  });
+  ctx.status.update((d) => (d.phases[n].gate = gate.steps));
+  if (gate.ok) return { feedback: null, testCount: gateCtx.testCount };
+  const failed = gate.steps
+    .filter((s) => !s.ok)
+    .map((s) => s.name)
+    .join(', ');
+  say(ctx, 'error', `Try ${ps.attempt}: checks failed (${failed})`);
+  return { feedback: gate.failureText };
+}
+
+/** Has the independent reviewer look at the work. Resolves the feedback for the worker, or null when it is accepted. */
+async function reviewPhase(ctx, n, phase, ps) {
+  ctx.status.update((d) => (d.phases[n].status = 'reviewing'));
+  const verdict = await review({
+    cwd: ctx.worktree,
+    base: ps.base,
+    phase: n,
+    phaseSpec: phase,
+    shotsDir: path.join(ctx.stateDir, 'shots', `phase-${n}`),
+    settings: path.join(ctx.stateDir, 'reviewer-settings.json'),
+    permissionMode: 'dontAsk',
+    model: ctx.args.reviewerModel ?? (ctx.smoke ? 'haiku' : undefined),
+    budgetUsd: ctx.smoke ? 1 : LIMITS.reviewerBudgetUsd,
+    bin: ctx.bin,
+    logDir: ctx.logDir,
+    previousIssues: ps.review?.issues?.filter((i) => i.severity !== 'minor'),
+    noServer: ctx.smoke,
+    say: (kind, text) => say(ctx, kind, text),
+    watch: { ...watcher(ctx, n), maxMs: 40 * 60_000 },
+  });
+  ctx.status.update((d) => {
+    d.phases[n].review = { verdict: verdict.verdict, summary: verdict.summary, issues: verdict.issues };
+    d.phases[n].cost += verdict.cost;
+    d.run.cost = (d.run.cost ?? 0) + verdict.cost;
+  });
+  if (verdict.unreadable) {
+    say(
+      ctx,
+      'flag',
+      `The reviewer gave no readable verdict (${verdict.summary}); continuing on the checks alone.`,
+    );
+    return null;
+  }
+  if (verdict.ok) return null;
+  const problems = verdict.issues.filter((i) => i.severity !== 'minor').length;
+  say(ctx, 'error', `Try ${ps.attempt}: the reviewer found ${problems} problems`);
+  return `An independent reviewer looked at the code and the running app and found these problems:\n${reviewFeedback(verdict)}`;
+}
+
+/** Writes the report of a phase that was accepted and marks it so. */
+async function acceptPhase(ctx, n, phase, ps, testCount) {
+  const head = await gitOut(ctx.worktree, 'rev-parse', '--short', 'HEAD');
+  const summary = await diffSummary(ctx.worktree, ps.base);
+  fs.mkdirSync(path.join(ctx.stateDir, 'reports'), { recursive: true });
+  fs.writeFileSync(
+    path.join(ctx.stateDir, 'reports', `phase-${n}.md`),
+    `# Phase ${n}: ${phase.title}\n\nBranch ${phase.branch} at ${head}. ${summary.commits} commits, ${summary.stat}.\n\n${ps.report}\n`,
+  );
+  ctx.status.update((d) => {
+    Object.assign(d.phases[n], {
+      status: 'passed',
+      commit: head,
+      commits: summary.commits,
+      diff: summary.stat,
+      note: 'Accepted by the checks and the reviewer.',
+      finishedAt: stamp(),
+    });
+    if (testCount) d.run.testCount = testCount;
+  });
+  say(ctx, 'info', `Phase ${n} accepted at ${head}`);
+  return { state: 'passed' };
+}
+
 async function runPhase(ctx, n, phase) {
   const ps = ctx.status.phase(n);
   const first = ps.status === 'pending';
-  const current = await gitOut(ctx.worktree, 'rev-parse', '--abbrev-ref', 'HEAD');
-  if (current !== phase.branch) {
-    const exists =
-      (await git(ctx.worktree, 'rev-parse', '--verify', '--quiet', `refs/heads/${phase.branch}`)).code === 0;
-    await gitOut(ctx.worktree, 'switch', ...(exists ? [phase.branch] : ['-c', phase.branch]));
-  }
+  await switchToBranch(ctx, phase);
   ps.base ??= await gitOut(ctx.worktree, 'rev-parse', 'HEAD');
   ctx.base = ps.base;
   ctx.status.update((d) => {
@@ -291,13 +412,7 @@ async function runPhase(ctx, n, phase) {
   while (ps.attempt < maxAttempts) {
     // Picking up an interrupted try is not a new try.
     if (!(ps.sessionId && !feedback && ps.attempt > 0)) ps.attempt += 1;
-    let prompt;
-    if (!ps.sessionId) prompt = workerPrompt(phase, E2E);
-    else if (feedback)
-      prompt = `The orchestrator checked your phase ${n} work and it is not accepted yet. Fix every problem below, re-run the failing checks yourself, commit with explicit paths, keep docs/PLAN.md and docs/DECISIONS.md true, leave the tree clean, and end with your report.\n\n${feedback}`;
-    else
-      prompt =
-        'The run was interrupted. Run git status and git log to see where you got to, then carry on with the phase and finish with your report.';
+    const prompt = attemptPrompt(ps, n, phase, feedback);
     ctx.status.update((d) => (d.phases[n].attempt = ps.attempt));
 
     const worked = await work(ctx, n, phase, ps, prompt);
@@ -310,104 +425,11 @@ async function runPhase(ctx, n, phase) {
     }
     ps.report = worked.report;
 
-    ctx.status.update((d) =>
-      Object.assign(d.phases[n], { status: 'gating', gate: [], report: worked.report }),
-    );
-    const gateCtx = {
-      say: (kind, text) => say(ctx, kind, text),
-      cwd: ctx.worktree,
-      base: ps.base,
-      phase: n,
-      smoke: ctx.smoke,
-      baselineTests: ctx.status.data.run.testCount ?? BASELINE_TESTS,
-    };
-    const gate = await runGate(gateCtx, {
-      only: ctx.smoke ? ['committed', 'static'] : undefined,
-      onStep: (name, state) => {
-        say(ctx, state === 'failed' ? 'error' : 'info', `Check "${name}": ${state}`);
-        ctx.status.update((d) => {
-          const g = d.phases[n].gate;
-          if (state === 'start') g.push({ name, ok: null });
-        });
-      },
-    });
-    ctx.status.update((d) => (d.phases[n].gate = gate.steps));
-    if (!gate.ok) {
-      feedback = gate.failureText;
-      ps.feedback = feedback;
-      say(
-        ctx,
-        'error',
-        `Try ${ps.attempt}: checks failed (${gate.steps
-          .filter((s) => !s.ok)
-          .map((s) => s.name)
-          .join(', ')})`,
-      );
-      continue;
-    }
-
-    if (!ctx.args.noReview) {
-      ctx.status.update((d) => (d.phases[n].status = 'reviewing'));
-      const verdict = await review({
-        cwd: ctx.worktree,
-        base: ps.base,
-        phase: n,
-        phaseSpec: phase,
-        shotsDir: path.join(ctx.stateDir, 'shots', `phase-${n}`),
-        settings: path.join(ctx.stateDir, 'reviewer-settings.json'),
-        permissionMode: 'dontAsk',
-        model: ctx.args.reviewerModel ?? (ctx.smoke ? 'haiku' : undefined),
-        budgetUsd: ctx.smoke ? 1 : LIMITS.reviewerBudgetUsd,
-        bin: ctx.bin,
-        logDir: ctx.logDir,
-        previousIssues: ps.review?.issues?.filter((i) => i.severity !== 'minor'),
-        noServer: ctx.smoke,
-        say: (kind, text) => say(ctx, kind, text),
-        watch: { ...watcher(ctx, n), maxMs: 40 * 60_000 },
-      });
-      ctx.status.update((d) => {
-        d.phases[n].review = { verdict: verdict.verdict, summary: verdict.summary, issues: verdict.issues };
-        d.phases[n].cost += verdict.cost;
-        d.run.cost = (d.run.cost ?? 0) + verdict.cost;
-      });
-      if (verdict.unreadable)
-        say(
-          ctx,
-          'flag',
-          `The reviewer gave no readable verdict (${verdict.summary}); continuing on the checks alone.`,
-        );
-      else if (!verdict.ok) {
-        feedback = `An independent reviewer looked at the code and the running app and found these problems:\n${reviewFeedback(verdict)}`;
-        ps.feedback = feedback;
-        say(
-          ctx,
-          'error',
-          `Try ${ps.attempt}: the reviewer found ${verdict.issues.filter((i) => i.severity !== 'minor').length} problems`,
-        );
-        continue;
-      }
-    }
-
-    const head = await gitOut(ctx.worktree, 'rev-parse', '--short', 'HEAD');
-    const summary = await diffSummary(ctx.worktree, ps.base);
-    fs.mkdirSync(path.join(ctx.stateDir, 'reports'), { recursive: true });
-    fs.writeFileSync(
-      path.join(ctx.stateDir, 'reports', `phase-${n}.md`),
-      `# Phase ${n}: ${phase.title}\n\nBranch ${phase.branch} at ${head}. ${summary.commits} commits, ${summary.stat}.\n\n${ps.report}\n`,
-    );
-    ctx.status.update((d) => {
-      Object.assign(d.phases[n], {
-        status: 'passed',
-        commit: head,
-        commits: summary.commits,
-        diff: summary.stat,
-        note: 'Accepted by the checks and the reviewer.',
-        finishedAt: stamp(),
-      });
-      if (gateCtx.testCount) d.run.testCount = gateCtx.testCount;
-    });
-    say(ctx, 'info', `Phase ${n} accepted at ${head}`);
-    return { state: 'passed' };
+    const checked = await gatePhase(ctx, n, ps, worked.report);
+    feedback = checked.feedback ?? (ctx.args.noReview ? null : await reviewPhase(ctx, n, phase, ps));
+    ps.feedback = feedback;
+    if (feedback) continue;
+    return acceptPhase(ctx, n, phase, ps, checked.testCount);
   }
   ctx.status.update((d) =>
     Object.assign(d.phases[n], { status: 'failed', note: `Not accepted after ${ps.attempt} tries.` }),
@@ -429,9 +451,10 @@ function handoff(ctx, list) {
   for (const n of list) {
     const p = phases[n];
     if (!p) continue;
+    const at = p.commit ? ` at ${p.commit}` : '';
     lines.push(
       `## Phase ${n}: ${p.title ?? ''}`,
-      `Status: ${p.status}. Branch ${PHASES[n].branch}${p.commit ? ` at ${p.commit}` : ''}. ${p.diff ?? ''}`,
+      `Status: ${p.status}. Branch ${PHASES[n].branch}${at}. ${p.diff ?? ''}`,
       '',
     );
     if (p.status !== 'passed' && p.feedback)
@@ -451,18 +474,41 @@ function handoff(ctx, list) {
   fs.writeFileSync(path.join(ctx.stateDir, 'HANDOFF.md'), `${lines.join('\n')}\n`);
 }
 
-async function runAll(ctx, smoke) {
-  if (ctx.args.dryRun) {
-    const pre = await preflight(ctx);
-    console.log(
-      `Claude: ${pre.claude}\nBase branch: ${ctx.base}\nWorktree: ${ctx.worktree}\nPhases: ${ctx.args.phases.join(', ')}`,
-    );
-    for (const w of pre.warnings) console.log(`note: ${w}`);
-    for (const p of pre.problems) console.log(`PROBLEM: ${p}`);
-    console.log(pre.problems.length ? 'Not ready.' : 'Ready.');
-    if (pre.problems.length) process.exitCode = 1;
-    return;
+async function dryRun(ctx) {
+  const pre = await preflight(ctx);
+  console.log(
+    `Claude: ${pre.claude}\nBase branch: ${ctx.base}\nWorktree: ${ctx.worktree}\nPhases: ${ctx.args.phases.join(', ')}`,
+  );
+  for (const w of pre.warnings) console.log(`note: ${w}`);
+  for (const p of pre.problems) console.log(`PROBLEM: ${p}`);
+  console.log(pre.problems.length ? 'Not ready.' : 'Ready.');
+  if (pre.problems.length) process.exitCode = 1;
+}
+
+/** Checks the settings and the worktree, then builds each phase in turn. Resolves how the run ended. */
+async function buildPhases(ctx, smoke, list) {
+  const pre = await preflight(ctx);
+  for (const w of pre.warnings) say(ctx, 'info', w);
+  if (pre.problems.length) throw new Error(`Cannot start:\n- ${pre.problems.join('\n- ')}`);
+  say(ctx, 'info', `Using ${pre.claude}; base branch ${ctx.base}`);
+  writeJson(path.join(ctx.stateDir, 'worker-settings.json'), workerSettings());
+  writeJson(
+    path.join(ctx.stateDir, 'reviewer-settings.json'),
+    reviewerSettings(path.join(ORCH_SCRIPTS, 'shoot.mjs')),
+  );
+  const defs = smoke ? { smoke: SMOKE_PHASE } : PHASES;
+  await ensureWorktree(ctx, defs[list[0]].branch);
+  for (const n of list) {
+    if (ctx.status.phase(n).status === 'passed') continue;
+    const outcome = await runPhase(ctx, n, defs[n]);
+    if (outcome.state === 'stopped' || outcome.state === 'failed')
+      return { state: outcome.state, message: outcome.message };
   }
+  return { state: 'done', message: 'All phases accepted.' };
+}
+
+async function runAll(ctx, smoke) {
+  if (ctx.args.dryRun) return dryRun(ctx);
   const lockFile = path.join(STATE_DIR, 'lock.json');
   const lock = readJson(lockFile, null);
   if (lock && lock.pid !== process.pid && isAlive(lock.pid))
@@ -480,31 +526,9 @@ async function runAll(ctx, smoke) {
   );
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => (ctx.interrupted = true));
 
-  let final = { state: 'done', message: 'All phases accepted.' };
+  let final;
   try {
-    const pre = await preflight(ctx);
-    for (const w of pre.warnings) say(ctx, 'info', w);
-    if (pre.problems.length) throw new Error(`Cannot start:\n- ${pre.problems.join('\n- ')}`);
-    say(ctx, 'info', `Using ${pre.claude}; base branch ${ctx.base}`);
-    writeJson(path.join(ctx.stateDir, 'worker-settings.json'), workerSettings());
-    writeJson(
-      path.join(ctx.stateDir, 'reviewer-settings.json'),
-      reviewerSettings(path.join(ORCH_SCRIPTS, 'shoot.mjs')),
-    );
-    const defs = smoke ? { smoke: SMOKE_PHASE } : PHASES;
-    await ensureWorktree(ctx, defs[list[0]].branch);
-    for (const n of list) {
-      if (ctx.status.phase(n).status === 'passed') continue;
-      const outcome = await runPhase(ctx, n, defs[n]);
-      if (outcome.state === 'stopped') {
-        final = { state: 'stopped', message: outcome.message };
-        break;
-      }
-      if (outcome.state === 'failed') {
-        final = { state: 'failed', message: outcome.message };
-        break;
-      }
-    }
+    final = await buildPhases(ctx, smoke, list);
   } catch (error) {
     final = { state: 'failed', message: String(error.message ?? error) };
     say(ctx, 'error', final.message);
@@ -563,9 +587,8 @@ function printStatus() {
   const s = readJson(path.join(STATE_DIR, 'status.json'), null);
   if (!s) return console.log('Nothing has run yet.');
   const alive = s.run.pid && isAlive(s.run.pid);
-  console.log(
-    `State: ${s.run.state}${alive ? ` (pid ${s.run.pid} is running)` : ''}. ${s.run.message ?? ''}`,
-  );
+  const running = alive ? ` (pid ${s.run.pid} is running)` : '';
+  console.log(`State: ${s.run.state}${running}. ${s.run.message ?? ''}`);
   console.log(`Spent $${Number(s.run.cost ?? 0).toFixed(2)}; updated ${s.run.updated}`);
   for (const [n, p] of Object.entries(s.phases))
     console.log(`  phase ${n}: ${p.status}, try ${p.attempt}, ${p.commits ?? 0} commits ${p.diff ?? ''}`);
@@ -583,6 +606,24 @@ const HELP = `usage: node scripts/orchestrate/run.mjs <command> [options]
 options: --phases 17,18,19  --base <branch>  --model <m>  --reviewer-model <m>  --effort <level>
          --budget <usd per try>  --max-attempts <n>  --reserve <0.05>  --no-review  --fresh  --dry-run`;
 
+/** Runs the whole thing apart from this terminal, with the programs that keep the Mac awake and open the dashboard. */
+function startInBackground(args) {
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  const out = fs.openSync(path.join(STATE_DIR, 'run.log'), 'a');
+  const rest = process.argv.slice(3);
+  const child = spawn(
+    '/usr/bin/caffeinate',
+    ['-i', process.execPath, path.join(ORCH_SCRIPTS, 'run.mjs'), 'run', ...rest],
+    { detached: true, stdio: ['ignore', out, out], cwd: REPO },
+  );
+  child.unref();
+  console.log(
+    `Started (pid ${child.pid}). Watch:  open ${path.join(STATE_DIR, 'dashboard.html')}\nStop:   node scripts/orchestrate/run.mjs stop\nLog:    ${path.join(STATE_DIR, 'run.log')}`,
+  );
+  if (args.open)
+    spawn('/usr/bin/open', [path.join(STATE_DIR, 'dashboard.html')], { stdio: 'ignore' }).unref();
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const command = args._[0] ?? 'help';
@@ -595,22 +636,7 @@ async function main() {
   if (command === 'smoke') return smokeTest(args);
   if (command === 'prepare') return prepare(args);
   if (command === 'selftest') return selftest(args);
-  if (command === 'start') {
-    fs.mkdirSync(STATE_DIR, { recursive: true });
-    const out = fs.openSync(path.join(STATE_DIR, 'run.log'), 'a');
-    const rest = process.argv.slice(3);
-    const child = spawn(
-      'caffeinate',
-      ['-i', process.execPath, path.join(ORCH_SCRIPTS, 'run.mjs'), 'run', ...rest],
-      { detached: true, stdio: ['ignore', out, out], cwd: REPO },
-    );
-    child.unref();
-    console.log(
-      `Started (pid ${child.pid}). Watch:  open ${path.join(STATE_DIR, 'dashboard.html')}\nStop:   node scripts/orchestrate/run.mjs stop\nLog:    ${path.join(STATE_DIR, 'run.log')}`,
-    );
-    if (args.open) spawn('open', [path.join(STATE_DIR, 'dashboard.html')], { stdio: 'ignore' }).unref();
-    return;
-  }
+  if (command === 'start') return startInBackground(args);
   if (command === 'run') {
     if (args.fresh) fs.rmSync(STATE_DIR, { recursive: true, force: true });
     return runAll(makeCtx(args, false), false);
@@ -618,7 +644,9 @@ async function main() {
   console.log(HELP);
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   console.error(error.message ?? error);
   process.exit(1);
-});
+}

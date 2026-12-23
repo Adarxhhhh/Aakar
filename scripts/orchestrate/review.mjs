@@ -34,9 +34,12 @@ export async function serveBuild(cwd) {
 }
 
 function parseVerdict(text) {
-  const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
-  const loose = text.match(/\{[\s\S]*"verdict"[\s\S]*\}/);
-  for (const candidate of [...fenced.reverse(), loose?.[0]]) {
+  const fenced = [...text.matchAll(/```(?:json)?([\s\S]*?)```/g)].map((m) => m[1]);
+  // From the first brace to the last, when that stretch mentions a verdict.
+  const from = text.indexOf('{');
+  const to = text.lastIndexOf('}');
+  const loose = from >= 0 && to > from ? text.slice(from, to + 1) : '';
+  for (const candidate of [...fenced.toReversed(), loose.includes('"verdict"') ? loose : null]) {
     if (!candidate) continue;
     try {
       const value = JSON.parse(candidate);
@@ -49,6 +52,9 @@ function parseVerdict(text) {
 }
 
 function reviewerPrompt({ phase, spec, focus, base, url, previousIssues }) {
+  const previous = previousIssues?.length
+    ? `\nA PREVIOUS REVIEW FOUND THESE; CHECK THEY ARE REALLY FIXED\n${previousIssues.map((i) => `- [${i.severity}] ${i.where}: ${i.problem}`).join('\n')}\n`
+    : '';
   return `You are the reviewer for phase ${phase} of the Aakar app. A different session built it unattended and nobody is watching, so your review decides whether it goes on to the next phase. Be sceptical and specific. You may not change files.
 
 WHAT THE PHASE WAS ASKED TO DO
@@ -56,7 +62,7 @@ ${spec}
 
 LOOK CLOSELY AT
 ${focus.map((line) => `- ${line}`).join('\n')}
-${previousIssues?.length ? `\nA PREVIOUS REVIEW FOUND THESE; CHECK THEY ARE REALLY FIXED\n${previousIssues.map((i) => `- [${i.severity}] ${i.where}: ${i.problem}`).join('\n')}\n` : ''}
+${previous}
 HOW TO REVIEW
 1. Read the change:  git log --oneline ${base}..HEAD ,  git diff --stat ${base}..HEAD , then the files that matter. Read docs/PLAN.md's Status line for this phase and docs/DECISIONS.md's new rows, and check that every claim is true of the code.
 2. Check against the specification: PROMPT.md is in the working folder; find the sections by number (grep '^### 10.11' PROMPT.md). Is anything the phase was asked to build missing, half done or stubbed? Is anything built that was not asked for?
@@ -173,9 +179,9 @@ export async function review(ctx) {
 export function reviewFeedback(result) {
   const blocking = result.issues.filter((i) => i.severity !== 'minor');
   return blocking
-    .map(
-      (i, n) =>
-        `${n + 1}. [${i.severity}] ${i.where}: ${i.problem}${i.fix ? ` Suggested fix: ${i.fix}` : ''}`,
-    )
+    .map((i, n) => {
+      const fix = i.fix ? ` Suggested fix: ${i.fix}` : '';
+      return `${n + 1}. [${i.severity}] ${i.where}: ${i.problem}${fix}`;
+    })
     .join('\n');
 }

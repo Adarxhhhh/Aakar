@@ -23,7 +23,7 @@ const bare = (label: string) => capital(label.replace(/^(?:a|an|the) /, ''));
 /** Kinds that take work to be done later, so an arrow into one is asynchronous. */
 const LATER = new Set(['queue', 'pubsub_topic', 'stream_log', 'event_bus', 'dead_letter_queue']);
 /** Kinds that stand between the callers and whatever answers them. */
-const DOORS = ['load_balancer', 'api_gateway', 'reverse_proxy'];
+const DOORS = new Set(['load_balancer', 'api_gateway', 'reverse_proxy']);
 const SERVICES = new Set(['service', 'monolith', 'serverless_fn', 'worker']);
 const ANSWERS = new Set([...SERVICES, ...DOORS]);
 
@@ -33,9 +33,9 @@ export interface Part {
   name: string;
 }
 
-/** The parts of the list and the arrows of its flows. */
-function design({ components: wanted, flows }: ProblemChecks) {
-  const parts: Part[] = wanted
+/** The parts the list asks for, each with a kind where it is one of the library's, or known only by words. */
+function partsOf(wanted: ProblemChecks['components']): Part[] {
+  return wanted
     .filter((one) => one.required)
     .map((one) => {
       const kind = one.anyOf.find((name) => library.has(name));
@@ -47,42 +47,44 @@ function design({ components: wanted, flows }: ProblemChecks) {
       const serves = one.anyOf.some((word) => /(?:service|server|engine)$/.test(word));
       return serves ? { kind: 'service', name } : { name };
     });
-  const arrows = new Map<string, { from: number; to: number; said: string }>();
-  const join = (from: number, to: number, said: string) => {
-    if (!arrows.has(`${from}>${to}`)) arrows.set(`${from}>${to}`, { from, to, said });
-  };
+}
 
-  const door = parts.findIndex((part) => DOORS.includes(part.kind!));
-  const main = () => parts.findIndex((part) => SERVICES.has(part.kind!));
-
-  for (const flow of flows) {
-    const used: number[] = [];
-    for (const hop of flow.path) {
-      const either = hop.split('|');
-      let at = -1;
-      for (const kind of either) {
-        at = parts.findIndex((part, i) => part.kind === kind && !used.includes(i));
-        if (at >= 0) break;
-      }
-      if (at < 0) at = parts.push({ kind: either[0]!, name: library.get(either[0]!)! }) - 1;
-      used.push(at);
-    }
-    // A flow names the parts a request must pass, not all of them: what a caller reaches it through
-    // the door, and no door leads straight to a store.
-    if (door >= 0 && !used.includes(door) && parts[used[0]!]!.kind!.startsWith('client_')) {
-      used.splice(1, 0, door);
-    }
-    const after = used.indexOf(door) + 1;
-    const behind = after ? used[after] : undefined;
-    if (behind !== undefined && !ANSWERS.has(parts[behind]!.kind!)) {
-      const service = main() < 0 ? parts.push({ kind: 'service', name: 'Service' }) - 1 : main();
-      if (!used.includes(service)) used.splice(after, 0, service);
-    }
-    for (let i = 1; i < used.length; i++) join(used[i - 1]!, used[i]!, flow.label);
+/** The part a hop of a flow stands for: one drawn already and not yet used by the flow, or a new one. */
+function partFor(parts: Part[], hop: string, used: number[]): number {
+  const either = hop.split('|');
+  for (const kind of either) {
+    const at = parts.findIndex((part, i) => part.kind === kind && !used.includes(i));
+    if (at >= 0) return at;
   }
+  return parts.push({ kind: either[0]!, name: library.get(either[0]!)! }) - 1;
+}
 
-  // What no flow passes through hangs off the busiest part that does work, and a copy off what it copies.
-  const all = [...arrows.values()];
+/**
+ * A flow names the parts a request must pass, not all of them: what a caller reaches it through the door, and no
+ * door leads straight to a store.
+ */
+function throughDoor(parts: Part[], used: number[], door: number, main: () => number): void {
+  if (door >= 0 && !used.includes(door) && parts[used[0]!]!.kind!.startsWith('client_')) {
+    used.splice(1, 0, door);
+  }
+  const after = used.indexOf(door) + 1;
+  const behind = after ? used[after] : undefined;
+  if (behind !== undefined && !ANSWERS.has(parts[behind]!.kind!)) {
+    const service = main() < 0 ? parts.push({ kind: 'service', name: 'Service' }) - 1 : main();
+    if (!used.includes(service)) used.splice(after, 0, service);
+  }
+}
+
+type Join = (from: number, to: number, said: string) => void;
+
+/** What no flow passes through hangs off the busiest part that does work, and a copy off what it copies. */
+function hangOff(
+  parts: Part[],
+  all: readonly { from: number; to: number }[],
+  join: Join,
+  door: number,
+  main: () => number,
+): void {
   const degree = (i: number) => all.filter(({ from, to }) => from === i || to === i).length;
   const works = parts.flatMap(({ kind = '' }, i) => (SERVICES.has(kind) || LATER.has(kind) ? [i] : []));
   const hub = works.reduce((best, i) => (degree(i) > degree(best) ? i : best), Math.max(0, main()));
@@ -94,13 +96,34 @@ function design({ components: wanted, flows }: ProblemChecks) {
     else if (SERVICES.has(kind) && door >= 0) join(door, i, 'uses');
     else if (i !== hub) join(hub, i, 'uses');
   });
+}
+
+/** The parts of the list and the arrows of its flows. */
+function design({ components: wanted, flows }: ProblemChecks) {
+  const parts = partsOf(wanted);
+  const arrows = new Map<string, { from: number; to: number; said: string }>();
+  const join: Join = (from, to, said) => {
+    if (!arrows.has(`${from}>${to}`)) arrows.set(`${from}>${to}`, { from, to, said });
+  };
+
+  const door = parts.findIndex((part) => DOORS.has(part.kind!));
+  const main = () => parts.findIndex((part) => SERVICES.has(part.kind!));
+
+  for (const flow of flows) {
+    const used: number[] = [];
+    for (const hop of flow.path) used.push(partFor(parts, hop, used));
+    throughDoor(parts, used, door, main);
+    for (let i = 1; i < used.length; i++) join(used[i - 1]!, used[i]!, flow.label);
+  }
+
+  hangOff(parts, [...arrows.values()], join, door, main);
   return { parts, arrows: [...arrows.values()] };
 }
 
 /** How far along the arrows each part is, leaving out any that would lead back. */
 function columns(count: number, arrows: readonly { from: number; to: number }[]): number[] {
-  const column = Array<number>(count).fill(0);
-  const state = Array<'new' | 'open' | 'done'>(count).fill('new');
+  const column = new Array<number>(count).fill(0);
+  const state = new Array<'new' | 'open' | 'done'>(count).fill('new');
   const forward: { from: number; to: number }[] = [];
   const order: number[] = [];
   const visit = (at: number) => {

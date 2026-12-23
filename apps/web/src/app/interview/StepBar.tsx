@@ -58,7 +58,7 @@ export function StepBar({
     return () => clearTimeout(timeout);
   }, [lastReset]);
   // Another board has other times, and a clock that has run again has moved on.
-  const cleared = lastReset && lastReset.boardId === boardId && !used ? lastReset.undo : null;
+  const cleared = lastReset?.boardId === boardId && !used ? lastReset.undo : null;
 
   const duration = meta.timer.durationMin ? meta.timer.durationMin * 60 : null;
   const elapsed = total(meta.timer, now);

@@ -40,7 +40,7 @@ describe('the folder for a chat window', () => {
     const open = '<review_input>\n';
     const json = text.slice(text.indexOf(open) + open.length, text.indexOf('\n</review_input>'));
     const board = JSON.parse(json) as typeof input;
-    expect(board.graph.nodes.length).toBe(input.graph.nodes.length);
+    expect(board.graph.nodes).toHaveLength(input.graph.nodes.length);
     expect(board.rubric).toEqual(input.rubric);
   });
 

@@ -289,7 +289,7 @@ test('checks offline, in its worker', async ({ page, context, browserName }) => 
 });
 
 test('keeps a reply pasted in from a chat of the person’s own', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'clipboard permissions');
+  test.skip(browserName !== 'chromium', 'clipboard permissions'); // NOSONAR: skipped on one engine, for the reason given
   test.slow();
   const errors = watch(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -405,7 +405,7 @@ test('pins, a sticky note, a second review to compare, and the exports', async (
   context,
   browserName,
 }) => {
-  test.skip(browserName !== 'chromium', 'clipboard permissions');
+  test.skip(browserName !== 'chromium', 'clipboard permissions'); // NOSONAR: skipped on one engine, for the reason given
   test.slow();
   const errors = watch(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

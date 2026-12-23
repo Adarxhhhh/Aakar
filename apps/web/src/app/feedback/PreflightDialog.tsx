@@ -86,6 +86,7 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
   );
   const manual = engine === 'manual';
   const local = engine === 'local';
+  const getKey = local ? 'preflight.getLocal' : 'preflight.get';
   const lints = first.input.lints;
 
   async function copyPrompt() {
@@ -103,7 +104,8 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
       // With no pictures to draw, this is still inside the click; with them the person copies it by hand.
       const done = images.length || deep ? null : await copyText(prompt);
       const what = t('paste.prompt');
-      setPasting({ images, initial: done === null ? null : done ? { what } : { what, fallback: prompt } });
+      const pasted = done ? { what } : { what, fallback: prompt };
+      setPasting({ images, initial: done === null ? null : pasted });
     } finally {
       setDrawing(false);
     }
@@ -271,7 +273,10 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
           {manual && (
             <details>
               <summary>{t('preflight.copied')}</summary>
-              <pre className={styles.preview} tabIndex={0}>
+              <pre // NOSONAR: a box that scrolls must take the keyboard, or its words cannot be read without a pointer
+                className={styles.preview}
+                tabIndex={0}
+              >
                 {JSON.stringify({ ...review.input, images: [] }, null, 1)}
               </pre>
               <p className={interview.note}>{t('preflight.onlyThis')}</p>
@@ -288,7 +293,7 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
               className={app.primary}
               disabled={!stepIds.length || drawing || (local && !isReady(model))}
             >
-              {manual ? t('preflight.copyPrompt') : t(local ? 'preflight.getLocal' : 'preflight.get')}
+              {manual ? t('preflight.copyPrompt') : t(getKey)}
             </button>
             {!manual && (
               <button type="button" className={app.button} onClick={() => change({ engine: 'manual' })}>

@@ -178,7 +178,7 @@ export function Dial({
   };
 
   return (
-    <aside
+    <aside // NOSONAR: the wheel is turned by a drag of the pointer, and the parts in it are buttons for the keyboard
       ref={root}
       className={styles.dial}
       data-open={open}

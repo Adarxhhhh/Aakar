@@ -95,15 +95,19 @@ export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
         node.partitionKey ? `key ${node.partitionKey}` : '',
         node.capacity ? `capacity ${node.capacity}` : '',
       ].filter(Boolean);
-      return `${node.id} "${shorten(node.label, 40)}"${facts.length ? ` (${facts.join(', ')})` : ''}`;
+      const detail = facts.length ? ` (${facts.join(', ')})` : '';
+      return `${node.id} "${shorten(node.label, 40)}"${detail}`;
     };
     const link = (edge: (typeof edges)[number]) => {
       const how = [edge.mode, edge.protocol, edge.qps, edge.payload].filter(Boolean).join(' ');
       const words = edge.label ? ` "${shorten(edge.label, 40)}"` : '';
       const name = (id: string) => `${id} ${shorten(label.get(id) ?? '', 20)}`.trim();
-      return `${edge.id} ${name(edge.from)} ${edge.bidirectional ? '<->' : '->'} ${name(edge.to)}${words}${how ? ` [${how}]` : ''}`;
+      const arrow = edge.bidirectional ? '<->' : '->';
+      const kind = how ? ` [${how}]` : '';
+      return `${edge.id} ${name(edge.from)} ${arrow} ${name(edge.to)}${words}${kind}`;
     };
-    const shown = new Set([...nodes.slice(0, most).map((one) => one.id)]);
+    const unshown = nodes.length > most ? `\n(${nodes.length - most} more not shown)` : '';
+    const shown = new Set(nodes.slice(0, most).map((one) => one.id));
     const lines = [
       `Problem: ${shorten(input.problem.title, 80)}. ${shorten(input.problem.summary, 200)}`,
       `Level: ${input.level}. Step: ${title}.`,
@@ -119,7 +123,7 @@ export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
         ? `What the candidate wrote for this step: ${notesOf(input, stepId, notes)}`
         : '',
       nodes.length
-        ? `Parts on the board:\n${nodes.slice(0, most).map(part).join('\n')}${nodes.length > most ? `\n(${nodes.length - most} more not shown)` : ''}`
+        ? `Parts on the board:\n${nodes.slice(0, most).map(part).join('\n')}${unshown}`
         : 'Nothing is drawn on the board.',
       edges.length
         ? `Connections:\n${edges

@@ -50,6 +50,7 @@ export function NewBoardDialog({
   /** A draft being asked for from the local model, and whether the last one could not be had. */
   const [drafting, setDrafting] = useState<'idle' | 'working' | 'failed'>('idle');
   const drafts = useRef<AbortController | null>(null);
+  const workingKey = model.phase === 'waking' ? 'brief.waking' : 'brief.describing';
 
   const first = useRef<HTMLInputElement>(null);
 
@@ -255,9 +256,7 @@ export function NewBoardDialog({
                     disabled={drafting === 'working'}
                     onClick={() => void describe()}
                   >
-                    {drafting === 'working'
-                      ? t(model.phase === 'waking' ? 'brief.waking' : 'brief.describing')
-                      : t('brief.describe')}
+                    {drafting === 'working' ? t(workingKey) : t('brief.describe')}
                   </button>{' '}
                   <span className={styles.note}>{t('brief.describeAbout')}</span>
                 </p>

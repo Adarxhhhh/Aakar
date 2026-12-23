@@ -170,7 +170,7 @@ describe('judging a design', () => {
     const test = model(judging());
     const got = await judge(input, ids, test, { signal: signal() });
     const withContent = input.framework.steps.filter((s) => input.rubric[s.id] && hasContent(input, s.id));
-    expect(test.asked.length).toBe(withContent.length);
+    expect(test.asked).toHaveLength(withContent.length);
     expect(got.written.sort()).toEqual(withContent.map((s) => s.id).sort());
     for (const id of got.empty) {
       const step = got.steps.find((one) => one.stepId === id)!;
@@ -188,7 +188,7 @@ describe('judging a design', () => {
     } as typeof input;
     const test = model(judging());
     const got = await judge(bare, ids, test, { signal: signal() });
-    expect(test.asked.length).toBe(0);
+    expect(test.asked).toHaveLength(0);
     expect(got.written).toEqual([]);
     expect(got.empty.length).toBeGreaterThan(0);
     for (const step of got.steps) expect(step.criteria.every((c) => c.score === 0)).toBe(true);
@@ -268,7 +268,7 @@ describe('judging a design', () => {
       return judging()(ask);
     });
     const got = await judge(input, ids, test, { signal: signal() });
-    expect(got.kept.length).toBe(1);
+    expect(got.kept).toHaveLength(1);
     expect(got.written.length).toBeGreaterThan(0);
   });
 
@@ -279,7 +279,7 @@ describe('judging a design', () => {
       signal: signal(),
       onStep: (now) => seen.push(now.written.length),
     });
-    expect(seen.length).toBe(got.written.length + got.kept.length);
+    expect(seen).toHaveLength(got.written.length + got.kept.length);
     expect(seen.at(-1)).toBe(got.written.length);
   });
 
@@ -297,7 +297,7 @@ describe('judging a design', () => {
     const test = model(judging());
     const run = judge(input, ids, test, { signal: signal(), visible: () => hidden });
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(test.asked.length).toBe(0);
+    expect(test.asked).toHaveLength(0);
     shown();
     await run;
     expect(test.asked.length).toBeGreaterThan(0);
@@ -313,8 +313,8 @@ describe('judging a design', () => {
       written: first.written.slice(1),
     };
     const rest = await judge(input, ids, second, { signal: signal() }, partial);
-    expect(second.asked.length).toBe(1);
-    expect(rest.written.length).toBe(first.written.length);
+    expect(second.asked).toHaveLength(1);
+    expect(rest.written).toHaveLength(first.written.length);
   });
 });
 
@@ -332,7 +332,7 @@ describe('a step that takes too long', () => {
     const told = { stopped: 0 };
     const test = stuck(told);
     const judged = await judge(review.input, review.ids, test, { signal: signal(), stepSeconds: 0.05 });
-    expect(judged.kept.length).toBe(1);
+    expect(judged.kept).toHaveLength(1);
     expect(judged.written.length).toBeGreaterThan(0);
     expect(told.stopped).toBe(1);
     const meta = judgedEvents(judged, review.input, 'Test model').find((event) => event.t === 'meta');
@@ -344,7 +344,7 @@ describe('a step that takes too long', () => {
     const test = stuck({ stopped: 0 });
     const judged = await judge(review.input, review.ids, test, { signal: signal(), stepSeconds: 0.05 });
     const stuckAsks = test.asked.filter((ask) => /Step: [^.]*Requirements/i.test(ask.user));
-    expect(stuckAsks.length).toBe(1);
+    expect(stuckAsks).toHaveLength(1);
     expect(judged.kept).toHaveLength(1);
   });
 

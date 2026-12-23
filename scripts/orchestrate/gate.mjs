@@ -51,7 +51,9 @@ async function staticChecks(ctx) {
   const stray = files.filter((file) => / \d(\.[^/]*)?$/.test(file));
   if (stray.length) problems.push(`Stray copies of files were added: ${stray.join(', ')}`);
   if (!ctx.smoke) {
-    const plan = await run('grep', ['-E', `\\[x\\] Phase ${ctx.phase} `, 'docs/PLAN.md'], { cwd: ctx.cwd });
+    const plan = await run('grep', ['-E', String.raw`\[x\] Phase ${ctx.phase} `, 'docs/PLAN.md'], {
+      cwd: ctx.cwd,
+    });
     if (plan.code !== 0)
       problems.push(`docs/PLAN.md has no "- [x] Phase ${ctx.phase} ..." line under Status.`);
     if (!added.some((line) => /^\+\| D\d+ /.test(line)))

@@ -1,5 +1,5 @@
 /** The app's mark: an A drawn as an apex node, two legs and a dot. It takes the colour of the text around it. */
-export function Logo({ size = 24 }: { size?: number }) {
+export function Logo({ size = 24 }: Readonly<{ size?: number }>) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
       <path

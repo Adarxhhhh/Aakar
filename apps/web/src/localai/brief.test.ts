@@ -46,6 +46,6 @@ describe('describing a product', () => {
   it('asks twice, and then leaves the card as it was', async () => {
     const model1 = model(() => 'nope');
     expect(await describeProduct('Pastebin', 'senior', model1, signal())).toBeNull();
-    expect(model1.asked.length).toBe(2);
+    expect(model1.asked).toHaveLength(2);
   });
 });

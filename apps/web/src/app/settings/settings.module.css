@@ -42,13 +42,11 @@
   gap: var(--space-2);
   margin: var(--space-2) 0;
 }
+/* A 16 px box passes WCAG 2.2's 24 px rule where a circle of 24 px round it holds nothing else that is pressed. */
 .check {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-/* A 16 px box passes WCAG 2.2's 24 px rule where a circle of 24 px round it holds nothing else that is pressed. */
-.check {
   margin-block: var(--space-2) var(--space-4);
 }
 .confirm {

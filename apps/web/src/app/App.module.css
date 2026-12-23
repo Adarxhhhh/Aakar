@@ -148,16 +148,14 @@
   composes: btn danger from './ui/ui.module.css';
 }
 .search {
+  flex: 1;
+  min-width: 12rem;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 6px 10px;
-}
-.search {
-  flex: 1;
-  min-width: 12rem;
 }
 .field {
   display: flex;
@@ -192,8 +190,6 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-}
-.card {
   transition:
     border-color var(--ease),
     box-shadow var(--ease);
@@ -204,10 +200,6 @@
 }
 .card:has([aria-current='true']) {
   border-color: var(--accent);
-}
-/* A sheet of the board's own paper, like a drawing laid on the table. */
-.thumbnail {
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .homeInner h3 {
   margin: var(--space-3) 0 var(--space-2);
@@ -229,6 +221,7 @@
   border: 0;
   cursor: pointer;
 }
+/* A sheet of the board's own paper, like a drawing laid on the table. */
 .thumbnail {
   display: flex;
   align-items: center;
@@ -239,6 +232,7 @@
   color: var(--muted);
   font-size: var(--text-xs);
   background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: var(--radius-sm);
 }
 .thumbnail img {

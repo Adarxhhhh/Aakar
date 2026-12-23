@@ -1,6 +1,7 @@
 /** Setting up the local model (section 10.11): the offer, the choice of route and size, the download and its controls. */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Capabilities } from '../../localai/manager';
 import { LOCAL_MODELS, modelOf, SIZES, type Size } from '../../localai/models';
 import type { RouteId } from '../../localai/route';
 import app from '../App.module.css';
@@ -20,18 +21,27 @@ interface Props {
   embedded?: boolean;
 }
 
+/** The way to run a model that suits what this device has, when the person has not chosen one. */
+function routeFor(found: Capabilities): RouteId {
+  if (found.chrome !== 'unavailable') return 'chrome';
+  return found.webgpu ? 'webllm' : 'server';
+}
+
 function Progress({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
   const { t } = useTranslation();
   const { state, manager } = useLocalModel();
   const { phase, route, fraction, doneMB, totalMB, secondsLeft, checking } = state;
   const percent = percentOf(fraction);
   const minutes = minutesLeft(secondsLeft);
-  const left =
-    minutes === null
-      ? ''
-      : minutes === 'under'
-        ? t('localModel.left.under')
-        : t('localModel.left.minutes', { count: minutes });
+  let left = '';
+  if (minutes === 'under') left = t('localModel.left.under');
+  else if (minutes !== null) left = t('localModel.left.minutes', { count: minutes });
+  const sizes = { done: megabytes(doneMB), total: megabytes(totalMB) };
+  let progress: string;
+  if (route === 'chrome') progress = t('localModel.chromeProgress', { percent });
+  else if (checking) progress = t('localModel.checking', sizes);
+  else if (left) progress = t('localModel.progress', { ...sizes, left });
+  else progress = t('localModel.progressNoTime', sizes);
   return (
     <div>
       {phase === 'downloading' && (
@@ -42,21 +52,19 @@ function Progress({ onClose }: Readonly<Pick<Props, 'onClose'>>) {
             max={100}
             aria-label={t('localModel.chip.downloading', { percent })}
           />
-          <p aria-live="off">
-            {route === 'chrome'
-              ? t('localModel.chromeProgress', { percent })
-              : checking
-                ? t('localModel.checking', { done: megabytes(doneMB), total: megabytes(totalMB) })
-                : left
-                  ? t('localModel.progress', { done: megabytes(doneMB), total: megabytes(totalMB), left })
-                  : t('localModel.progressNoTime', { done: megabytes(doneMB), total: megabytes(totalMB) })}
-          </p>
+          <p aria-live="off">{progress}</p>
         </>
       )}
       {phase === 'paused' && (
         <p>{percent > 0 ? t('localModel.paused', { percent }) : t('localModel.pausedAgain')}</p>
       )}
-      {phase === 'testing' && <p role="status">{t('localModel.testing')}</p>}
+      {phase === 'testing' && (
+        <p // NOSONAR: a message read out when it appears, in a paragraph's place; an <output> is inline
+          role="status"
+        >
+          {t('localModel.testing')}
+        </p>
+      )}
       <div className={feedback.row}>
         {phase === 'downloading' && route === 'webllm' && (
           <button type="button" className={app.button} onClick={() => manager.pause()}>
@@ -86,7 +94,9 @@ function Ready({ onClose, embedded }: Readonly<Pick<Props, 'onClose' | 'embedded
   const stored = route === 'webllm' && size ? modelOf(size) : null;
   return (
     <div>
-      <p role="status">
+      <p // NOSONAR: a message read out when it appears, in a paragraph's place; an <output> is inline
+        role="status"
+      >
         <strong>{t('localModel.ready', { model: label ?? '' })}</strong>
       </p>
       <p className={interview.note}>{t('localModel.readyAbout')}</p>
@@ -217,7 +227,7 @@ function Offer({
   useEffect(() => {
     void manager.look().then((found) => {
       onChoose({
-        route: route ?? (found.chrome !== 'unavailable' ? 'chrome' : found.webgpu ? 'webllm' : 'server'),
+        route: route ?? routeFor(found),
         size,
       });
     });
@@ -324,7 +334,13 @@ export function LocalModelCard({ onClose, onCopyPaste, embedded }: Readonly<Prop
         <Progress onClose={onClose} />
       )}
       {(phase === 'ready' || phase === 'waking') && <Ready onClose={onClose} embedded={embedded} />}
-      {phase === 'waking' && <p role="status">{t('localModel.waking')}</p>}
+      {phase === 'waking' && (
+        <p // NOSONAR: a message read out when it appears, in a paragraph's place; an <output> is inline
+          role="status"
+        >
+          {t('localModel.waking')}
+        </p>
+      )}
       {phase === 'failed' && <Failed onClose={onClose} onCopyPaste={onCopyPaste} />}
     </section>
   );

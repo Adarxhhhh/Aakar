@@ -57,8 +57,8 @@ const count = (value: number): string => Math.round(value).toLocaleString('en-US
 
 /** What the candidate said one copy takes, as in "10k rps"; undefined if they said nothing like it. */
 export function statedCapacity(text: string | undefined): number | undefined {
-  const match = /(\d[\d,.]*\s*[kmb]?)\s*(?:rps|qps|req(?:uest)?s?\b|ops|\/s\b|per\s*sec)/i.exec(text ?? '');
-  return match ? parseAmount(match[1]!.replace(/\s+/g, '')) : undefined;
+  const match = /(\d[\d,.]*\s?[kmb]?)\s?(?:rps|qps|req(?:uest)?s?\b|ops|\/s\b|per\s?sec)/i.exec(text ?? '');
+  return match ? parseAmount(match[1]!.replaceAll(/\s/g, '')) : undefined;
 }
 
 interface Links {
@@ -86,8 +86,9 @@ export function spokenCopies(node: GraphNode): { copies: number; shards: number 
   const scaled = /replicat|auto.?scal|horizontal|cluster|fleet|scaled out|multi.?az|failover|standby/i.test(
     words,
   );
+  const alone = scaled ? 2 : 1;
   return {
-    copies: said > 1 ? said : scaled ? 2 : 1,
+    copies: said > 1 ? said : alone,
     shards: /shard|partition/i.test(words) ? 4 : 1,
   };
 }
@@ -128,25 +129,44 @@ function spread(input: ReviewInput, links: Links, start: { reads: number; writes
   for (const client of clients) {
     for (const edge of links.out.get(client.id)!) give(edge.to, start.reads * share, start.writes * share);
   }
-  for (let step = 0; step < 1000 && waiting.length; step++) {
-    const id = waiting.shift()!;
-    const node = links.byId.get(id)!;
-    const here = load.get(id)!;
-    const edges = links.out.get(id) ?? [];
-    // Past a queue, work is taken off at the reader's pace, so what follows is not judged.
-    if (isQueue(node) || isStore(node) || isClient(node)) continue;
+  // What a part passes on along its arrows, with a cache taking its share of the reads.
+  const pass = (node: GraphNode, here: { reads: number; writes: number }, edges: readonly GraphEdge[]) => {
     const fronted = edges.some((edge) => links.byId.get(edge.to)?.kind === 'cache');
     const misses = node.kind === 'cache' || fronted ? 1 - HIT_RATE : 1;
     for (const edge of edges) {
       const target = links.byId.get(edge.to)!;
       if (edge.mode === 'async' && !isQueue(target)) continue;
-      if (isStore(target)) give(target.id, here.reads * misses, here.writes);
-      else if (isQueue(target)) give(target.id, here.reads, here.writes);
-      else if (node.kind === 'cache') give(target.id, here.reads * misses, here.writes);
-      else give(target.id, here.reads, here.writes);
+      const thinned = isStore(target) || (!isQueue(target) && node.kind === 'cache');
+      give(target.id, here.reads * (thinned ? misses : 1), here.writes);
     }
+  };
+  for (let step = 0; step < 1000 && waiting.length; step++) {
+    const id = waiting.shift()!;
+    const node = links.byId.get(id)!;
+    // Past a queue, work is taken off at the reader's pace, so what follows is not judged.
+    if (isQueue(node) || isStore(node) || isClient(node)) continue;
+    pass(node, load.get(id)!, links.out.get(id) ?? []);
   }
   return load;
+}
+
+/** How much a part can take: by its own words when it has them, else by its kind, with its copies and shards. */
+function capacities(
+  node: GraphNode,
+  figure: NonNullable<(typeof TYPICAL)[string]>,
+  links: Links,
+  input: ReviewInput,
+) {
+  const shards = Math.max(1, node.shards ?? 1, spokenCopies(node).shards);
+  const total = copies(node, links, input) * shards;
+  const stated = statedCapacity(node.capacity);
+  return {
+    total,
+    stated,
+    readCapacity: stated ?? figure.qps * total,
+    // A copy of a store takes more reads, not more writes; a shard takes more of both.
+    writeCapacity: stated ?? (figure.writes ?? figure.qps) * shards,
+  };
 }
 
 function overloaded(input: ReviewInput, links: Links, load: Analysis['load']): Problem[] {
@@ -155,18 +175,15 @@ function overloaded(input: ReviewInput, links: Links, load: Analysis['load']): P
     const figure = TYPICAL[node.kind];
     const here = load.get(node.id);
     if (!figure || figure.load === false || !here || isReplica(node)) continue;
-    const shards = Math.max(1, node.shards ?? 1, spokenCopies(node).shards);
-    const total = copies(node, links, input) * shards;
-    const stated = statedCapacity(node.capacity);
-    const readCapacity = stated ?? figure.qps * total;
-    // A copy of a store takes more reads, not more writes; a shard takes more of both.
-    const writeCapacity = stated ?? (figure.writes ?? figure.qps) * shards;
+    const { total, stated, readCapacity, writeCapacity } = capacities(node, figure, links, input);
     const stores = isStore(node);
     const ratio = stores
       ? Math.max(here.reads / readCapacity, here.writes / writeCapacity)
       : (here.reads + here.writes) / readCapacity;
     if (ratio <= OVER) continue;
     const need = Math.ceil((here.reads + here.writes) / (stated ? stated / total : figure.qps));
+    let advice = 'requests';
+    if (stores) advice = ratio === here.writes / writeCapacity ? 'writes' : 'reads';
     found.push({
       id: 'overloaded',
       targets: [node.id],
@@ -176,13 +193,13 @@ function overloaded(input: ReviewInput, links: Links, load: Analysis['load']): P
         one: count(stated ? stated / total : figure.qps),
         have: total,
         need,
-        advice: stores && ratio === here.writes / writeCapacity ? 'writes' : stores ? 'reads' : 'requests',
+        advice,
       },
       ratio,
     });
   }
   return found
-    .sort((a, b) => b.ratio - a.ratio)
+    .toSorted((a, b) => b.ratio - a.ratio)
     .slice(0, 3)
     .map(({ id, targets, values }) => ({ id, targets, values }));
 }
@@ -220,18 +237,19 @@ function singlePoints(input: ReviewInput, links: Links): Problem[] {
         (isStore(other) || other.kind === 'cache' || ['service', 'monolith'].includes(other.kind)),
     );
     if (!lost.length) continue;
+    const more = lost.length > 3 ? ` and ${lost.length - 3} more` : '';
     found.push({
       id: 'single_point',
       targets: [node.id, ...lost.map((one) => one.id).slice(0, 3)],
       values: {
         name: name(node),
-        lost: `${lost.slice(0, 3).map(name).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}`,
+        lost: `${lost.slice(0, 3).map(name).join(', ')}${more}`,
       },
       lost: lost.length,
     });
   }
   return found
-    .sort((a, b) => b.lost - a.lost)
+    .toSorted((a, b) => b.lost - a.lost)
     .slice(0, 2)
     .map(({ id, targets, values }) => ({ id, targets, values }));
 }
@@ -241,7 +259,7 @@ export function targetMs(input: ReviewInput): number | undefined {
   const times: number[] = [];
   for (const { text, target } of input.notes.requirements?.nonFunctional ?? []) {
     const said = target ?? '';
-    const match = /(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec|seconds?)\b/i.exec(said);
+    const match = /(\d{1,9}(?:\.\d{1,9})?)\s?(ms|milliseconds?|s|sec|seconds?)\b/i.exec(said);
     if (!match) continue;
     if (!/latency|respon|redirect|fast|slow|time|p9\d|read|load/i.test(`${text} ${said}`)) continue;
     const value = Number(match[1]) * (match[2]!.toLowerCase().startsWith('m') ? 1 : 1000);
@@ -261,7 +279,7 @@ function slowest(input: ReviewInput, links: Links): { ms: number; path: string[]
     // A store or a client ends a path, and so does any part already on it.
     if (isStore(node) || (isClient(node) && path.length)) return;
     const edges = (links.out.get(id) ?? []).filter((edge) => edge.mode === 'sync' && !now.includes(edge.to));
-    const cache = edges.find((edge) => links.byId.get(edge.to)?.kind === 'cache');
+    const cache = edges.some((edge) => links.byId.get(edge.to)?.kind === 'cache');
     for (const edge of edges) {
       const target = links.byId.get(edge.to)!;
       // Looked for in the cache first, and the store asked on a miss.

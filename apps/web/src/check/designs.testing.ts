@@ -52,61 +52,73 @@ const ESTIMATES = {
 type Method = NonNullable<Notes['api']>['endpoints'][number]['method'];
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'RPC', 'WS']);
 
+/** How much of each list an engineer leaves: all of it, or the first few. */
+interface Share {
+  full: boolean;
+  some: boolean;
+  keep: <T>(list: T[], most: number) => T[];
+}
+
+function requirementsOf(design: Design, { full, some, keep }: Share): Notes['requirements'] {
+  const r = design.requirements;
+  return {
+    functional: keep(r.functional, some ? 3 : 2),
+    nonFunctional: keep(r.nonFunctional, some ? 2 : 0).map(([text, target]) => ({
+      text,
+      ...(full ? { target } : {}),
+    })),
+    outOfScope: full ? r.outOfScope : [],
+    assumptions: full ? r.assumptions : [],
+    clarifyingQs: (full ? r.questions : []).map((q) => ({ q })),
+    ...(full ? { estimates: ESTIMATES } : {}),
+  };
+}
+
+function apiOf(design: Design, { full, some, keep }: Share): Notes['api'] {
+  return {
+    endpoints: keep(design.api, some ? 3 : 0).map(([method, path, request, response]) => ({
+      method: (METHODS.has(method) ? method : 'POST') as Method,
+      path,
+      ...(full ? { request, response } : {}),
+    })),
+    ...(full ? { auth: 'Token', pagination: 'cursor' } : {}),
+  };
+}
+
+function divesOf(design: Design, { full, some, keep }: Share): Notes['deep_dives'] {
+  return {
+    topics: keep(design.dives, some ? 2 : 0).map(([title, notes, tradeoffs]) => ({
+      title,
+      notes,
+      ...(full ? { tradeoffs } : {}),
+    })),
+    ...(full ? { wrapUp: { failureModes: design.failures, monitoring: design.monitoring } } : {}),
+  };
+}
+
 /** What an engineer leaves when time runs short: the first of each, and the reasons not given. */
 function notesOf(design: Design, strength: Strength): Notes {
   const full = strength === 'strong' || strength === 'miswired';
   const some = strength === 'average';
-  const keep = <T>(list: T[], most: number) => (full ? list : list.slice(0, most));
-  const { requirements: r } = design;
+  const share: Share = { full, some, keep: (list, most) => (full ? list : list.slice(0, most)) };
+  const thin = strength === 'weak' || strength === 'broken';
   return {
-    requirements: {
-      functional: keep(r.functional, some ? 3 : 2),
-      nonFunctional: keep(r.nonFunctional, some ? 2 : 0).map(([text, target]) => ({
-        text,
-        ...(full ? { target } : {}),
-      })),
-      outOfScope: full ? r.outOfScope : [],
-      assumptions: full ? r.assumptions : [],
-      clarifyingQs: (full ? r.questions : []).map((q) => ({ q })),
-      ...(full ? { estimates: ESTIMATES } : {}),
-    },
+    requirements: requirementsOf(design, share),
     core_entities: {
-      entities: keep(design.entities, some ? 3 : 2).map(([name, description, key]) => ({
+      entities: share.keep(design.entities, some ? 3 : 2).map(([name, description, key]) => ({
         name,
         ...(full ? { description, keyFields: [key] } : {}),
       })),
     },
-    ...(strength === 'weak' || strength === 'broken'
-      ? {}
-      : {
-          api: {
-            endpoints: keep(design.api, some ? 3 : 0).map(([method, path, request, response]) => ({
-              method: (METHODS.has(method) ? method : 'POST') as Method,
-              path,
-              ...(full ? { request, response } : {}),
-            })),
-            ...(full ? { auth: 'Token', pagination: 'cursor' } : {}),
-          },
-        }),
+    ...(thin ? {} : { api: apiOf(design, share) }),
     ...(full ? { data_flow: { steps: design.flow } } : {}),
     high_level_design: {
-      decisions: keep(design.decisions, some ? 1 : 0).map(([decision, reason]) => ({
+      decisions: share.keep(design.decisions, some ? 1 : 0).map(([decision, reason]) => ({
         decision,
         ...(full ? { reason } : {}),
       })),
     },
-    ...(strength === 'weak' || strength === 'broken'
-      ? {}
-      : {
-          deep_dives: {
-            topics: keep(design.dives, some ? 2 : 0).map(([title, notes, tradeoffs]) => ({
-              title,
-              notes,
-              ...(full ? { tradeoffs } : {}),
-            })),
-            ...(full ? { wrapUp: { failureModes: design.failures, monitoring: design.monitoring } } : {}),
-          },
-        }),
+    ...(thin ? {} : { deep_dives: divesOf(design, share) }),
   };
 }
 

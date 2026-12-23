@@ -30,11 +30,10 @@ const sentences = (parts: readonly string[]): string =>
   );
 
 function findings(items: readonly Finding[], say: Say): string[] {
-  return items.map((item) =>
-    flat(
-      [`${say(`feedback.severity.${item.severity}`)}: ${item.title}`, item.detail].filter(Boolean).join('. '),
-    ),
-  );
+  return items.map((item) => {
+    const severity = say(`feedback.severity.${item.severity}`);
+    return flat([`${severity}: ${item.title}`, item.detail].filter(Boolean).join('. '));
+  });
 }
 
 function stepBlocks(step: StepEvent, record: ReviewRecord, say: Say): Block[] {
@@ -60,15 +59,16 @@ function stepBlocks(step: StepEvent, record: ReviewRecord, say: Say): Block[] {
   list('feedback.gaps', findings(step.gaps, say));
   list(
     'feedback.suggest',
-    step.suggestions.map((one) =>
-      sentences([
-        `${one.title} (${say(`feedback.kind.${one.kind}`)}, ${say('feedback.priority', { priority: one.priority })})`,
+    step.suggestions.map((one) => {
+      const kind = say(`feedback.kind.${one.kind}`);
+      return sentences([
+        `${one.title} (${kind}, ${say('feedback.priority', { priority: one.priority })})`,
         one.why,
         one.how,
         one.tradeoffs ? say('feedback.tradeoffs', { words: one.tradeoffs }) : '',
         record.addressed.includes(one.id) ? say('report.addressed') : '',
-      ]),
-    ),
+      ]);
+    }),
   );
   list('feedback.followUps', step.followUps.map(flat));
   list(
@@ -89,6 +89,7 @@ export function reportBlocks(record: ReviewRecord, say: Say): Block[] {
   const overall = eventOf(events, 'overall');
   const cross = eventOf(events, 'cross');
   const title = input.problem.title || say('report.untitled');
+  const readinessWords = say(`feedback.readiness.${readiness(scores.overall)}`);
   const blocks: Block[] = [
     { kind: 'title', text: say('report.title', { title }) },
     {
@@ -99,7 +100,7 @@ export function reportBlocks(record: ReviewRecord, say: Say): Block[] {
     },
     {
       kind: 'text',
-      text: `${say(`feedback.readiness.${readiness(scores.overall)}`)}: ${say('feedback.outOf100', { score: scores.overall })}`,
+      text: `${readinessWords}: ${say('feedback.outOf100', { score: scores.overall })}`,
     },
   ];
   if (overall?.summary) blocks.push({ kind: 'text', text: overall.summary });
@@ -140,7 +141,7 @@ export function reportBlocks(record: ReviewRecord, say: Say): Block[] {
 }
 
 /** Markdown has a few characters that start something; a review's words are not meant to. */
-const escapeMarkdown = (words: string): string => words.replace(/[\\`*_{}[\]<>#|]/g, '\\$&');
+const escapeMarkdown = (words: string): string => words.replace(/[\\`*_{}[\]<>#|]/g, String.raw`\$&`);
 
 export function reviewMarkdown(record: ReviewRecord, say: Say): string {
   const lines: string[] = [];
@@ -151,9 +152,10 @@ export function reviewMarkdown(record: ReviewRecord, say: Say): string {
     else if (block.kind === 'heading') lines.push(`${'#'.repeat(block.level)} ${text}`, '');
     else if (block.kind === 'text') lines.push(text, '');
     else {
-      block.items.forEach((item, i) =>
-        lines.push(`${block.ordered ? `${i + 1}.` : '-'} ${escapeMarkdown(item)}`),
-      );
+      block.items.forEach((item, i) => {
+        const mark = block.ordered ? `${i + 1}.` : '-';
+        lines.push(`${mark} ${escapeMarkdown(item)}`);
+      });
       lines.push('');
     }
   }
@@ -161,7 +163,7 @@ export function reviewMarkdown(record: ReviewRecord, say: Say): string {
 }
 
 export const escapeHtml = (words: string): string =>
-  words.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  words.replace(/[&<>"']/g, (ch) => `&#${ch.codePointAt(0)};`);
 
 const STYLE = `
 body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1b1f}
@@ -177,7 +179,8 @@ export function reviewHtml(record: ReviewRecord, say: Say): string {
     .map((block) => {
       if (block.kind === 'list') {
         const tag = block.ordered ? 'ol' : 'ul';
-        return `<${tag}>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</${tag}>`;
+        const items = block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+        return `<${tag}>${items}</${tag}>`;
       }
       const text = escapeHtml(block.text);
       if (block.kind === 'title') return `<h1>${text}</h1>`;

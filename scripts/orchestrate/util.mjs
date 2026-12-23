@@ -99,8 +99,12 @@ export const clip = (text, n) => (text.length > n ? `${text.slice(0, n - 1)}…`
 
 export function notify(title, message) {
   if (process.platform !== 'darwin') return;
-  const quote = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
-  spawn('osascript', ['-e', `display notification "${quote(message)}" with title "${quote(title)}"`], {
-    stdio: 'ignore',
-  }).on('error', () => {});
+  const quote = (s) => s.replaceAll(/[\\"]/g, String.raw`\$&`);
+  spawn(
+    '/usr/bin/osascript',
+    ['-e', `display notification "${quote(message)}" with title "${quote(title)}"`],
+    {
+      stdio: 'ignore',
+    },
+  ).on('error', () => {});
 }

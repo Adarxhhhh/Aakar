@@ -57,13 +57,13 @@ function shots(dir, phase) {
     .join('');
 }
 
+function gateItem(s) {
+  const tail = s.ok ? '' : `<pre>${esc(clip(s.tail ?? '', 1500))}</pre>`;
+  return `<li class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '✓' : '✗'} ${esc(s.name)} <small>${esc(s.seconds ?? '')}s</small>${tail}</li>`;
+}
+
 function phaseCard(dir, [n, p]) {
-  const gate = (p.gate ?? [])
-    .map(
-      (s) =>
-        `<li class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '✓' : '✗'} ${esc(s.name)} <small>${esc(s.seconds ?? '')}s</small>${s.ok ? '' : `<pre>${esc(clip(s.tail ?? '', 1500))}</pre>`}</li>`,
-    )
-    .join('');
+  const gate = (p.gate ?? []).map(gateItem).join('');
   const review = p.review
     ? `<p><b>Reviewer:</b> ${esc(p.review.verdict)} — ${esc(p.review.summary ?? '')}</p><ul>${(
         p.review.issues ?? []

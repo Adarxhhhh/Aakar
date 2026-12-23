@@ -70,9 +70,7 @@ try {
   }
 
   stdio(`running the browser tests on port ${port}`);
-  const args = ['test', '-c', 'playwright.orch.config.ts'];
-  args.push(`--retries=${retries}`);
-  args.push(...extra);
+  const args = ['test', '-c', 'playwright.orch.config.ts', `--retries=${retries}`, ...extra];
   for (const project of projects) args.push(`--project=${project}`);
   for (const spec of specs) args.push(spec.replace(/^e2e\//, 'e2e-orch/'));
   const outcome = await run(path.join(cwd, 'node_modules/.bin/playwright'), args, {

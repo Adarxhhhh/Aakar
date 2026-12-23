@@ -44,12 +44,9 @@ const usage = (name) =>
 
 /** Opens the page in the default browser. No shell is involved and the address is made here. */
 function openBrowser(url) {
-  const [command, args] =
-    process.platform === 'darwin'
-      ? ['open', [url]]
-      : process.platform === 'win32'
-        ? ['explorer.exe', [url]]
-        : ['xdg-open', [url]];
+  const opener = { darwin: 'open', win32: 'explorer.exe' };
+  const command = opener[process.platform] ?? 'xdg-open';
+  const args = [url];
   try {
     const child = spawn(command, args, { stdio: 'ignore', detached: true });
     child.on('error', () => {});
@@ -85,13 +82,13 @@ export async function main(argv, env = {}) {
   try {
     port = await command.listen(options.port);
   } catch (error) {
-    if (error && error.code === 'EADDRINUSE') {
+    if (error?.code === 'EADDRINUSE') {
       err(
         `Port ${options.port} is busy. Something else is using it, or ${name} is already running there.\n` +
           `Try: aakar --port ${options.port + 1}\n` +
           `Boards are kept for each address, so a different port shows different boards.`,
       );
-    } else err(`Could not start: ${error && error.message ? error.message : error}`);
+    } else err(`Could not start: ${error?.message || error}`);
     return 1;
   }
   const url = `http://127.0.0.1:${port}/`;

@@ -2,7 +2,8 @@
  * The sentence model in Node, for the script that makes the vectors and for the tests. It runs the same
  * library, model files and WebAssembly runtime as the page does, so the numbers are the page's numbers.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,7 +14,8 @@ const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url));
 /** Serves the model's files from disk to the library, which asks for them by address. */
 async function fromDisk(url: string): Promise<Response> {
   const file = join(PUBLIC, decodeURIComponent(new URL(url, 'http://local').pathname));
-  return existsSync(file) ? new Response(readFileSync(file)) : new Response('not found', { status: 404 });
+  if (!existsSync(file)) return new Response('not found', { status: 404 });
+  return new Response(await readFile(file));
 }
 
 let loaded: Promise<Embed> | undefined;

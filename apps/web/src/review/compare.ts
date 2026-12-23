@@ -61,6 +61,18 @@ const raised = (record: ReviewRecord): Raised[] =>
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
+/** The likeliest of those in the same step that no earlier suggestion has been matched to. */
+function likeliest(one: Raised, left: ReadonlySet<Raised>): Raised | undefined {
+  let best: Raised | undefined;
+  let most = SAME_POINT;
+  for (const other of left) {
+    if (other.stepId !== one.stepId) continue;
+    const like = likeness(one.suggestion.title, other.suggestion.title);
+    if (like >= most) [best, most] = [other, like];
+  }
+  return best;
+}
+
 /**
  * `then` is the earlier review and `now` the later. A later suggestion that names an earlier one in
  * `resolves` replaces it; otherwise the same title in the same step is the same point, and one that has
@@ -80,14 +92,7 @@ export function compare(then: ReviewRecord, now: ReviewRecord): Comparison {
       resolved.push(one);
       continue;
     }
-    // The likeliest of those in the same step that no earlier suggestion has been matched to.
-    let best: Raised | undefined;
-    let most = SAME_POINT;
-    for (const other of left) {
-      if (other.stepId !== one.stepId) continue;
-      const like = likeness(one.suggestion.title, other.suggestion.title);
-      if (like >= most) [best, most] = [other, like];
-    }
+    const best = likeliest(one, left);
     if (best) {
       left.delete(best);
       stillOpen.push(best);

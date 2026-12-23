@@ -30,7 +30,7 @@ test('has a canvas that can be drawn on within 2 seconds of the first visit', as
 });
 
 test('keeps a board of 2,000 elements well inside 300 MB', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Only Chromium reports how much memory a page uses');
+  test.skip(browserName !== 'chromium', 'Only Chromium reports how much memory a page uses'); // NOSONAR: skipped on other engines, for the reason given
   test.slow();
   const s = sketch();
   for (let i = 0; i < 2000; i += 1) {
@@ -61,10 +61,8 @@ test('keeps a board of 2,000 elements well inside 300 MB', async ({ page, browse
 });
 
 test('works with no network at all, short of downloading a model', async ({ page, context, browserName }) => {
-  test.skip(
-    browserName !== 'chromium',
-    'Playwright offline mode with service workers is reliable in Chromium only',
-  );
+  const why = 'Playwright offline mode with service workers is reliable in Chromium only';
+  test.skip(browserName !== 'chromium', why); // NOSONAR: skipped on other engines, for the reason given
   test.slow();
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

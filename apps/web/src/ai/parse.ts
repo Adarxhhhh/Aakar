@@ -31,32 +31,34 @@ export function scanObjects(text: string): Scanned {
   let unreadable = 0;
   let depth = 0;
   let start = -1;
-  let inString = false;
-  let escaped = false;
+  const quoted = { inside: false, escaped: false };
+  const close = (end: number) => {
+    try {
+      objects.push(JSON.parse(source.slice(start, end + 1)));
+    } catch {
+      unreadable++;
+    }
+  };
   for (let i = 0; i < source.length; i++) {
     const char = source[i]!;
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (char === '\\') escaped = true;
-      else if (char === '"') inString = false;
-      continue;
-    }
-    if (char === '"' && depth > 0) inString = true;
+    if (quoted.inside) stepInString(quoted, char);
+    else if (char === '"' && depth > 0) quoted.inside = true;
     else if (char === '{') {
       if (depth === 0) start = i;
       depth++;
     } else if (char === '}' && depth > 0) {
       depth--;
-      if (depth === 0) {
-        try {
-          objects.push(JSON.parse(source.slice(start, i + 1)));
-        } catch {
-          unreadable++;
-        }
-      }
+      if (depth === 0) close(i);
     }
   }
   return { objects, unreadable, cut: depth > 0 };
+}
+
+/** Takes one more character of a quoted string, following an escape, and notes where the string ends. */
+function stepInString(state: { inside: boolean; escaped: boolean }, char: string): void {
+  if (state.escaped) state.escaped = false;
+  else if (char === '\\') state.escaped = true;
+  else if (char === '"') state.inside = false;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

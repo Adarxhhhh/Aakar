@@ -123,7 +123,8 @@ function expected(
     const shown = via ? { via } : {};
     if (group !== 'deepDives' || !seen.value) return item(seen, one, { ...extra, ...shown });
     // Naming a deep dive is not working through it: the best explanation of it counts.
-    const said = word.value ? sayingAny(one.aliases, units) : owner ? [owner] : [];
+    const ownerOnly = owner ? [owner] : [];
+    const said = word.value ? sayingAny(one.aliases, units) : ownerOnly;
     const [best] = said
       .map((unit) => explained(unit.passage ?? unit, input.level))
       .sort((a, b) => b.counts - a.counts);
@@ -258,6 +259,64 @@ interface Judged {
   met: Check[];
 }
 
+/** Missing before partial, the problem's own before the general, and heavier before lighter. */
+function neediest(a: Check, b: Check): number {
+  return (
+    a.value - b.value ||
+    Number(a.group === 'signal') - Number(b.group === 'signal') ||
+    b.weight - a.weight ||
+    Number(b.required ?? false) - Number(a.required ?? false)
+  );
+}
+
+/** What was done well, in the words of the point it earned. */
+function pointOf(check: Check) {
+  const text = check.via
+    ? fill(messages.pointVia, { label: check.label, words: check.via })
+    : fill(messages.point, { label: check.label });
+  return { text, ...targets(check) };
+}
+
+interface Blocker {
+  id: string;
+  severity: 'major';
+  title: string;
+  detail: string;
+  targets?: string[];
+}
+const blocker = (words: { title: string; detail: string; targets?: string[] }): Blocker => ({
+  id: '',
+  severity: 'major',
+  ...words,
+});
+const aimedAt = (found: string[]) => (found.length ? { targets: found } : {});
+
+/** What holds a step back. The wiring is named where it is drawn, and elsewhere only said to hold the step back. */
+function blockersFor(
+  drawing: boolean,
+  wrong: ReturnType<typeof mistakes>,
+  problems: ReturnType<typeof analysed>['problems'],
+  hold: { held: boolean; wired: boolean; analysing: boolean },
+): Blocker[] {
+  const named = drawing
+    ? [
+        ...wrong.map(({ id, targets: found }) => blocker({ ...messages.mistakes[id], ...aimedAt(found) })),
+        ...problems.map(({ id, targets: found, values }) =>
+          blocker({
+            title: fill(messages.problems[id].title, values),
+            detail: fill(messages.problems[id].detail, values),
+            ...aimedAt(found),
+          }),
+        ),
+      ]
+    : [];
+  const said: Blocker[] = [];
+  if (hold.held) said.push(blocker(messages.held));
+  if (hold.analysing && !drawing) said.push(blocker(messages.analysed));
+  if (hold.wired && !drawing) said.push(blocker(messages.wired));
+  return [...named, ...said];
+}
+
 function judge(
   step: Step,
   input: ReviewInput,
@@ -321,27 +380,7 @@ function judge(
     return { id, score: Math.min(earned, cap), evidence: evidence(judgedOn) };
   });
 
-  const blockers = content
-    ? [
-        // The wiring is named where it is drawn, and elsewhere only said to hold the step back.
-        ...(drawing ? wrong : []).map(({ id, targets: found }) => ({
-          id: '',
-          severity: 'major' as const,
-          ...messages.mistakes[id],
-          ...(found.length ? { targets: found } : {}),
-        })),
-        ...(drawing ? problems : []).map(({ id, targets: found, values }) => ({
-          id: '',
-          severity: 'major' as const,
-          title: fill(messages.problems[id].title, values),
-          detail: fill(messages.problems[id].detail, values),
-          ...(found.length ? { targets: found } : {}),
-        })),
-        ...(held ? [{ id: '', severity: 'major' as const, ...messages.held }] : []),
-        ...(analysing && !drawing ? [{ id: '', severity: 'major' as const, ...messages.analysed }] : []),
-        ...(wired && !drawing ? [{ id: '', severity: 'major' as const, ...messages.wired }] : []),
-      ]
-    : [];
+  const blockers = content ? blockersFor(drawing, wrong, problems, { held, wired, analysing }) : [];
 
   // Beside a list, the checks of tidiness are tips: offered last, and counted for nothing.
   const isTip = (check: Check) => items.length > 0 && isForm(check);
@@ -353,13 +392,7 @@ function judge(
   // Missing before partial, the problem's own before the general, and heavier before lighter.
   const lacking = all
     .filter((check) => check.value < 1 && !(check.group === 'deepDives' && enoughDives))
-    .sort(
-      (a, b) =>
-        a.value - b.value ||
-        Number(a.group === 'signal') - Number(b.group === 'signal') ||
-        b.weight - a.weight ||
-        Number(b.required ?? false) - Number(a.required ?? false),
-    );
+    .sort(neediest);
 
   const score = stepScore(scored, criteria);
   let coverage: StepEvent['coverage'] = 'none';
@@ -383,14 +416,7 @@ function judge(
       coverage,
       summary: fill(messages.summary[status], values),
       criteria: scored,
-      didWell: content
-        ? met.slice(0, LIMITS.didWell).map((check) => ({
-            text: check.via
-              ? fill(messages.pointVia, { label: check.label, words: check.via })
-              : fill(messages.point, { label: check.label }),
-            ...targets(check),
-          }))
-        : [],
+      didWell: content ? met.slice(0, LIMITS.didWell).map(pointOf) : [],
       gaps: content
         ? [...blockers, ...lacking.map(gap)].slice(0, LIMITS.gaps)
         : [{ id: '', severity: 'major', title: messages.empty.title, detail: messages.empty.detail }],

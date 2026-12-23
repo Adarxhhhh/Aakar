@@ -16,7 +16,7 @@ export interface PreviousReview {
 const MOST_CHANGES = 20;
 
 const clean = (words: string): string => words.replace(/\s+/g, ' ').trim();
-const nameOf = (label: string, kind: string): string => clean(label) || kind.replace(/_/g, ' ');
+const nameOf = (label: string, kind: string): string => clean(label) || kind.replaceAll('_', ' ');
 
 interface Thing {
   /** What two of them are told apart by. */

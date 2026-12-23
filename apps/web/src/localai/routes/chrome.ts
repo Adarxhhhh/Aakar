@@ -84,9 +84,9 @@ export async function openChrome(
     if (error instanceof TypeError || (error instanceof DOMException && error.name === 'NotSupportedError')) {
       try {
         return await model.create(options);
-      } catch (again) {
+      } catch (error_) {
         if (signal.aborted) throw cancelled();
-        throw new RouteError(classify(again), reasonOf(again));
+        throw new RouteError(classify(error_), reasonOf(error_));
       }
     }
     throw new RouteError(classify(error), reasonOf(error));

@@ -14,8 +14,11 @@ export function loadLevel(): Level {
 }
 
 export function saveLevel(level: Level): void {
+  // Only a name that is on the list is kept, whatever the caller passes.
+  const known = LEVELS.find((item) => item === level);
+  if (!known) return;
   try {
-    localStorage.setItem(LEVEL, level);
+    localStorage.setItem(LEVEL, known);
   } catch {
     // Not remembered; the next board starts at the usual level.
   }

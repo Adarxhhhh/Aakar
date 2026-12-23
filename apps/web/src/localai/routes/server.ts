@@ -32,6 +32,12 @@ export async function findCommand(origin: string, signal: AbortSignal): Promise<
   }
 }
 
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end -= 1;
+  return text.slice(0, end);
+}
+
 /**
  * An address the page may call, as a base such as `http://127.0.0.1:11434/v1`, or `null` for anything else.
  * `own` is the page's own origin: the command's path there is kept as it is, since it is not a cross-origin call.
@@ -45,9 +51,9 @@ export function loopbackBase(input: string, own?: string): string | null {
   }
   if (url.protocol !== 'http:' || url.username || url.password || url.search || url.hash) return null;
   if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') return null;
-  if (own !== undefined && url.origin === own) return url.href.replace(/\/+$/, '');
+  if (own !== undefined && url.origin === own) return withoutTrailingSlashes(url.href);
   url.hostname = '127.0.0.1';
-  return url.href.replace(/\/+$/, '');
+  return withoutTrailingSlashes(url.href);
 }
 
 const PATIENCE = 120_000;

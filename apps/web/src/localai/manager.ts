@@ -418,7 +418,11 @@ export class LocalModelManager {
       return this.set({ ...NONE, capabilities: this.state.capabilities, kept: this.state.kept });
     }
     const flagged = error as { selfTest?: boolean; kind?: FailureKind };
-    const kind = blocked ? 'blocked' : flagged.kind && flagged.selfTest ? 'selftest' : classify(error);
+    const kind = ((): FailureKind => {
+      if (blocked) return 'blocked';
+      if (flagged.kind && flagged.selfTest) return 'selftest';
+      return classify(error);
+    })();
     // A model that would not start, or ran out of memory, is not offered again on this device.
     const sizeFailed = size && (flagged.selfTest || kind === 'memory' || kind === 'gpu');
     if (sizeFailed) this.save({ failed: [...new Set([...this.saved.failed, size])] });

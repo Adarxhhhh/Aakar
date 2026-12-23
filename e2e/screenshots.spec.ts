@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { settled } from './settle';
 
-test.skip(!process.env.AAKAR_SHOTS, 'Only when making the README pictures');
+test.skip(!process.env.AAKAR_SHOTS, 'Only when making the README pictures'); // NOSONAR: skipped unless asked for, for the reason given
 test.beforeEach(({ browserName }) => {
-  test.skip(browserName !== 'chromium', 'One engine makes them, so that they all look alike');
+  test.skip(browserName !== 'chromium', 'One engine makes them, so that they all look alike'); // NOSONAR: skipped on other engines, for the reason given
 });
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
 
