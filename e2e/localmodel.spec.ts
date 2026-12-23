@@ -177,7 +177,11 @@ async function withDownloads(page: Page, mode: { answer: 'hold' | 'refuse' }) {
 
 test('fetches nothing until Download is pressed, then only from the listed hosts, and can be paused and cancelled', async ({
   page,
+  browserName,
 }) => {
+  const why =
+    'The WebKit that Playwright builds for Windows does not report the download request this test counts';
+  test.skip(browserName === 'webkit' && process.platform === 'win32', why); // NOSONAR: skipped on one engine and system, for the reason given
   test.slow();
   const asked = await withDownloads(page, { answer: 'hold' });
   await start(page);

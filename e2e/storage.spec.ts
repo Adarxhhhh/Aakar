@@ -67,12 +67,21 @@ async function upload(page: Page, name: string, bytes: Buffer) {
   });
 }
 
-/** What a file says, apart from when it was written. */
+interface Written {
+  exportedAt?: string;
+  board: { updatedAt?: number };
+}
+
+/** What a file says, apart from when it was written and when the board last changed. */
 const content = (bytes: Buffer) => {
-  const file = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>;
+  const file = JSON.parse(bytes.toString('utf8')) as Written & Record<string, unknown>;
   delete file.exportedAt;
+  delete file.board.updatedAt;
   return file;
 };
+
+/** When the board last changed, as a file says it. */
+const changedAt = (bytes: Buffer) => (JSON.parse(bytes.toString('utf8')) as Written).board.updatedAt ?? 0;
 
 test('keeps a board, its picture and its name through a reload', async ({ page }) => {
   const seen = watch(page);
@@ -98,6 +107,8 @@ test('keeps a board, its picture and its name through a reload', async ({ page }
   const after = await download(page, 'Export this board');
   // Nothing was lost or rewritten on the way through the database.
   expect(content(after.bytes)).toEqual(content(before.bytes));
+  // A save a moment after the first export is no loss; going back in time would be.
+  expect(changedAt(after.bytes)).toBeGreaterThanOrEqual(changedAt(before.bytes));
   expect(after.name).toMatch(/^url-shortener-[\w-]{21}\.aakar$/);
   expect(seen.errors).toEqual([]);
   expect([...seen.hosts]).toEqual([ORIGIN]);
