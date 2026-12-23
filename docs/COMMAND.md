@@ -46,9 +46,11 @@ pnpm build:command         # copies it into packages/aakar/app (not in git)
 pnpm check:command         # packs it, unpacks it elsewhere, runs it, asks it three things
 ```
 
-## Publishing it (the maintainer's, not done)
+## Publishing it (the maintainer's)
 
-Nothing here publishes. When you decide to:
+`@adarxhhhh/aakar` 1.3.2 was published on 23 December 2026 from the maintainer's laptop, so without provenance (step 4).
+Tried so far from the registry in the macOS Terminal; the Windows checks of step 5 are still to do. Nothing in the
+repository publishes by itself. For the next version:
 
 1. Check that the name is free: `npm view @adarxhhhh/aakar` should say not found. The plain name `aakar` was refused by npm
    as too similar to `faker` (D172), so the package is published under the maintainer's scope. The command you type is

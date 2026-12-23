@@ -1,6 +1,6 @@
 # Release checklist
 
-`v1.3.2` is the version to release (`v1.3.0` was tagged on a commit whose CI run was red, D171; `v1.3.1` has a name npm refused, D172). `main` is pushed. Nothing is published to npm. This is what is done, and what is for you.
+`v1.3.2` is the version to release (`v1.3.0` was tagged on a commit whose CI run was red, D171; `v1.3.1` has a name npm refused, D172). `main` is pushed, and `@adarxhhhh/aakar` 1.3.2 was published to npm on 23 December 2026. This is what is done, and what is for you.
 
 ## Version proposal: 1.3.0
 
@@ -24,31 +24,31 @@ To release it, once `main` holds this work and `v1.2.1`:
 Ticked only where a test shows it. In `PROMPT.md`, tick the same ones (that file is not in the repository, and was not
 changed here).
 
-| #   | Item                                                    | State | How it is shown, or what is left                                                                                                            |
-| --- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Draw, group, frame, bind, undo                          | ☑     | Phase 5 tests                                                                                                                               |
-| 2   | 20 components in 5 minutes                              | ☑     | Timed by the maintainer on 23 December 2026: under five minutes, palette and keyboard only; `components.spec.ts` builds the same chain      |
-| 3   | Boards, notes, reviews survive reloads                  | ☑     | Phase 12 tests                                                                                                                              |
-| 4   | `.aakar` round trip                                     | ☑     | Phase 6 tests                                                                                                                               |
-| 5   | First judged step within about 2 min, cancel and resume | ☑     | Tried by the maintainer on 23 December 2026 in desktop Chrome with WebGPU, on the Light size (phase 17; D168, D169)                         |
-| 6   | No key, password or remote AI                           | ☑     | `secrets.test.ts` (no field, no header), `pnpm check:bundle` (no vendor host or key field)                                                  |
-| 7   | Copy-and-paste bridge                                   | ☑     | Phase 15, tried by the maintainer in a real chat                                                                                            |
-| 8   | Self review                                             | ☑     | Phase 12 tests                                                                                                                              |
-| 9   | AI comments cite ids or say "not shown"                 | ☑     | Invalid targets dropped (`events`, `explain` tests), **Not shown on the board** (`feedback.spec`)                                           |
-| 10  | Network allowlist                                       | ☑     | `network.spec.ts`                                                                                                                           |
-| 11  | No secrets stored or logged                             | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)                                                       |
-| 12  | Performance budgets, offline                            | ☑     | Tests, and `pnpm bench` on the maintainer's Mac on 23 December 2026: all 5 pass. See below                                                  |
-| 13  | CI on three systems, installed app offline              | ☐     | Repository pushed and private reporting on (23 December 2026). Open: the CI run, Windows and Linux pictures, the offline install: see below |
-| 14  | `npx @adarxhhhh/aakar` and global install               | ☐     | Needs an npm account and a Windows PC (`docs/COMMAND.md`)                                                                                   |
-| 15  | All 52 problems with no network                         | ☑     | Phase 14 tests                                                                                                                              |
-| 16  | WCAG 2.2 AA, keyboard path                              | ☑     | `accessibility.spec.ts`: every key screen in both themes, 200% text, a keyboard-only path                                                   |
-| 17  | Licences green, documents present                       | ☑     | `pnpm check:licenses`, `scripts/documents.test.ts`. Confirm the licence step in the first CI run                                            |
-| 18  | Starting point card within 1 s                          | ☑     | Phase 10 test                                                                                                                               |
-| 19  | A first-time user with no setup                         | ☐     | Needs a stranger: [USABILITY.md](USABILITY.md)                                                                                              |
-| 20  | Reworded board scores alike (the built-in check)        | ☑     | Phase 15, in the terms of D103. A local model's judgement can differ between runs (D168)                                                    |
-| 21  | Local model download and fallback                       | ☑     | Tried by the maintainer on 23 December 2026 in desktop Chrome with WebGPU: Chrome's AI and the Light size                                   |
-| 22  | Network test with the local model                       | ☑     | `network.spec.ts`                                                                                                                           |
-| 23  | "Aakar" everywhere, one `APP_NAME`                      | ☑     | `appName.test.ts`                                                                                                                           |
+| #   | Item                                                    | State | How it is shown, or what is left                                                                                                                                   |
+| --- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Draw, group, frame, bind, undo                          | ☑     | Phase 5 tests                                                                                                                                                      |
+| 2   | 20 components in 5 minutes                              | ☑     | Timed by the maintainer on 23 December 2026: under five minutes, palette and keyboard only; `components.spec.ts` builds the same chain                             |
+| 3   | Boards, notes, reviews survive reloads                  | ☑     | Phase 12 tests                                                                                                                                                     |
+| 4   | `.aakar` round trip                                     | ☑     | Phase 6 tests                                                                                                                                                      |
+| 5   | First judged step within about 2 min, cancel and resume | ☑     | Tried by the maintainer on 23 December 2026 in desktop Chrome with WebGPU, on the Light size (phase 17; D168, D169)                                                |
+| 6   | No key, password or remote AI                           | ☑     | `secrets.test.ts` (no field, no header), `pnpm check:bundle` (no vendor host or key field)                                                                         |
+| 7   | Copy-and-paste bridge                                   | ☑     | Phase 15, tried by the maintainer in a real chat                                                                                                                   |
+| 8   | Self review                                             | ☑     | Phase 12 tests                                                                                                                                                     |
+| 9   | AI comments cite ids or say "not shown"                 | ☑     | Invalid targets dropped (`events`, `explain` tests), **Not shown on the board** (`feedback.spec`)                                                                  |
+| 10  | Network allowlist                                       | ☑     | `network.spec.ts`                                                                                                                                                  |
+| 11  | No secrets stored or logged                             | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)                                                                              |
+| 12  | Performance budgets, offline                            | ☑     | Tests, and `pnpm bench` on the maintainer's Mac on 23 December 2026: all 5 pass. See below                                                                         |
+| 13  | CI on three systems, installed app offline              | ☐     | Repository pushed and private reporting on (23 December 2026). CI is green on all three (run 38). Open: Windows and Linux pictures, the offline install: see below |
+| 14  | `npx @adarxhhhh/aakar` and global install               | ☐     | Published as 1.3.2 and run from the registry on the maintainer's Mac; still to try in Windows Command Prompt and PowerShell (`docs/COMMAND.md`)                    |
+| 15  | All 52 problems with no network                         | ☑     | Phase 14 tests                                                                                                                                                     |
+| 16  | WCAG 2.2 AA, keyboard path                              | ☑     | `accessibility.spec.ts`: every key screen in both themes, 200% text, a keyboard-only path                                                                          |
+| 17  | Licences green, documents present                       | ☑     | `pnpm check:licenses`, `scripts/documents.test.ts`. Confirm the licence step in the first CI run                                                                   |
+| 18  | Starting point card within 1 s                          | ☑     | Phase 10 test                                                                                                                                                      |
+| 19  | A first-time user with no setup                         | ☐     | Needs a stranger: [USABILITY.md](USABILITY.md)                                                                                                                     |
+| 20  | Reworded board scores alike (the built-in check)        | ☑     | Phase 15, in the terms of D103. A local model's judgement can differ between runs (D168)                                                                           |
+| 21  | Local model download and fallback                       | ☑     | Tried by the maintainer on 23 December 2026 in desktop Chrome with WebGPU: Chrome's AI and the Light size                                                          |
+| 22  | Network test with the local model                       | ☑     | `network.spec.ts`                                                                                                                                                  |
+| 23  | "Aakar" everywhere, one `APP_NAME`                      | ☑     | `appName.test.ts`                                                                                                                                                  |
 
 ### Item 12: what is shown, and what is not
 
@@ -84,8 +84,9 @@ beside a preview on 4173, since the bench's own server skips Vite's one-preview 
 **Item 13: CI on three systems, and the installed app offline on Windows and macOS.**
 
 1. ☑ The repository is created and `main` was pushed on 23 December 2026, and **Private vulnerability reporting** is on,
-   so that [SECURITY.md](../SECURITY.md) works. ☐ Let `.github/workflows/ci.yml` run on `ubuntu-latest`,
-   `windows-latest` and `macos-latest`, and check that all three are green.
+   so that [SECURITY.md](../SECURITY.md) works. ☑ `.github/workflows/ci.yml` ran on `ubuntu-latest`,
+   `windows-latest` and `macos-latest`, and all three are green: run 38 on `4e097ee` (23 December 2026), with the
+   vulnerabilities job green as well.
 2. **The pictures of the rough drawing** (`e2e/rough.spec.ts`) have macOS baselines only, and skip on other systems. To
    cover Windows and Linux, run
    `AAKAR_SNAPSHOTS=1 pnpm exec playwright test e2e/rough.spec.ts --update-snapshots` on each, commit
@@ -95,8 +96,10 @@ beside a preview on 4173, since the bench's own server skips Vite's one-preview 
    with the icon in the address bar, close it, turn the network off and open it from the Start menu or the Dock. Draw,
    reload, press **Submit for feedback**. It should all work.
 
-**Item 14: the command.** Follow [COMMAND.md](COMMAND.md), "Publishing it": check the name is free, publish from CI with
-provenance, and try `npx @adarxhhhh/aakar` and `npm install -g @adarxhhhh/aakar` in Command Prompt, PowerShell and the macOS Terminal.
+**Item 14: the command.** ☑ `@adarxhhhh/aakar` 1.3.2 was published from the maintainer's laptop on 23 December 2026
+(MIT, no provenance, which only CI can give), and `latest` points at it. ☑ Tried from the registry in the macOS
+Terminal. ☐ Still to try, following [COMMAND.md](COMMAND.md), "Publishing it", step 5: `npx @adarxhhhh/aakar` and
+`npm install -g @adarxhhhh/aakar` in Windows Command Prompt and PowerShell.
 
 **Item 19: a stranger.** Follow [USABILITY.md](USABILITY.md), write down what you learn, and change what confused them.
 

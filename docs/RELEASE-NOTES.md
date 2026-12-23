@@ -18,8 +18,8 @@ was red, so take 1.3.1. There are no new features.
 
 ## 1.3.0 (23 December 2026)
 
-Since 1.2.0. Everything here is built and tested; the `aakar` command is not on npm yet. See
-[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) for what is left to do.
+Since 1.2.0. Everything here is built and tested; the `aakar` command reached npm in 1.3.2, as
+`@adarxhhhh/aakar`. See [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) for what is left to do.
 
 ### New
 
@@ -39,7 +39,7 @@ Since 1.2.0. Everything here is built and tested; the `aakar` command is not on 
   a problem of your own. Nothing is fetched until you press **Download**; a small model can be wrong, so its review
   says whose judgement it is. See
   [docs/LOCAL-MODELS.md](LOCAL-MODELS.md).
-- **The `aakar` command.** `npx @adarxhhhh/aakar` (once it is published) serves the app on `127.0.0.1:5757`, works offline and
+- **The `aakar` command.** `npx @adarxhhhh/aakar` serves the app on `127.0.0.1:5757`, works offline and
   passes three paths to your own Ollama. See [docs/COMMAND.md](COMMAND.md).
 - **Review tools.** Pins on the board, copy a suggestion as a sticky note, a re-review that says what is resolved, still
   open and new, and Markdown and printable exports of a review (these were in 1.2.1).
