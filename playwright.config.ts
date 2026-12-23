@@ -12,9 +12,12 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   // Firefox on the Windows runners can take longer than the usual five seconds to show a page.
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
-  // There it can also miss that, or stall on a click, in a different test each time. A test that
-  // passes on a later try is reported as flaky, and the trace of the failed one is kept.
-  retries: process.env.CI && process.platform === 'win32' ? 2 : 0,
+  // There it can also miss that, or stall on a click, in a different test each time. WebKit on the Linux runner
+  // has once lost a save that a page started as it reloaded (`storage.spec.ts`, "saves what was drawn just before
+  // the page was reloaded"): the browser does not promise to finish a write begun while a page closes, and the
+  // test passed again with no change to the code. A test that passes on a later try is reported as flaky, and the
+  // trace of the failed one is kept; a test that fails every try still fails the run.
+  retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: BASE,
     trace: 'retain-on-failure',
