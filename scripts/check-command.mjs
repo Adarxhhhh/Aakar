@@ -107,7 +107,12 @@ try {
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 } finally {
-  // Only the process started above.
-  child?.kill();
-  rmSync(scratch, { recursive: true, force: true });
+  // Only the process started above. Where it runs from the scratch folder, Windows will not remove the folder until
+  // the process has gone, and `kill` does not wait for that.
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const gone = new Promise((resolve) => child.once('exit', resolve));
+    child.kill();
+    await gone;
+  }
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

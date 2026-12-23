@@ -8,7 +8,7 @@
 import { join } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createCommandServer } from '../packages/aakar/lib/server.mjs';
-import { add, button, dialog, fixture, FIRST_CHECK, panel } from './localServer';
+import { add, button, dialog, fixture, FIRST_CHECK, openPreflight, panel } from './localServer';
 
 const MODEL_HOSTS = ['huggingface.co', 'us.aws.cdn.hf.co', 'raw.githubusercontent.com'];
 
@@ -56,7 +56,7 @@ async function session(page: Page, entry: string, setUp: () => Promise<void>) {
   await page.reload();
   await expect(page.getByTestId('board-summary')).toContainText('Shapes on the board: 3.');
 
-  await page.keyboard.press('ControlOrMeta+Shift+Enter');
+  await openPreflight(page);
   await dialog(page).getByRole('button', { name: 'Get feedback' }).click();
   await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
   await panel(page).getByRole('button', { name: 'Get written feedback with a local model' }).click();

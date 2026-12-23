@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
-import { add, button, dialog, fixture, FIRST_CHECK, panel } from './localServer';
+import { add, button, dialog, fixture, FIRST_CHECK, openPreflight, panel } from './localServer';
 
 const { unzipSync, strFromU8 } = createRequire(new URL('../apps/web/package.json', import.meta.url))(
   'fflate',
@@ -82,7 +82,7 @@ test('stores, logs, sends and exports no secret in a full session with a local m
     await expect(page.getByTestId('board-summary')).toContainText('Shapes on the board: 3.');
     await page.reload();
     await expect(page.getByTestId('board-summary')).toContainText('Shapes on the board: 3.');
-    await page.keyboard.press('ControlOrMeta+Shift+Enter');
+    await openPreflight(page);
     await dialog(page).getByRole('button', { name: 'Get feedback' }).click();
     await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
     await panel(page).getByRole('button', { name: 'Get written feedback with a local model' }).click();

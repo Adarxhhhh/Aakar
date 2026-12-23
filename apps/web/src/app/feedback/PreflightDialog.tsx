@@ -273,9 +273,9 @@ export function PreflightDialog({ flight, onCancel, onBuiltin, onLocal, onSaveMa
           {manual && (
             <details>
               <summary>{t('preflight.copied')}</summary>
-              <pre // NOSONAR: a box that scrolls must take the keyboard, or its words cannot be read without a pointer
+              <pre
                 className={styles.preview}
-                tabIndex={0}
+                tabIndex={0} // NOSONAR: a box that scrolls must take the keyboard, or its words cannot be read without a pointer
               >
                 {JSON.stringify({ ...review.input, images: [] }, null, 1)}
               </pre>

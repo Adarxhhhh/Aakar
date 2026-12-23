@@ -52,8 +52,9 @@ function parseVerdict(text) {
 }
 
 function reviewerPrompt({ phase, spec, focus, base, url, previousIssues }) {
+  const issues = previousIssues?.map((i) => `- [${i.severity}] ${i.where}: ${i.problem}`).join('\n');
   const previous = previousIssues?.length
-    ? `\nA PREVIOUS REVIEW FOUND THESE; CHECK THEY ARE REALLY FIXED\n${previousIssues.map((i) => `- [${i.severity}] ${i.where}: ${i.problem}`).join('\n')}\n`
+    ? `\nA PREVIOUS REVIEW FOUND THESE; CHECK THEY ARE REALLY FIXED\n${issues}\n`
     : '';
   return `You are the reviewer for phase ${phase} of the Aakar app. A different session built it unattended and nobody is watching, so your review decides whether it goes on to the next phase. Be sceptical and specific. You may not change files.
 

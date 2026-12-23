@@ -57,7 +57,9 @@ const count = (value: number): string => Math.round(value).toLocaleString('en-US
 
 /** What the candidate said one copy takes, as in "10k rps"; undefined if they said nothing like it. */
 export function statedCapacity(text: string | undefined): number | undefined {
-  const match = /(\d[\d,.]*\s?[kmb]?)\s?(?:rps|qps|req(?:uest)?s?\b|ops|\/s\b|per\s?sec)/i.exec(text ?? '');
+  const match = /(\d[\d,.]{0,20}\s?[kmb]?)\s?(?:rps|qps|req(?:uest)?s?\b|ops|\/s\b|per\s?sec)/i.exec(
+    text ?? '',
+  );
   return match ? parseAmount(match[1]!.replaceAll(/\s/g, '')) : undefined;
 }
 
@@ -169,6 +171,12 @@ function capacities(
   };
 }
 
+/** What to add to a part that is overloaded: with a store, whichever of the writes and the reads it falls short on. */
+const adviceFor = (stores: boolean, byWrites: boolean): string => {
+  if (!stores) return 'requests';
+  return byWrites ? 'writes' : 'reads';
+};
+
 function overloaded(input: ReviewInput, links: Links, load: Analysis['load']): Problem[] {
   const found: (Problem & { ratio: number })[] = [];
   for (const node of input.graph.nodes) {
@@ -181,19 +189,18 @@ function overloaded(input: ReviewInput, links: Links, load: Analysis['load']): P
       ? Math.max(here.reads / readCapacity, here.writes / writeCapacity)
       : (here.reads + here.writes) / readCapacity;
     if (ratio <= OVER) continue;
-    const need = Math.ceil((here.reads + here.writes) / (stated ? stated / total : figure.qps));
-    let advice = 'requests';
-    if (stores) advice = ratio === here.writes / writeCapacity ? 'writes' : 'reads';
+    const one = stated ? stated / total : figure.qps;
+    const need = Math.ceil((here.reads + here.writes) / one);
     found.push({
       id: 'overloaded',
       targets: [node.id],
       values: {
         name: name(node),
         load: count(here.reads + here.writes),
-        one: count(stated ? stated / total : figure.qps),
+        one: count(one),
         have: total,
         need,
-        advice,
+        advice: adviceFor(stores, ratio === here.writes / writeCapacity),
       },
       ratio,
     });

@@ -317,6 +317,18 @@ function blockersFor(
   return [...named, ...said];
 }
 
+/** The general checks that the criteria of a step lean on, each judged once. */
+function signalsOf(step: Step, context: Parameters<(typeof SIGNAL_CHECKS)[Signal]>[0]): Map<string, Check> {
+  const ids = [...new Set(step.criteria.flatMap((criterion) => criterion.signals))];
+  return new Map(
+    ids.map((id): [string, Check] => {
+      const seen = SIGNAL_CHECKS[id](context);
+      const { label, hint } = messages.signals[id];
+      return [id, { ...seen, group: 'signal', id, label, hint, weight: 1 }];
+    }),
+  );
+}
+
 function judge(
   step: Step,
   input: ReviewInput,
@@ -340,14 +352,7 @@ function judge(
   ).map((item) => (item.group === 'estimates' ? { ...item, criterion: estimated } : item));
   const criteria = input.rubric[step.id]!.criteria;
   const known = new Set(criteria.map((criterion) => criterion.id));
-  const signalIds = [...new Set(step.criteria.flatMap((criterion) => criterion.signals))];
-  const signals = new Map(
-    signalIds.map((id): [string, Check] => {
-      const seen = SIGNAL_CHECKS[id]({ input, corpus, own, dives });
-      const { label, hint } = messages.signals[id];
-      return [id, { ...seen, group: 'signal', id, label, hint, weight: 1 }];
-    }),
-  );
+  const signals = signalsOf(step, { input, corpus, own, dives });
 
   // Whether anything was done for this step at all.
   const estimating =

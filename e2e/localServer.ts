@@ -112,6 +112,14 @@ export const dialog = (page: Page) => page.getByRole('dialog');
 export const button = (scope: Pick<Page, 'getByRole'>, name: string) =>
   scope.getByRole('button', { name, exact: true });
 
+/** Opens the pre-flight dialog by its shortcut, pressing again if the page was not ready for the first press. */
+export async function openPreflight(page: Page) {
+  await expect(async () => {
+    if (!(await dialog(page).isVisible())) await page.keyboard.press('ControlOrMeta+Shift+Enter');
+    await expect(dialog(page)).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 export async function add(page: Page, words: string) {
   const find = page.getByRole('searchbox', { name: 'Find a component' });
   // A key pressed just after a dialog closes can reach the page before it takes the focus back, so press again until
@@ -138,7 +146,7 @@ export async function checked(page: Page) {
   await add(page, 'service');
   await add(page, 'sql');
   await expect(page.getByTestId('board-summary')).toContainText('Shapes on the board: 3.');
-  await page.keyboard.press('ControlOrMeta+Shift+Enter');
+  await openPreflight(page);
   await dialog(page).getByRole('button', { name: 'Get feedback' }).click();
   await expect(panel(page)).toContainText('Feedback ready', { timeout: FIRST_CHECK });
 }

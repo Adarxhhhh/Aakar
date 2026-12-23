@@ -12,6 +12,7 @@ import {
   dialog,
   FIRST_CHECK,
   fixture,
+  openPreflight,
   openWindow,
   overview,
   panel,
@@ -355,7 +356,7 @@ test('offers the local model in the pre-flight dialog once it is set up, and jud
     await add(page, 'web client');
     await add(page, 'service');
     await add(page, 'sql');
-    await page.keyboard.press('ControlOrMeta+Shift+Enter');
+    await openPreflight(page);
     await dialog(page)
       .getByRole('radio', { name: /Local model/ })
       .check();
