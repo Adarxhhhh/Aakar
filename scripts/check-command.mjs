@@ -1,5 +1,5 @@
 // Packs the `aakar` command as npm would, unpacks it into an empty folder, runs it from there and asks it for the
-// page and for a path it must refuse. This is as much of `npx aakar` as can be tried without publishing anything.
+// page and for a path it must refuse. This is as much of `npx @adarxhhhh/aakar` as can be tried without publishing anything.
 // Run `pnpm build && pnpm build:command` first.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -75,7 +75,7 @@ try {
   if (untar.status !== 0) throw new Error(`could not unpack: ${untar.stderr}`);
 
   const port = await freePort();
-  // From another folder, with no network and no install: what `npx aakar` does once it has the package.
+  // From another folder, with no network and no install: what `npx @adarxhhhh/aakar` does once it has the package.
   child = spawn(
     process.execPath,
     [join(into, 'package', 'bin', 'aakar.mjs'), '--no-open', '--port', String(port)],

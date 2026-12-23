@@ -15,7 +15,7 @@ appears. One sitting of about 30 minutes, with you watching and saying nothing h
 Say only: "This is a whiteboard for practising system design interviews. Please pick a problem, read what it shows
 you, draw a design, get feedback on it and tell me what you think it says." Then stop talking.
 
-1. Start the app (`npx aakar`, or the steps in the README), or hand them an open window at its first screen.
+1. Start the app (`npx @adarxhhhh/aakar`, or the steps in the README), or hand them an open window at its first screen.
 2. They may take the tour or skip it.
 3. They pick a problem, read its Starting point card and press **Start drawing**.
 4. They add at least six components and join them.

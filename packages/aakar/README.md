@@ -3,8 +3,8 @@
 Runs Aakar, a local-first whiteboard for practising system design interviews, on your own computer.
 
 ```sh
-npx aakar            # nothing to install
-npm install -g aakar && aakar
+npx @adarxhhhh/aakar            # nothing to install
+npm install -g @adarxhhhh/aakar && aakar
 ```
 
 Needs Node 20 or later. It serves the app from inside this package at `http://127.0.0.1:5757` and opens your
@@ -27,4 +27,4 @@ Ollama at `127.0.0.1:11434`, so that the app can use a local model without any O
 other path and host: `/ollama/v1/chat/completions` (POST), `/ollama/v1/models` and `/ollama/api/tags` (GET). It
 makes no other network calls, checks for no updates and keeps no log of what it is sent.
 
-Update with `npx aakar@latest`, or `npm install -g aakar@latest`.
+Update with `npx @adarxhhhh/aakar@latest`, or `npm install -g @adarxhhhh/aakar@latest`.

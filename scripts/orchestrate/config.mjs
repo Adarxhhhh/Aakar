@@ -72,10 +72,10 @@ Do not make a real model download part of the automated tests; use a local fixtu
     title: 'The aakar command and the local server route (M9b)',
     spec: `Build phase 18 of docs/PLAN.md: the \`aakar\` command and the local server route.
 Read PROMPT.md sections 10.8 (the command and the local server route), 14.3 (running it), the parts of 10.11 that name Ollama or another local server, and PLAN's "Phase 18 notes": the app is local only (D41), and asking before publishing the command to npm is the maintainer's, so never publish.
-The command serves the built app on a less common port than 4173 (the plan's risk table) and forwards a fixed set of paths to the person's own Ollama or other local server; it never contacts a remote host. It is the only Node code. Add the network test with a local model (item 22), make "Aakar" come from one APP_NAME everywhere (item 23, with a test that finds a stray spelling), and prepare \`npx aakar\` and a global install as far as can be done without an npm account (item 14).
+The command serves the built app on a less common port than 4173 (the plan's risk table) and forwards a fixed set of paths to the person's own Ollama or other local server; it never contacts a remote host. It is the only Node code. Add the network test with a local model (item 22), make "Aakar" come from one APP_NAME everywhere (item 23, with a test that finds a stray spelling), and prepare \`npx @adarxhhhh/aakar\` and a global install as far as can be done without an npm account (item 14).
 Test the command against a fake local server and prove with a test that it refuses every path and host outside the fixed set.`,
     needsHuman: [
-      'Item 14: npx aakar and a global install on Windows and with an npm account',
+      'Item 14: npx @adarxhhhh/aakar and a global install on Windows and with an npm account',
       'Publishing to npm (never done by the orchestrator)',
     ],
     reviewFocus: [

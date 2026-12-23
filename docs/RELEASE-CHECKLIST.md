@@ -1,6 +1,6 @@
 # Release checklist
 
-`v1.3.1` is the version to release (`v1.3.0` was tagged on a commit whose CI run was red, D171). `main` is pushed. Nothing is published to npm. This is what is done, and what is for you.
+`v1.3.2` is the version to release (`v1.3.0` was tagged on a commit whose CI run was red, D171; `v1.3.1` has a name npm refused, D172). `main` is pushed. Nothing is published to npm. This is what is done, and what is for you.
 
 ## Version proposal: 1.3.0
 
@@ -39,7 +39,7 @@ changed here).
 | 11  | No secrets stored or logged                             | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)                                                       |
 | 12  | Performance budgets, offline                            | ☑     | Tests, and `pnpm bench` on the maintainer's Mac on 23 December 2026: all 5 pass. See below                                                  |
 | 13  | CI on three systems, installed app offline              | ☐     | Repository pushed and private reporting on (23 December 2026). Open: the CI run, Windows and Linux pictures, the offline install: see below |
-| 14  | `npx aakar` and global install                          | ☐     | Needs an npm account and a Windows PC (`docs/COMMAND.md`)                                                                                   |
+| 14  | `npx @adarxhhhh/aakar` and global install               | ☐     | Needs an npm account and a Windows PC (`docs/COMMAND.md`)                                                                                   |
 | 15  | All 52 problems with no network                         | ☑     | Phase 14 tests                                                                                                                              |
 | 16  | WCAG 2.2 AA, keyboard path                              | ☑     | `accessibility.spec.ts`: every key screen in both themes, 200% text, a keyboard-only path                                                   |
 | 17  | Licences green, documents present                       | ☑     | `pnpm check:licenses`, `scripts/documents.test.ts`. Confirm the licence step in the first CI run                                            |
@@ -96,7 +96,7 @@ beside a preview on 4173, since the bench's own server skips Vite's one-preview 
    reload, press **Submit for feedback**. It should all work.
 
 **Item 14: the command.** Follow [COMMAND.md](COMMAND.md), "Publishing it": check the name is free, publish from CI with
-provenance, and try `npx aakar` and `npm install -g aakar` in Command Prompt, PowerShell and the macOS Terminal.
+provenance, and try `npx @adarxhhhh/aakar` and `npm install -g @adarxhhhh/aakar` in Command Prompt, PowerShell and the macOS Terminal.
 
 **Item 19: a stranger.** Follow [USABILITY.md](USABILITY.md), write down what you learn, and change what confused them.
 

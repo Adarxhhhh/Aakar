@@ -64,7 +64,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 | 11   | No secrets stored or logged                             | 19    |                           |
 | 12   | Performance budgets, offline                            | 19    |                           |
 | 13   | CI on three systems, installed app offline              | 19    | GitHub repo, a Windows PC |
-| 14   | `npx aakar` and global install                          | 18    | npm account, a Windows PC |
+| 14   | `npx @adarxhhhh/aakar` and global install               | 18    | npm account, a Windows PC |
 | 15   | All 52 problems with no network                         | 14    |                           |
 | 16   | WCAG 2.2 AA, keyboard path                              | 19    |                           |
 | 17   | Licences green, documents present                       | 19    | GitHub repo               |

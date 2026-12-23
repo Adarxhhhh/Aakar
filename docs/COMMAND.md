@@ -5,8 +5,8 @@ the repository (`packages/aakar/`, section 10.8). It has no dependencies, makes 
 Node 20 or later.
 
 ```sh
-npx aakar                  # nothing to install
-npm install -g aakar && aakar
+npx @adarxhhhh/aakar                  # nothing to install
+npm install -g @adarxhhhh/aakar && aakar
 aakar --port 6000 --no-open
 ```
 
@@ -50,14 +50,16 @@ pnpm check:command         # packs it, unpacks it elsewhere, runs it, asks it th
 
 Nothing here publishes. When you decide to:
 
-1. Check that the name is free: `npm view aakar` should say not found. If it is taken, the package needs another name,
-   and the `npx` and `npm install -g` lines in `README.md` and `packages/aakar/README.md` change with it.
+1. Check that the name is free: `npm view @adarxhhhh/aakar` should say not found. The plain name `aakar` was refused by npm
+   as too similar to `faker` (D172), so the package is published under the maintainer's scope. The command you type is
+   still `aakar`. If the scope or name has to change, so do the `npx` and `npm install -g` lines in `README.md` and
+   `packages/aakar/README.md`.
 2. Log in with `npm login`, with two-factor authentication on for publishing.
 3. From a clean checkout: `pnpm install --frozen-lockfile && pnpm build && pnpm build:command && pnpm check:command`.
 4. Publish from the CI of a hosted repository, for the provenance (section 14.1), with `id-token: write` permission:
    `cd packages/aakar && npm publish --access public --provenance`. From a laptop, leave out `--provenance`, which
    works only in CI.
-5. Try it on a Windows PC, in Command Prompt and in PowerShell: `npx aakar@<version>`, then `npm install -g aakar`,
+5. Try it on a Windows PC, in Command Prompt and in PowerShell: `npx @adarxhhhh/aakar@<version>`, then `npm install -g @adarxhhhh/aakar`,
    `aakar`, and `aakar --port 6000`. Repeat in the macOS Terminal. Open the page, draw, reload. Turn the network off
    and start it again; it must still serve the app. With Ollama running, open **Set up a local model**, choose **A
    server on this computer**, and check that the address is already filled in and the models are listed.
