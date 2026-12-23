@@ -6,7 +6,8 @@ itself** and the built-in check is not run for it. For each step it is given the
 criteria, your notes and the whole board, and it scores each criterion from 0 to 4 and says what is right, what is
 wrong and what to do. The app adds the scores up, as it does for a pasted chat reply. A small model can be wrong, most
 of all about whether a design is correct, so the review says whose judgement it is, and the built-in check is the
-steadier choice (see D168). It also drafts a Starting point card for a problem that is not built in (it is sent
+steadier choice (see D168). A step is given three minutes: one the model cannot answer in that time is left out of the
+total, and the review says so (D169). It also drafts a Starting point card for a problem that is not built in (it is sent
 only the typed name and the level).
 
 Nothing is fetched until the person presses **Download** (or **Use Chrome's AI**). The choices are in the window that

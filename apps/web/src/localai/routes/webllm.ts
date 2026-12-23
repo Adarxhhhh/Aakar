@@ -68,6 +68,9 @@ export async function loadWebllm(
   if (signal.aborted) throw cancelled();
   const { CreateWebWorkerMLCEngine } = await library();
   const appConfig = await appConfigOf(model);
+  // A pause or cancel that came while the library and its settings were loading had nothing listening yet, and an
+  // abort is not announced twice: without this look the worker would start and the download carry on unstopped.
+  if (signal.aborted) throw cancelled();
   const worker = new Worker(trustedUrl('aakar-model', workerUrl), { type: 'module' });
   worker.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
     const blocked = (data as { aakarBlocked?: unknown } | null)?.aakarBlocked;

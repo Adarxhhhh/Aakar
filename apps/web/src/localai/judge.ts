@@ -2,8 +2,9 @@
  * The local model's own judgement of a design (section 10.11). The built-in check is not run for it: the model is given
  * each step with its criteria, what the candidate wrote and the whole board, and says how well the design meets the
  * problem for the level, what is wrong with it and what to do. Each step is asked for separately, and once more if the
- * reply could not be read. The app adds up the scores from the criteria, as it does for a reply pasted from a chat, and
- * drops any id the model was not given. A step it cannot judge is left out of the total, and the review says so.
+ * reply could not be read; a step that takes too long is given up on. The app adds up the scores from the criteria, as
+ * it does for a reply pasted from a chat, and drops any id the model was not given. A step it cannot judge is left out
+ * of the total, and the review says so.
  */
 import { fill } from '../check/fill.ts';
 import messages from '../data/check-messages.json' with { type: 'json' };
@@ -14,7 +15,13 @@ import type { ReviewInput } from '../serialize/types.ts';
 import { logError } from '../shared/logger.ts';
 import { hasContent, judgeAsk, retryReminder } from './prompt.ts';
 import { readJudgement, type Judgement } from './reply.ts';
-import { cancelled, classify, type Generator } from './route.ts';
+import { cancelled, classify, type Ask, type Generator } from './route.ts';
+
+/**
+ * How long one step may take before it is given up on. A step takes a minute or two on a small model that fits the
+ * device, and a model that is short of memory can go on for ever, so a step is not waited for past this.
+ */
+export const STEP_SECONDS = 180;
 
 export interface Judged {
   /** The step events the model wrote, and the ones made for steps with nothing on them. */
@@ -35,6 +42,8 @@ export interface Hooks {
   visible?: () => Promise<void>;
   /** Called as each step begins. */
   onStart?: (stepId: string, index: number, total: number) => void;
+  /** How long a step may take, in seconds. Defaults to `STEP_SECONDS`. */
+  stepSeconds?: number;
 }
 
 /** A step with nothing on it: nought for each criterion, said in the app's words, with no model's opinion in it. */
@@ -69,26 +78,80 @@ const rawStep = (stepId: string, one: Judgement) => ({
   followUps: one.followUp ? [one.followUp] : [],
 });
 
-/** One step, asked once and then once more with a reminder; `null` after two replies that cannot be read. */
+const LATE = Symbol('late');
+
+/**
+ * The model's reply, or `LATE` if it has not come in `seconds`. The question is told to stop then, but the answer is
+ * not waited for: a model that is stuck may never settle, and the steps after it should still get their turn. The
+ * same goes for a cancel, which is not held up by a model that does not answer it.
+ */
+async function answerWithin(
+  generator: Generator,
+  ask: Ask,
+  parent: AbortSignal,
+  seconds: number,
+): Promise<string | typeof LATE> {
+  const own = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let follow = () => {};
+  const interrupted = new Promise<never>((_, reject) => {
+    follow = () => {
+      own.abort();
+      reject(cancelled());
+    };
+  });
+  const late = new Promise<typeof LATE>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(LATE);
+      own.abort();
+    }, seconds * 1000);
+  });
+  // Neither of these is awaited if the other wins, and a rejection nobody waits for is not an error.
+  interrupted.catch(() => undefined);
+  parent.addEventListener('abort', follow, { once: true });
+  try {
+    const said = generator.generate({ ...ask, signal: own.signal });
+    // If the time ran out first, what the model says later, or fails with, is of no interest.
+    said.catch(() => undefined);
+    return await Promise.race([said, late, interrupted]);
+  } finally {
+    clearTimeout(timer);
+    parent.removeEventListener('abort', follow);
+  }
+}
+
+/**
+ * One step, asked once and then once more with a reminder; `null` after two replies that cannot be read. A step that
+ * runs out of time is not asked again: a model that has stalled would only be waited for twice.
+ */
 async function judgeStep(
   input: ReviewInput,
   ids: Readonly<Record<string, string>>,
   stepId: string,
   generator: Generator,
-  { signal, visible }: Hooks,
+  { signal, visible, stepSeconds = STEP_SECONDS }: Hooks,
 ): Promise<StepEvent | null> {
   const ask = judgeAsk(input, stepId);
   for (const reminder of [false, true]) {
     await visible?.();
     if (signal.aborted) throw cancelled();
     try {
-      const said = await generator.generate({
-        system: ask.system,
-        user: reminder ? `${ask.user}\n\n${retryReminder()}` : ask.user,
-        schema: ask.schema,
-        maxTokens: ask.maxTokens,
+      const said = await answerWithin(
+        generator,
+        {
+          system: ask.system,
+          user: reminder ? `${ask.user}\n\n${retryReminder()}` : ask.user,
+          schema: ask.schema,
+          maxTokens: ask.maxTokens,
+          signal,
+        },
         signal,
-      });
+        stepSeconds,
+      );
+      if (said === LATE) {
+        logError('a step took too long', new Error(`No reply within ${stepSeconds} seconds.`));
+        return null;
+      }
       const reply = readJudgement(said, ask.criteria);
       if (reply) {
         // Read again like any reply: unknown names are dropped, and the text is cut to size.

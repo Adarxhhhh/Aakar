@@ -317,3 +317,76 @@ describe('judging a design', () => {
     expect(rest.written.length).toBe(first.written.length);
   });
 });
+
+describe('a step that takes too long', () => {
+  /** A model that never answers the step with `Requirements` in it, and says whether it was told to stop. */
+  const stuck = (told: { stopped: number }) =>
+    model((ask) =>
+      /Step: [^.]*Requirements/i.test(ask.user)
+        ? new Promise<string>(() => ask.signal.addEventListener('abort', () => told.stopped++))
+        : judging()(ask),
+    );
+
+  it('is given up on, left out of the total and said so, while the other steps are still judged', async () => {
+    const review = reviewOf();
+    const told = { stopped: 0 };
+    const test = stuck(told);
+    const judged = await judge(review.input, review.ids, test, { signal: signal(), stepSeconds: 0.05 });
+    expect(judged.kept.length).toBe(1);
+    expect(judged.written.length).toBeGreaterThan(0);
+    expect(told.stopped).toBe(1);
+    const meta = judgedEvents(judged, review.input, 'Test model').find((event) => event.t === 'meta');
+    expect(meta?.t === 'meta' && meta.assumptions.at(-1)).toMatch(/could not judge these steps/);
+  });
+
+  it('is asked once, not twice: a model that has stalled would only be waited for again', async () => {
+    const review = reviewOf();
+    const test = stuck({ stopped: 0 });
+    const judged = await judge(review.input, review.ids, test, { signal: signal(), stepSeconds: 0.05 });
+    const stuckAsks = test.asked.filter((ask) => /Step: [^.]*Requirements/i.test(ask.user));
+    expect(stuckAsks.length).toBe(1);
+    expect(judged.kept).toHaveLength(1);
+  });
+
+  it('does not hold up a model that answers in time', async () => {
+    const review = reviewOf();
+    const judged = await judge(review.input, review.ids, model(judging()), {
+      signal: signal(),
+      stepSeconds: 5,
+    });
+    expect(judged.kept).toEqual([]);
+  });
+
+  it('is told apart from a cancel: stopping the run is not waited for, even by a model that ignores it', async () => {
+    const review = reviewOf();
+    const stop = new AbortController();
+    const run = judge(
+      review.input,
+      review.ids,
+      model(() => new Promise<string>(() => {})),
+      {
+        signal: stop.signal,
+        stepSeconds: 60,
+      },
+    );
+    setTimeout(() => stop.abort(), 20);
+    await expect(run).rejects.toThrow('cancelled');
+  });
+
+  it('waits for the time of one step to run out, not for what a stalled model might say later', async () => {
+    const review = reviewOf();
+    let late!: (text: string) => void;
+    const test = model(
+      (ask) =>
+        new Promise<string>((resolve) => {
+          if (/Step: [^.]*Requirements/i.test(ask.user)) late = resolve;
+          else resolve(judging()(ask));
+        }),
+    );
+    const judged = await judge(review.input, review.ids, test, { signal: signal(), stepSeconds: 0.05 });
+    // The reply that comes after the time was up changes nothing.
+    late(judging()(test.asked[0]!));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(judged.kept).toHaveLength(1);
+  });
+});
