@@ -1,7 +1,7 @@
 {
   "name": "aakar-workspace",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.3.0",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.30.1",

@@ -51,11 +51,12 @@ const MISSPELT = new Set(['aakaar', 'akaar', 'akar', 'aakkar', 'aaakar']);
 /**
  * The lines that write the name as a word other than the constant: `Aakar` or `AAKAR` typed out, or a misspelling.
  * The lowercase `aakar` is the command's name and the start of machine identifiers (`aakar.theme`, `.aakar`), and
- * names that run into other letters (`AakarDB`, `readAakar`) are code, not words a person reads.
+ * names that run into other letters (`AakarDB`, `readAakar`) are code, not words a person reads. A web address is an
+ * address, spelt as the place that holds it spells it (the repository in `package.json`), and is not read as words.
  */
 export function strayLines(text: string): string[] {
   return text.split('\n').filter((line) =>
-    (line.match(/[A-Za-z]+/g) ?? []).some((word) => {
+    (line.replace(/(?:git\+)?https?:\/\/\S+/g, '').match(/[A-Za-z]+/g) ?? []).some((word) => {
       const lower = word.toLowerCase();
       return (lower === 'aakar' && word !== 'aakar') || MISSPELT.has(lower);
     }),
@@ -93,5 +94,10 @@ describe('the app’s name', () => {
     expect(strayLines('the akar board')).toEqual(['the akar board']);
     expect(strayLines("aakar's boards")).toEqual([]);
     expect(strayLines("const KEY = 'aakar.theme'; await readAakar(text); new AakarDB()")).toEqual([]);
+    // An address is not words, but the words around it are.
+    expect(strayLines('"url": "git+https://github.com/Someone/Aakar.git",')).toEqual([]);
+    expect(strayLines('See https://github.com/Someone/Aakar for Aakar')).toEqual([
+      'See https://github.com/Someone/Aakar for Aakar',
+    ]);
   });
 });
