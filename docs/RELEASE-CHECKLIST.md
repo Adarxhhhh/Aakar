@@ -11,9 +11,9 @@ instead only if you want the local model and the command to mark a new generatio
 
 To release it, once `main` holds this work and `v1.2.1`:
 
-1. Make the three version numbers the same, `1.3.0`, in `package.json`, `apps/web/package.json` and
-   `packages/aakar/package.json` (the command's version follows the app's, D133). The app shows it under Settings,
-   About. Expect a conflict with `1.2.1`: take `1.3.0`.
+1. ☑ The three version numbers are the same, `1.3.0`, in `package.json`, `apps/web/package.json` and
+   `packages/aakar/package.json` (the command's version follows the app's, D133; D170). The app shows it under Settings,
+   About.
 2. Move the heading of [RELEASE-NOTES.md](RELEASE-NOTES.md) from "proposed, not tagged" to the date.
 3. `pnpm verify` and `pnpm audit` on your machine, and a green CI run on all three systems.
 4. Commit `Version 1.3.0`, and give that commit an annotated tag named `v1.3.0`, as the earlier versions have.
