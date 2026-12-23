@@ -52,7 +52,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 | Item | Summary                                                 | Phase | Needs you                 |
 | ---- | ------------------------------------------------------- | ----- | ------------------------- |
 | 1    | Draw, group, frame, bind, undo                          | 5     |                           |
-| 2    | 20 components in 5 minutes                              | 8     | a timed try               |
+| 2    | 20 components in 5 minutes                              | 8     | done, timed by hand       |
 | 3    | Boards, notes, reviews survive reload and round trips   | 12    |                           |
 | 4    | `.aakar` round trip (D11)                               | 6     |                           |
 | 5    | First judged step within about 2 min, cancel and resume | 17    | a model                   |
