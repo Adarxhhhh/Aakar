@@ -37,7 +37,7 @@ changed here).
 | 9   | AI comments cite ids or say "not shown"                 | ☑     | Invalid targets dropped (`events`, `explain` tests), **Not shown on the board** (`feedback.spec`)                                      |
 | 10  | Network allowlist                                       | ☑     | `network.spec.ts`                                                                                                                      |
 | 11  | No secrets stored or logged                             | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)                                                  |
-| 12  | Performance budgets, offline                            | ☐     | Met except two budgets that only `pnpm bench` shows: see below                                                                         |
+| 12  | Performance budgets, offline                            | ☑     | Tests, and `pnpm bench` on the maintainer's Mac on 23 December 2026: all 5 pass. See below                                             |
 | 13  | CI on three systems, installed app offline              | ☐     | Needs a GitHub repository and a Windows PC: see below                                                                                  |
 | 14  | `npx aakar` and global install                          | ☐     | Needs an npm account and a Windows PC (`docs/COMMAND.md`)                                                                              |
 | 15  | All 52 problems with no network                         | ☑     | Phase 14 tests                                                                                                                         |
@@ -58,10 +58,10 @@ the first visit, a board of 2,000 elements in a few megabytes of script heap (Ch
 and the 20 pictures were not tried), the page thread's cost of a save under 20 ms, a review's input in under 50 ms for
 500 elements, an engine step under 16 ms, and a full offline session (`performance.spec.ts`).
 
-Not shown here, because they need a graphics card and the maintainer's machine: **60 fps with 2,000 elements and 30
-with 10,000, and the pictures for a review in under a second.** Run `pnpm bench` once. Earlier phases measured these
-(phases 3 to 9 in `PLAN.md`), and the benchmark fails on its own thresholds. If it passes, tick item 12. Lighthouse is
-not set up.
+Shown by `pnpm bench`, which needs a graphics card, and was run on the maintainer's Mac on 23 December 2026 with all 5
+benchmarks passing: **60 fps with 2,000 elements (the budget is 55) and 30 with 10,000 (60 fps at 100%, 57 to 60 zoomed
+out), and the pictures for a review in under a second (about 60 ms).** The benchmark fails on its own thresholds. It runs
+beside a preview on 4173, since the bench's own server skips Vite's one-preview lock. Lighthouse is not set up.
 
 ## Section 15.5: the open-source release
 
@@ -99,8 +99,6 @@ not set up.
 provenance, and try `npx aakar` and `npm install -g aakar` in Command Prompt, PowerShell and the macOS Terminal.
 
 **Item 19: a stranger.** Follow [USABILITY.md](USABILITY.md), write down what you learn, and change what confused them.
-
-**Item 12.** Run `pnpm bench`, which needs your machine and a free port 4174.
 
 **The demo GIF.** Record the tour and a first check (about 20 seconds), save it as `docs/images/demo.gif` and add it to
 the README under the first picture.
