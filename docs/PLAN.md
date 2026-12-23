@@ -55,7 +55,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 | 2    | 20 components in 5 minutes                              | 8     | done, timed by hand       |
 | 3    | Boards, notes, reviews survive reload and round trips   | 12    |                           |
 | 4    | `.aakar` round trip (D11)                               | 6     |                           |
-| 5    | First judged step within about 2 min, cancel and resume | 17    | a model                   |
+| 5    | First judged step within about 2 min, cancel and resume | 17    | done, tried by hand       |
 | 6    | No key, password or remote AI                           | 19    |                           |
 | 7    | Copy-and-paste bridge                                   | 15    | a chat window             |
 | 8    | Self review                                             | 12    |                           |
@@ -71,7 +71,7 @@ An item is ticked in `PROMPT.md` only when its tests pass. Earliest phase for ea
 | 18   | Starting point card within 1 s                          | 10    |                           |
 | 19   | First-time user with no setup                           | 19    | a stranger to try it      |
 | 20   | Reworded board scores alike (the built-in check)        | 15    |                           |
-| 21   | Local model download and fallback                       | 17    | Chrome or WebGPU          |
+| 21   | Local model download and fallback                       | 17    | done, tried by hand       |
 | 22   | Network test with the local model                       | 18    |                           |
 | 23   | "Aakar" everywhere, one `APP_NAME`                      | 18    |                           |
 

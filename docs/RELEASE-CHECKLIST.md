@@ -30,7 +30,7 @@ changed here).
 | 2   | 20 components in 5 minutes                              | ☑     | Timed by the maintainer on 23 December 2026: under five minutes, palette and keyboard only; `components.spec.ts` builds the same chain |
 | 3   | Boards, notes, reviews survive reloads                  | ☑     | Phase 12 tests                                                                                                                         |
 | 4   | `.aakar` round trip                                     | ☑     | Phase 6 tests                                                                                                                          |
-| 5   | First judged step within about 2 min, cancel and resume | ☐     | Needs Chrome with WebGPU to time the Light size (phase 17; D168, D169)                                                                 |
+| 5   | First judged step within about 2 min, cancel and resume | ☑     | Tried by the maintainer on 23 December 2026 in desktop Chrome with WebGPU, on the Light size (phase 17; D168, D169)                    |
 | 6   | No key, password or remote AI                           | ☑     | `secrets.test.ts` (no field, no header), `pnpm check:bundle` (no vendor host or key field)                                             |
 | 7   | Copy-and-paste bridge                                   | ☑     | Phase 15, tried by the maintainer in a real chat                                                                                       |
 | 8   | Self review                                             | ☑     | Phase 12 tests                                                                                                                         |
@@ -46,7 +46,7 @@ changed here).
 | 18  | Starting point card within 1 s                          | ☑     | Phase 10 test                                                                                                                          |
 | 19  | A first-time user with no setup                         | ☐     | Needs a stranger: [USABILITY.md](USABILITY.md)                                                                                         |
 | 20  | Reworded board scores alike (the built-in check)        | ☑     | Phase 15, in the terms of D103. A local model's judgement can differ between runs (D168)                                               |
-| 21  | Local model download and fallback                       | ☐     | Needs Chrome with WebGPU to try Chrome's AI and the Light size                                                                         |
+| 21  | Local model download and fallback                       | ☑     | Tried by the maintainer on 23 December 2026 in desktop Chrome with WebGPU: Chrome's AI and the Light size                              |
 | 22  | Network test with the local model                       | ☑     | `network.spec.ts`                                                                                                                      |
 | 23  | "Aakar" everywhere, one `APP_NAME`                      | ☑     | `appName.test.ts`                                                                                                                      |
 
@@ -99,10 +99,6 @@ not set up.
 provenance, and try `npx aakar` and `npm install -g aakar` in Command Prompt, PowerShell and the macOS Terminal.
 
 **Item 19: a stranger.** Follow [USABILITY.md](USABILITY.md), write down what you learn, and change what confused them.
-
-**Items 5 and 21.** On a desktop Chrome with WebGPU, download the Light size
-and time **Submit for feedback** to the first judged step (about two minutes is expected; a step that takes three is left out), cancel and resume it; then try **Use Chrome's AI** (items 5 and 21),
-as [LOCAL-MODELS.md](LOCAL-MODELS.md) says.
 
 **Item 12.** Run `pnpm bench`, which needs your machine and a free port 4174.
 
