@@ -20,7 +20,9 @@ export default defineConfig({
   webServer: {
     command:
       `${web} build --mode bench --outDir dist-bench && ` +
-      `${web} preview --outDir dist-bench --host 127.0.0.1 --port ${PORT} --strictPort`,
+      // `--bypass-lock`: Vite refuses a second preview of the project while the one on 4173 runs. This one serves its
+      // own build on its own port, so the two do not meet.
+      `${web} preview --outDir dist-bench --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     cwd: '..',
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
