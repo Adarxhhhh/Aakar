@@ -123,9 +123,11 @@ export async function openPreflight(page: Page) {
 export async function add(page: Page, words: string) {
   const find = page.getByRole('searchbox', { name: 'Find a component' });
   // A key pressed just after a dialog closes can reach the page before it takes the focus back, so press again until
-  // the search is open, and never when it already is.
+  // the search has the focus, and never when it already has: a second press would be typed into it.
   await expect(async () => {
-    if (!(await find.isVisible())) await page.keyboard.press('/');
+    const focused =
+      (await find.count()) > 0 && (await find.evaluate((el) => el === el.ownerDocument.activeElement));
+    if (!focused) await page.keyboard.press('/');
     await expect(find).toBeFocused({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
   await find.fill(words);
