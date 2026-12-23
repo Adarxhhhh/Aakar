@@ -21,27 +21,33 @@ function describe(block) {
   }
 }
 
+/** Why a write should stop the worker at once, or null. */
+function writeFlag(input, worktree) {
+  // Both sides are resolved so that a worktree given in the form of one system's paths is judged on another's.
+  const root = path.resolve(worktree);
+  const target = path.resolve(root, input.file_path ?? input.notebook_path ?? '');
+  if (target !== root && !target.startsWith(root + path.sep)) return `writes outside the worktree: ${target}`;
+  const added = `${input.content ?? ''}\n${input.new_string ?? ''}`;
+  const forbidden = FORBIDDEN.find((pattern) => pattern.test(added) || pattern.test(target));
+  if (forbidden) return `writes forbidden text (${forbidden})`;
+  if (/\.(spec|test)\.[tj]sx?$/.test(target) && /\b(test|it|describe)\.only\(/.test(added))
+    return 'adds .only to a test';
+  if (/ \d\.[a-z]+$/.test(target)) return `creates a stray copy: ${path.basename(target)}`;
+  return null;
+}
+
 /** Why a tool call should stop the worker at once, or null. */
 export function redFlag(block, worktree) {
   const input = block.input ?? {};
-  if (['Edit', 'Write', 'NotebookEdit'].includes(block.name)) {
-    const target = path.resolve(worktree, input.file_path ?? input.notebook_path ?? '');
-    if (target !== worktree && !target.startsWith(worktree + path.sep))
-      return `writes outside the worktree: ${target}`;
-    const added = `${input.content ?? ''}\n${input.new_string ?? ''}`;
-    for (const pattern of FORBIDDEN)
-      if (pattern.test(added) || pattern.test(target)) return `writes forbidden text (${pattern})`;
-    if (/\.(spec|test)\.[tj]sx?$/.test(target) && /\b(test|it|describe)\.only\(/.test(added))
-      return 'adds .only to a test';
-    if (/ \d\.[a-z]+$/.test(target)) return `creates a stray copy: ${path.basename(target)}`;
-  }
-  if (block.name === 'Bash') {
-    const command = input.command ?? '';
-    if (/\bgit\s+push\b|\b(npm|pnpm)\s+publish\b|--no-verify|\bgit\s+tag\b/.test(command))
-      return `runs a forbidden command: ${clip(command, 80)}`;
-    // A command that merely names the forbidden word (a grep proving it is absent) is good work; the gate scans every
-    // diff, file name and commit message for it.
-  }
+  if (['Edit', 'Write', 'NotebookEdit'].includes(block.name)) return writeFlag(input, worktree);
+  // A command that merely names the forbidden word (a grep proving it is absent) is good work; the gate scans every
+  // diff, file name and commit message for it.
+  const command = input.command ?? '';
+  if (
+    block.name === 'Bash' &&
+    /\bgit\s+push\b|\b(npm|pnpm)\s+publish\b|--no-verify|\bgit\s+tag\b/.test(command)
+  )
+    return `runs a forbidden command: ${clip(command, 80)}`;
   return null;
 }
 
@@ -86,7 +92,9 @@ export function runClaude(options) {
   log.write(`${JSON.stringify({ type: 'orchestrator', at: stamp(), args: args.slice(0, -1), resume })}\n`);
 
   return new Promise((resolve) => {
-    const child = spawn(options.bin ?? 'claude', args, {
+    // A program may be given as a list, such as a runtime and a script for it, which also works where a script cannot run itself.
+    const [program, ...leading] = [options.bin ?? 'claude'].flat();
+    const child = spawn(program, [...leading, ...args], {
       cwd,
       env: envFor(cwd, options.env),
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -132,29 +140,35 @@ export function runClaude(options) {
       setTimeout(() => child.kill('SIGKILL'), 8000).unref();
     };
 
+    const onText = (text) => {
+      if (!text.trim()) return;
+      watch.say('text', oneLine(text));
+      talkedSinceTool += 1;
+      if (text.length > longest.length) longest = text;
+      if (text.length > 1500) lastBig = text;
+    };
+
+    const onToolUse = (block) => {
+      watch.say('tool', describe(block));
+      lastToolAt = Date.now();
+      talkedSinceTool = 0;
+      const key = `${block.name}:${JSON.stringify(block.input)}`;
+      repeats = key === lastCall ? repeats + 1 : 1;
+      lastCall = key;
+      const flag =
+        redFlag(block, watch.worktree) ??
+        (repeats >= watch.loopRepeat ? `repeats one call ${repeats} times: ${describe(block)}` : null);
+      if (flag) stop('redflag', flag);
+    };
+
     const handle = (event) => {
       if (event.type === 'rate_limit_event') {
         lastLimit = event.rate_limit_info;
         watch.limits?.(event.rate_limit_info);
       } else if (event.type === 'assistant') {
         for (const block of event.message?.content ?? []) {
-          if (block.type === 'text' && block.text.trim()) {
-            watch.say('text', oneLine(block.text));
-            talkedSinceTool += 1;
-            if (block.text.length > longest.length) longest = block.text;
-            if (block.text.length > 1500) lastBig = block.text;
-          }
-          if (block.type !== 'tool_use') continue;
-          watch.say('tool', describe(block));
-          lastToolAt = Date.now();
-          talkedSinceTool = 0;
-          const key = `${block.name}:${JSON.stringify(block.input)}`;
-          repeats = key === lastCall ? repeats + 1 : 1;
-          lastCall = key;
-          const flag =
-            redFlag(block, watch.worktree) ??
-            (repeats >= watch.loopRepeat ? `repeats one call ${repeats} times: ${describe(block)}` : null);
-          if (flag) stop('redflag', flag);
+          if (block.type === 'text') onText(block.text);
+          else if (block.type === 'tool_use') onToolUse(block);
         }
       } else if (event.type === 'result') {
         result = event;
@@ -183,9 +197,7 @@ export function runClaude(options) {
       log.write(`${JSON.stringify({ type: 'stderr', text: chunk.toString() })}\n`);
       if (stderr.length > 20000) stderr = stderr.slice(-10000);
     });
-    child.on('error', (error) =>
-      finish('error', `could not start ${options.bin ?? 'claude'}: ${error.message}`),
-    );
+    child.on('error', (error) => finish('error', `could not start ${program}: ${error.message}`));
     child.on('close', async () => {
       await sleep(50);
       if (stopping) return finish(stopping.reason, stopping.detail);

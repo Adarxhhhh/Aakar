@@ -5,7 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { REPO } from './config.mjs';
 import { redFlag, runClaude } from './claude.mjs';
 
-const WORKTREE = '/work/tree';
+// A folder that is the same on every system, so that the red-flag checks read the same paths everywhere.
+const WORKTREE = path.join(os.tmpdir(), 'work', 'tree');
 // The name that must never appear in a written file, kept in pieces so that it is not in this one.
 const OTHER = ['excali', 'draw'].join('');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orch-test-'));
@@ -15,13 +16,13 @@ afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 /** A stand-in for the `claude` program that prints the events a script gives it, then waits or exits. */
 function fake(name: string, lines: object[], then: 'exit' | 'hang' = 'exit') {
   const file = path.join(dir, name);
-  const body = `#!${process.execPath}
-process.stdin.resume();
+  const body = `process.stdin.resume();
 for (const line of ${JSON.stringify(lines)}) console.log(JSON.stringify(line));
 ${then === 'hang' ? 'setInterval(() => {}, 1000);' : 'process.exit(0);'}
 `;
-  fs.writeFileSync(file, body, { mode: 0o755 });
-  return file;
+  fs.writeFileSync(file, body);
+  // Run by the runtime that is running this, because a script cannot run itself on Windows.
+  return [process.execPath, file];
 }
 
 const tool = (name: string, input: object) => ({
@@ -38,7 +39,7 @@ const result = (extra: object = {}) => ({
   ...extra,
 });
 
-const go = (bin: string, watch: object = {}) =>
+const go = (bin: string[], watch: object = {}) =>
   runClaude({
     cwd: dir,
     prompt: 'go',

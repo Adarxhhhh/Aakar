@@ -113,9 +113,13 @@ export const button = (scope: Pick<Page, 'getByRole'>, name: string) =>
   scope.getByRole('button', { name, exact: true });
 
 export async function add(page: Page, words: string) {
-  await page.keyboard.press('/');
   const find = page.getByRole('searchbox', { name: 'Find a component' });
-  await expect(find).toBeFocused();
+  // A key pressed just after a dialog closes can reach the page before it takes the focus back, so press again until
+  // the search is open, and never when it already is.
+  await expect(async () => {
+    if (!(await find.isVisible())) await page.keyboard.press('/');
+    await expect(find).toBeFocused({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await find.fill(words);
   await find.press('Enter');
   await page.keyboard.press('Escape');
