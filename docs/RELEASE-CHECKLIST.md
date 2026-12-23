@@ -1,6 +1,6 @@
 # Release checklist
 
-`v1.3.0` is tagged on this machine and `main` is pushed. Nothing is published to npm. This is what is done, and what is for you.
+`v1.3.1` is the version to release (`v1.3.0` was tagged on a commit whose CI run was red, D171). `main` is pushed. Nothing is published to npm. This is what is done, and what is for you.
 
 ## Version proposal: 1.3.0
 

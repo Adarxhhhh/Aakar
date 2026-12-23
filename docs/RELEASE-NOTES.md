@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.3.1 (23 December 2026)
+
+1.3.0 with the fixes that CI and SonarCloud turned up after it was tagged. `v1.3.0` was tagged on a commit whose CI run
+was red, so take 1.3.1. There are no new features.
+
+- Code tidied to meet SonarCloud's limits (complexity, optional chains, a security rating), with the same behaviour.
+- Tests made steadier on Windows and in WebKit.
+- Two small fixes: the `/` key goes back to the component search only while that search does not have the focus, and a
+  board can be saved a moment after its first export.
+
 ## 1.3.0 (23 December 2026)
 
 Since 1.2.0. Everything here is built and tested; the `aakar` command is not on npm yet. See
