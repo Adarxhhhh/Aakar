@@ -329,6 +329,61 @@ function signalsOf(step: Step, context: Parameters<(typeof SIGNAL_CHECKS)[Signal
   );
 }
 
+/** A design that requests cannot get through, or that is wired wrongly, is held back: how far, and by what. */
+function capsOf(step: Step, input: ReviewInput, checks: ProblemChecks | undefined, drawing: boolean) {
+  const designed = drawing || step.checks.includes('deepDives');
+  const flows = checks ? checks.flows.map((flow) => matchFlow(flow.path, input.graph).value) : [];
+  const wrong = designed ? mistakes(input) : [];
+  const byPaths = designed ? pathCap(flows) : 4;
+  const byWiring = mistakeCap(wrong);
+  const problems = designed ? analysed(input).problems : [];
+  const byAnalysis = problemCap(problems);
+  return { wrong, problems, byPaths, byWiring, byAnalysis, cap: Math.min(byPaths, byWiring, byAnalysis) };
+}
+
+/** The checks sorted into those that count, the tips, those met, and those that fell short, in the order to say. */
+function sortChecks(
+  items: readonly Check[],
+  signals: ReadonlyMap<string, Check>,
+  content: boolean,
+  dives: number,
+) {
+  // Beside a list, the checks of tidiness are tips: offered last, and counted for nothing.
+  const isTip = (check: Check) => items.length > 0 && isForm(check);
+  const all = content ? [...items, ...signals.values()].filter((check) => !isTip(check)) : [...items];
+  const tips = content ? [...signals.values()].filter((check) => isTip(check) && check.value < 1) : [];
+  const met = all.filter((check) => check.value === 1);
+  const enoughDives =
+    items.filter((item) => item.group === 'deepDives').reduce((sum, item) => sum + item.value, 0) >= dives;
+  // Missing before partial, the problem's own before the general, and heavier before lighter.
+  const lacking = all
+    .filter((check) => check.value < 1 && !(check.group === 'deepDives' && enoughDives))
+    .sort(neediest);
+  return { isTip, all, tips, met, lacking };
+}
+
+/**
+ * What was done for this step. A component drawn while another step happened to be chosen is not writing for that
+ * step, so only the steps judged on the drawing count it.
+ */
+function ownOf(step: Step, corpus: Corpus, drawing: boolean) {
+  const counted = drawing || step.checks.includes('deepDives');
+  return [...corpus.board.filter((unit) => counted || !unit.part), ...corpus.notes].filter(
+    (unit) => unit.stepId === step.id,
+  );
+}
+
+/** A held-back step's blocker as the first thing suggested. */
+const blockerSuggestion = ({ title, detail, targets: aimed }: Blocker) => ({
+  id: '',
+  priority: 1 as const,
+  kind: 'change' as const,
+  title,
+  why: messages.whyHeld,
+  how: detail,
+  ...(aimed ? { targets: aimed } : {}),
+});
+
 function judge(
   step: Step,
   input: ReviewInput,
@@ -337,13 +392,8 @@ function judge(
   meaning: Judged0 | undefined,
 ): Judged {
   const units = inScope(corpus, step.id);
-  // What was done for this step. A component drawn while another step happened to be chosen is not
-  // writing for that step, so only the steps judged on the drawing count it.
   const drawing = step.checks.includes('components') || step.checks.includes('flows');
-  const counted = drawing || step.checks.includes('deepDives');
-  const own = [...corpus.board.filter((unit) => counted || !unit.part), ...corpus.notes].filter(
-    (unit) => unit.stepId === step.id,
-  );
+  const own = ownOf(step, corpus, drawing);
   const dives = DIVES[input.level];
   // Estimates count where the framework asks whether they were made.
   const estimated = step.criteria.find((criterion) => criterion.signals.includes('estimates'))?.id;
@@ -359,15 +409,7 @@ function judge(
     step.checks.includes('estimates') && !input.lints.some((lint) => lint.id === 'estimates_missing');
   const content = own.length > 0 || (drawing && input.graph.nodes.length > 0) || estimating;
 
-  // A design that requests cannot get through, or that is wired wrongly, is held back.
-  const designed = drawing || step.checks.includes('deepDives');
-  const flows = checks ? checks.flows.map((flow) => matchFlow(flow.path, input.graph).value) : [];
-  const wrong = designed ? mistakes(input) : [];
-  const byPaths = designed ? pathCap(flows) : 4;
-  const byWiring = mistakeCap(wrong);
-  const problems = designed ? analysed(input).problems : [];
-  const byAnalysis = problemCap(problems);
-  const cap = Math.min(byPaths, byWiring, byAnalysis);
+  const { wrong, problems, byPaths, byWiring, byAnalysis, cap } = capsOf(step, input, checks, drawing);
 
   const marked = criteria.map(({ id }) => {
     const wanted = step.criteria.find((criterion) => criterion.id === id)?.signals ?? [];
@@ -388,17 +430,7 @@ function judge(
 
   const blockers = content ? blockersFor(drawing, wrong, problems, hold) : [];
 
-  // Beside a list, the checks of tidiness are tips: offered last, and counted for nothing.
-  const isTip = (check: Check) => items.length > 0 && isForm(check);
-  const all = content ? [...items, ...signals.values()].filter((check) => !isTip(check)) : items;
-  const tips = content ? [...signals.values()].filter((check) => isTip(check) && check.value < 1) : [];
-  const met = all.filter((check) => check.value === 1);
-  const enoughDives =
-    items.filter((item) => item.group === 'deepDives').reduce((sum, item) => sum + item.value, 0) >= dives;
-  // Missing before partial, the problem's own before the general, and heavier before lighter.
-  const lacking = all
-    .filter((check) => check.value < 1 && !(check.group === 'deepDives' && enoughDives))
-    .sort(neediest);
+  const { isTip, all, tips, met, lacking } = sortChecks(items, signals, content, dives);
 
   const score = stepScore(scored, criteria);
   let coverage: StepEvent['coverage'] = 'none';
@@ -427,15 +459,7 @@ function judge(
         ? [...blockers, ...lacking.map(gap)].slice(0, LIMITS.gaps)
         : [{ id: '', severity: 'major', title: messages.empty.title, detail: messages.empty.detail }],
       suggestions: [
-        ...blockers.map(({ title, detail, ...rest }) => ({
-          id: '',
-          priority: 1 as const,
-          kind: 'change' as const,
-          title,
-          why: messages.whyHeld,
-          how: detail,
-          ...('targets' in rest ? { targets: rest.targets } : {}),
-        })),
+        ...blockers.map(blockerSuggestion),
         ...(content ? [...lacking, ...tips] : [...items, ...signals.values()]).map((check, index) => {
           const suggestion = suggestionOf(check, index + blockers.length);
           return isTip(check) ? { ...suggestion, priority: 3 as const } : suggestion;
