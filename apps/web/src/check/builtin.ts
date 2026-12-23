@@ -368,24 +368,25 @@ function judge(
   const problems = designed ? analysed(input).problems : [];
   const byAnalysis = problemCap(problems);
   const cap = Math.min(byPaths, byWiring, byAnalysis);
-  let held = false;
-  let wired = false;
-  let analysing = false;
 
-  const scored = criteria.map(({ id }) => {
+  const marked = criteria.map(({ id }) => {
     const wanted = step.criteria.find((criterion) => criterion.id === id)?.signals ?? [];
     const general = wanted.map((signal) => signals.get(signal)!);
     const weighed = weigh(id, items, known, general);
-    if (!content) return { id, score: 0, evidence: messages.evidence.nothing };
-    const judgedOn = [...weighed.own, ...weighed.rest];
+    if (!content) return { id, earned: 0, score: 0, evidence: messages.evidence.nothing };
     const earned = criterionScore(weighed, input.level);
-    held ||= earned > byPaths;
-    wired ||= earned > byWiring;
-    analysing ||= earned > byAnalysis;
-    return { id, score: Math.min(earned, cap), evidence: evidence(judgedOn) };
+    const judgedOn = [...weighed.own, ...weighed.rest];
+    return { id, earned, score: Math.min(earned, cap), evidence: evidence(judgedOn) };
   });
+  const scored = marked.map(({ id, score, evidence: why }) => ({ id, score, evidence: why }));
+  // Whether any criterion would have been marked higher but for a cap.
+  const hold = {
+    held: marked.some(({ earned }) => earned > byPaths),
+    wired: marked.some(({ earned }) => earned > byWiring),
+    analysing: marked.some(({ earned }) => earned > byAnalysis),
+  };
 
-  const blockers = content ? blockersFor(drawing, wrong, problems, { held, wired, analysing }) : [];
+  const blockers = content ? blockersFor(drawing, wrong, problems, hold) : [];
 
   // Beside a list, the checks of tidiness are tips: offered last, and counted for nothing.
   const isTip = (check: Check) => items.length > 0 && isForm(check);
