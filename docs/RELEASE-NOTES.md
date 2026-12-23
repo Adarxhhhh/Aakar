@@ -1,9 +1,9 @@
 # Release notes
 
-## 1.3.0 (proposed, not tagged)
+## 1.3.0 (23 December 2026)
 
-Since 1.2.0. Everything here is built and tested; nothing is published. See [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)
-for what is left to do before this is tagged.
+Since 1.2.0. Everything here is built and tested; the `aakar` command is not on npm yet. See
+[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) for what is left to do.
 
 ### New
 
