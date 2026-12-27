@@ -100,7 +100,11 @@ export function InterviewPanel({
       ref={aside}
       className={styles.panel}
       aria-label={t('interview.panel')}
-      onPointerDownCapture={() => setAway((now) => (now.used ? now : { ...now, used: true }))}
+      // A press on Style does not count: it is already what the selection asks for, and counting it would
+      // swap in the tab asked for last, taking the pressed button away before the click reaches it.
+      onPointerDownCapture={() => {
+        if (view !== 'style') setAway((now) => (now.used ? now : { ...now, used: true }));
+      }}
       style={{ '--panel-width': `${panel.width}px` } as CSSProperties}
     >
       <div // NOSONAR: a splitter takes focus and arrow keys, as ARIA describes it; an <hr> takes neither

@@ -177,6 +177,33 @@ test('the panel beside the board follows what is selected: the style of it, or e
   await expect(panel.getByRole('tab', { name: 'Problem' })).toHaveAttribute('aria-selected', 'true');
 });
 
+test('a press on a style option stays on Style, whichever tab was last asked for', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await start(page);
+  const panel = page.getByRole('complementary', { name: 'Interview notes' });
+  const tab = (name: string) => panel.getByRole('tab', { name });
+  // Problem is the tab asked for, as it is on a new board made from a problem.
+  await tab('Problem').click();
+  // A press on the board hands the panel back to what is selected.
+  await canvas(page).click({ position: { x: 300, y: 80 } });
+
+  await add(page, 'service');
+  await select(page);
+  await expect(tab('Style')).toHaveAttribute('aria-selected', 'true');
+  await style(page).getByRole('button', { name: 'Solid' }).first().click();
+  await expect(tab('Style')).toHaveAttribute('aria-selected', 'true');
+  await expect(style(page).getByRole('button', { name: 'Solid' }).first()).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // Gone to by choice and come back from, Style still holds.
+  await tab('Problem').click();
+  await tab('Style').click();
+  await style(page).getByRole('button', { name: 'Red: #ffc9c9' }).click();
+  await expect(tab('Style')).toHaveAttribute('aria-selected', 'true');
+});
+
 test('fits a phone: the wheel fills the width and gets out of the way, and style is one button', async ({
   page,
 }) => {
