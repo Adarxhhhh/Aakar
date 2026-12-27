@@ -1,6 +1,6 @@
 # Release checklist
 
-`v1.3.2` is the version to release (`v1.3.0` was tagged on a commit whose CI run was red, D171; `v1.3.1` has a name npm refused, D172). `main` is pushed, and `@adarxhhhh/aakar` 1.3.2 was published to npm on 23 December 2026. This is what is done, and what is for you.
+`v1.4.0` is the version to release. `main` is pushed; npm still has `@adarxhhhh/aakar` 1.3.2, published on 23 December 2026, until 1.4.0 is published. (`v1.3.0` was tagged on a commit whose CI run was red, D171; `v1.3.1` has a name npm refused, D172.) This is what is done, and what is for you.
 
 ## Version proposal: 1.3.0
 
@@ -39,7 +39,7 @@ changed here).
 | 11  | No secrets stored or logged                             | ☑     | `secrets.test.ts` and `secrets.spec.ts` (storage, console, headers, exports, reviews)                                                                              |
 | 12  | Performance budgets, offline                            | ☑     | Tests, and `pnpm bench` on the maintainer's Mac on 23 December 2026: all 5 pass. See below                                                                         |
 | 13  | CI on three systems, installed app offline              | ☐     | Repository pushed and private reporting on (23 December 2026). CI is green on all three (run 38). Open: Windows and Linux pictures, the offline install: see below |
-| 14  | `npx @adarxhhhh/aakar` and global install               | ☐     | Published as 1.3.2 and run from the registry on the maintainer's Mac; still to try in Windows Command Prompt and PowerShell (`docs/COMMAND.md`)                    |
+| 14  | `npx @adarxhhhh/aakar` and global install               | ☑     | Published as 1.3.2 on 23 December 2026. Tried by the maintainer on the macOS Terminal and on Windows: `npx @adarxhhhh/aakar` worked on both (`docs/COMMAND.md`)    |
 | 15  | All 52 problems with no network                         | ☑     | Phase 14 tests                                                                                                                                                     |
 | 16  | WCAG 2.2 AA, keyboard path                              | ☑     | `accessibility.spec.ts`: every key screen in both themes, 200% text, a keyboard-only path                                                                          |
 | 17  | Licences green, documents present                       | ☑     | `pnpm check:licenses`, `scripts/documents.test.ts`. Confirm the licence step in the first CI run                                                                   |
@@ -98,8 +98,7 @@ beside a preview on 4173, since the bench's own server skips Vite's one-preview 
 
 **Item 14: the command.** ☑ `@adarxhhhh/aakar` 1.3.2 was published from the maintainer's laptop on 23 December 2026
 (MIT, no provenance, which only CI can give), and `latest` points at it. ☑ Tried from the registry in the macOS
-Terminal. ☐ Still to try, following [COMMAND.md](COMMAND.md), "Publishing it", step 5: `npx @adarxhhhh/aakar` and
-`npm install -g @adarxhhhh/aakar` in Windows Command Prompt and PowerShell.
+Terminal. ☑ Tried on Windows by the maintainer: `npx @adarxhhhh/aakar` worked.
 
 **Item 19: a stranger.** Follow [USABILITY.md](USABILITY.md), write down what you learn, and change what confused them.
 

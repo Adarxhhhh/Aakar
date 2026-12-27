@@ -49,10 +49,10 @@ pnpm check:command         # packs it, unpacks it elsewhere, runs it, asks it th
 ## Publishing it (the maintainer's)
 
 `@adarxhhhh/aakar` 1.3.2 was published on 23 December 2026 from the maintainer's laptop, so without provenance (step 4).
-Tried so far from the registry in the macOS Terminal; the Windows checks of step 5 are still to do. Nothing in the
+Tried from the registry in the macOS Terminal and on Windows, where `npx @adarxhhhh/aakar` worked (step 5). Nothing in the
 repository publishes by itself. For the next version:
 
-1. Check that the name is free: `npm view @adarxhhhh/aakar` should say not found. The plain name `aakar` was refused by npm
+1. Check that the version is new: `npm view @adarxhhhh/aakar versions` should not list it. The plain name `aakar` was refused by npm
    as too similar to `faker` (D172), so the package is published under the maintainer's scope. The command you type is
    still `aakar`. If the scope or name has to change, so do the `npx` and `npm install -g` lines in `README.md` and
    `packages/aakar/README.md`.

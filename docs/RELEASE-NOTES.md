@@ -1,5 +1,23 @@
 # Release notes
 
+## 1.4.0 (26 December 2026)
+
+Since 1.3.2.
+
+### Changed
+
+- **Text boxes count as explanations.** The folder, `.zip` and copy-and-paste prompt now say that every text box is
+  part of your explanation, whether or not it names its topic, touches a part or was written during a step. A box is
+  no longer exported with a default step, and is never cut from a large board.
+- **The built-in check reads a remark with what it is about:** the part it is on, or its deep-dive frame. A deep dive
+  explained on the board counts even with no step chosen.
+- **The local model sees more of what you wrote:** up to 2,000 characters of remarks, in place of six of 80
+  characters each, and the notes typed into a part's details.
+
+### Fixed
+
+- Pressing an option on the Style tab no longer jumps to another tab.
+
 ## 1.3.2 (23 December 2026)
 
 1.3.1 under a name npm accepts. npm refused the package name `aakar` (too similar to `faker`), so the command is
