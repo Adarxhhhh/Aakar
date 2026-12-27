@@ -78,6 +78,23 @@ describe('the sentence model', () => {
     expect(best).toBe(item);
   });
 
+  // Explanations that name neither their topic nor the part they are written on.
+  it.each([
+    ['rate-limiter', 'deepDives.atomicity', 'Redis counter', 'the read and the add happen as one step'],
+    [
+      'distributed-cache',
+      'deepDives.eviction',
+      'Node memory',
+      'the oldest unused ones are thrown away when full',
+    ],
+  ])('%s: a remark for %s is nearer with what it is about', async (problem, item, part, said) => {
+    const embed = await nodeEmbedder();
+    const rows = similarities(vectorsOf(problem).items, await embed([said, `${part}: ${said}`]));
+    const [bare, told] = rows[item]!;
+    expect(told!).toBeGreaterThan(bare! + 0.1);
+    expect(told!).toBeGreaterThanOrEqual(PARTIAL + MARGIN);
+  });
+
   it('finds nothing near in words about something else', async () => {
     const embed = await nodeEmbedder();
     const rows = similarities(vectorsOf('bitly').items, await embed(['the weather is nice today']));

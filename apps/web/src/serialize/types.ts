@@ -52,6 +52,8 @@ export interface GraphAnnotation {
   id: string;
   text: string;
   attachedTo?: string;
+  /** The smallest frame it stands in. */
+  zoneId?: string;
   stepId?: string;
 }
 

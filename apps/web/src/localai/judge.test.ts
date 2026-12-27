@@ -4,6 +4,7 @@ import { goodBoard, thinBoard } from '../check/testing.ts';
 import { recordOf } from '../review/build.ts';
 import { stepEvents } from '../review/events.ts';
 import { buildReview, type Review } from '../serialize/reviewInput.ts';
+import { sketch } from '../serialize/testing.ts';
 import { judge, judgedEvents } from './judge.ts';
 import { MOST_CHARS, hasContent, judgeAsk } from './prompt.ts';
 import { firstObject, readJudgement, stripThinking } from './reply.ts';
@@ -161,6 +162,32 @@ describe('what the model is asked', () => {
       const ask = judgeAsk(input, step.id);
       expect(ask.system.length + ask.user.length).toBeLessThanOrEqual(MOST_CHARS);
     }
+  });
+});
+
+describe('explanations on the board', () => {
+  const why = 'because reads far outnumber writes and a short delay is fine for them';
+
+  it('reach the model whole, named for the part they are about', () => {
+    const s = sketch();
+    s.box(0, 0, 'Redis', { kind: 'cache', notes: 'Entries leave after a day' });
+    const long = `${why} ${'and more '.repeat(3)}`;
+    // Lying over the box, which puts the words on it.
+    s.text(80 - long.length * 4.5, 30, long);
+    for (let i = 0; i < 9; i++) s.text(i * 400, 600, `remark ${i}`);
+    const { user } = judgeAsk(reviewOf(s.board()).input, 'high_level_design');
+    expect(user).toMatch(/- a1 on n1 "Redis": because reads far outnumber writes .*and more and more/);
+    expect(user).toContain('- n1 "Redis": Entries leave after a day');
+    expect(user).toContain('remark 8');
+    expect(user.endsWith('Judge this step. Write the JSON.')).toBe(true);
+  });
+
+  it('share the room between them, and say how many are left out', () => {
+    const s = sketch();
+    for (let i = 0; i < 80; i++) s.text(0, i * 200, `${why} ${i} `.repeat(6));
+    const ask = judgeAsk(reviewOf(s.board()).input, 'high_level_design');
+    expect(ask.system.length + ask.user.length).toBeLessThanOrEqual(MOST_CHARS);
+    expect(ask.user).toMatch(/\(\d+ more not shown\)/);
   });
 });
 

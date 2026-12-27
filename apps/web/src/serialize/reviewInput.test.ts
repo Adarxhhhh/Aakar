@@ -87,10 +87,10 @@ describe('the input', () => {
     expect(least.graph.nodes[0]).not.toHaveProperty('pos');
 
     const most = compact(full, 1);
-    expect(most.meta?.compaction).toEqual(['positions', 'notes', 'annotations']);
+    expect(most.meta?.compaction).toEqual(['positions', 'notes']);
     expect(most.notes.high_level_design!.summary).toHaveLength(200);
-    expect(most.graph.annotations).toHaveLength(20);
-    expect(most.graph.annotations[0]!.text).toHaveLength(100);
+    // Text boxes are never cut, however small the target.
+    expect(most.graph.annotations).toEqual(full.graph.annotations);
   });
 
   it('is built for 500 elements well inside 50 ms', () => {

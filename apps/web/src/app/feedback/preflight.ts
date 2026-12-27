@@ -47,9 +47,11 @@ export function stepsWithContent(input: ReviewInput): Set<string> {
   const framework = frameworkOf(input.framework.id);
   const sections = input.notes as Record<string, unknown>;
   const { nodes, edges, zones, annotations } = input.graph;
-  const tagged = new Set(
-    [...nodes, ...edges, ...annotations].flatMap((one) => (one.stepId ? [one.stepId] : [])),
-  );
+  const tagged = new Set([
+    ...[...nodes, ...edges].flatMap((one) => (one.stepId ? [one.stepId] : [])),
+    // Words with no step chosen are counted where the built-in check counts them.
+    ...annotations.map((one) => one.stepId ?? framework.untaggedStepId),
+  ]);
   const estimated = !input.lints.some((lint) => lint.id === 'estimates_missing');
   return new Set(
     framework.steps

@@ -370,8 +370,7 @@
     "annotations": [
       {
         "id": "a1",
-        "text": "Codes are base62 of a counter",
-        "stepId": "high_level_design"
+        "text": "Codes are base62 of a counter"
       }
     ],
     "flowSummary": "client_web -> load_balancer -> service -> cache, stream_log -> worker -> db_key_value; service -> coordination",

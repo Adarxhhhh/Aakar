@@ -434,9 +434,20 @@ export function buildSceneGraph(source: GraphSource): BuiltGraph {
     const id = noteIds.get(shape.id)!;
     const under = smallest(nodePlaces.at(centre(boundsOf(shape))), (node) => node.id !== shape.id);
     const about = attached.get(id) ?? (under && nodeIds.get(under.id));
+    const zone = smallest(framesOf(shape), () => true);
     const own = shape.type === 'text' ? shape.originalText.trim() : '';
     const text = words.get(shape.id) ?? own;
-    return { id, text, ...(about ? { attachedTo: about } : {}), stepId: stepOf(shape) };
+    // A remark is given a step only where one was chosen as it was written, or a deep-dive frame holds it:
+    // left to the usual step, a reader would take it to be about nothing else.
+    const step = stepOf(shape);
+    const chosen = step !== source.framework.untaggedStepId || shape.customData?.stepId === step;
+    return {
+      id,
+      text,
+      ...(about ? { attachedTo: about } : {}),
+      ...(zone ? { zoneId: zoneIds.get(zone.id)! } : {}),
+      ...(chosen ? { stepId: step } : {}),
+    };
   });
 
   return {

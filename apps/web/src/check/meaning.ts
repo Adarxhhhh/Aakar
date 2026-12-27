@@ -58,6 +58,12 @@ export function meaningUnits(corpus: Corpus): MeaningUnit[] {
   };
   for (const unit of corpus.board) add(unit.text, unit);
   for (const unit of corpus.notes) for (const part of sentences(unit.text)) add(part, unit);
+  // A remark again, sentence by sentence, with what it is about named first, since it may not say so itself.
+  // Last, so that a very full board gives these up before anything as written.
+  for (const unit of corpus.board) {
+    if (unit.diagram) continue;
+    for (const part of sentences(unit.text)) add(unit.about ? `${unit.about}: ${part}` : part, unit);
+  }
   return units.slice(0, MOST_UNITS);
 }
 

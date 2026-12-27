@@ -1,6 +1,6 @@
 /** Every piece of wording on a board and in its notes, and where each came from. */
 import type { Framework } from '../interview/frameworks.ts';
-import type { ReviewInput } from '../serialize/types.ts';
+import type { ReviewInput, SceneGraph } from '../serialize/types.ts';
 import { searchable } from './words.ts';
 
 export interface Unit {
@@ -15,7 +15,9 @@ export interface Unit {
   diagram: boolean;
   /** Names a part of the design or a link between parts, and is not something written about it. */
   part?: boolean;
-  /** The whole of what it belongs to: a row of the notes, or a deep-dive frame. */
+  /** For a remark: the words of the part, arrow or frame it is about, which it need not repeat. */
+  about?: string;
+  /** The whole of what it belongs to: a row of the notes, a part with its remarks, or a deep-dive frame. */
   passage?: { words: string; text: string };
 }
 
@@ -60,6 +62,48 @@ const unit = (text: string, extra: Partial<Unit>): Unit => ({
   words: searchable(text),
 });
 
+const joined = (units: readonly Unit[], ids: ReadonlySet<string>) =>
+  units
+    .filter((one) => ids.has(one.ref!))
+    .map((one) => one.text)
+    .join('. ');
+
+/**
+ * What is read as one explanation, by the id of each element in it: a part or arrow with the remarks on it, so
+ * that a remark need not name what it is about, and everything standing in one deep-dive frame.
+ */
+function passagesOf({ annotations, zones }: SceneGraph, board: readonly Unit[]) {
+  const found = new Map<string, Unit['passage']>();
+  const read = (ids: ReadonlySet<string>) => {
+    const text = joined(board, ids);
+    for (const id of ids) found.set(id, { text, words: searchable(text) });
+  };
+  const remarks = new Map<string, string[]>();
+  for (const { id, attachedTo } of annotations) {
+    if (attachedTo) remarks.set(attachedTo, [...(remarks.get(attachedTo) ?? []), id]);
+  }
+  for (const [part, ids] of remarks) read(new Set([part, ...ids]));
+  for (const zone of zones) {
+    if (zone.kind !== 'deep_dive') continue;
+    const inside = new Set([zone.id, ...zone.members]);
+    for (const note of annotations) {
+      if (note.zoneId === zone.id || inside.has(note.attachedTo!)) inside.add(note.id);
+    }
+    read(inside);
+  }
+  return found;
+}
+
+/** The words of what each remark is about, or else of the frame it stands in. */
+function subjects({ annotations }: SceneGraph, board: readonly Unit[]) {
+  return new Map(
+    annotations.flatMap(({ id, attachedTo, zoneId }) => {
+      const words = joined(board, new Set([attachedTo ?? zoneId ?? '']));
+      return words ? [[id, words] as const] : [];
+    }),
+  );
+}
+
 export function corpusOf({ graph, notes }: ReviewInput, framework: Framework): Corpus {
   const said = (parts: readonly (string | undefined)[], extra: Partial<Unit>): Unit[] => {
     const text = parts.filter(Boolean).join(' ');
@@ -84,24 +128,20 @@ export function corpusOf({ graph, notes }: ReviewInput, framework: Framework): C
       }),
     ),
     ...graph.zones.flatMap((zone) => said([zone.name], { ref: zone.id, diagram: true })),
-    ...graph.annotations.flatMap((note) => said([note.text], { ref: note.id, stepId: note.stepId })),
+    ...graph.annotations.flatMap((note) =>
+      said([note.text], { ref: note.id, stepId: note.stepId ?? framework.untaggedStepId }),
+    ),
   ];
-  // What stands in one deep-dive frame is read together.
-  const framed = new Map<string, Unit['passage']>();
-  for (const zone of graph.zones) {
-    if (zone.kind !== 'deep_dive') continue;
-    const inside = new Set([zone.id, ...zone.members]);
-    const text = board
-      .filter((one) => inside.has(one.ref!))
-      .map((one) => one.text)
-      .join('. ');
-    for (const id of inside) framed.set(id, { text, words: searchable(text) });
-  }
+  const together = passagesOf(graph, board);
+  const about = subjects(graph, board);
   const sections = notes as Record<string, unknown>;
   const written = framework.steps.flatMap(({ id }) =>
     [...passages(sections[id]), ...passages(notes.custom?.[id])].map(({ text, passage }) =>
       unit(text, { stepId: id, passage: { text: passage, words: searchable(passage) } }),
     ),
   );
-  return { board: board.map((one) => ({ ...one, passage: framed.get(one.ref!) })), notes: written };
+  return {
+    board: board.map((one) => ({ ...one, passage: together.get(one.ref!), about: about.get(one.ref!) })),
+    notes: written,
+  };
 }

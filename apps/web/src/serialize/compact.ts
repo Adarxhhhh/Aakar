@@ -5,8 +5,6 @@ import type { ReviewInput } from './types.ts';
 /** The target for a copy-and-paste prompt. */
 export const COMPACT_TOKENS = 12_000;
 const NOTE = 200;
-const ANNOTATION = 100;
-const ANNOTATIONS = 20;
 
 /** Roughly four characters to a token. Pictures are counted apart. */
 export const estimateTokens = (input: ReviewInput): number =>
@@ -21,7 +19,10 @@ function shortened<T>(value: T): T {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shortened(item)])) as T;
 }
 
-/** In the order things are given up, each with the name it is recorded under. */
+/**
+ * In the order things are given up, each with the name it is recorded under. The text boxes on the board are
+ * never among them: they are where a candidate explains the design.
+ */
 const STEPS: readonly [string, (input: ReviewInput) => ReviewInput][] = [
   [
     'positions',
@@ -40,18 +41,6 @@ const STEPS: readonly [string, (input: ReviewInput) => ReviewInput][] = [
         nodes: input.graph.nodes.map((node) =>
           node.notes ? { ...node, notes: cut(node.notes, NOTE) } : node,
         ),
-      },
-    }),
-  ],
-  [
-    'annotations',
-    (input) => ({
-      ...input,
-      graph: {
-        ...input.graph,
-        annotations: input.graph.annotations
-          .slice(0, ANNOTATIONS)
-          .map((note) => ({ ...note, text: cut(note.text, ANNOTATION) })),
       },
     }),
   ],

@@ -407,7 +407,11 @@ function judge(
   // Whether anything was done for this step at all.
   const estimating =
     step.checks.includes('estimates') && !input.lints.some((lint) => lint.id === 'estimates_missing');
-  const content = own.length > 0 || (drawing && input.graph.nodes.length > 0) || estimating;
+  // A deep dive explained on the board was worked through, whichever step was chosen as it was written.
+  const dived = items.some(
+    (item) => item.group === 'deepDives' && item.value > 0 && item.explained?.counts === 1,
+  );
+  const content = own.length > 0 || (drawing && input.graph.nodes.length > 0) || estimating || dived;
 
   const { wrong, problems, byPaths, byWiring, byAnalysis, cap } = capsOf(step, input, checks, drawing);
 
@@ -460,7 +464,10 @@ function judge(
         : [{ id: '', severity: 'major', title: messages.empty.title, detail: messages.empty.detail }],
       suggestions: [
         ...blockers.map(blockerSuggestion),
-        ...(content ? [...lacking, ...tips] : [...items, ...signals.values()]).map((check, index) => {
+        ...(content
+          ? [...lacking, ...tips]
+          : [...items, ...signals.values()].filter((one) => one.value < 1)
+        ).map((check, index) => {
           const suggestion = suggestionOf(check, index + blockers.length);
           return isTip(check) ? { ...suggestion, priority: 3 as const } : suggestion;
         }),

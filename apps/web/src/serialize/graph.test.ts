@@ -90,9 +90,25 @@ describe('nodes', () => {
     expect(graph.edges).toEqual([]);
     expect(loose).toEqual([]);
     expect(graph.annotations).toEqual([
-      { id: 'a1', text: 'Is this needed?', attachedTo: 'n1', stepId: 'high_level_design' },
-      { id: 'a2', text: 'Read path first', stepId: 'high_level_design' },
+      { id: 'a1', text: 'Is this needed?', attachedTo: 'n1' },
+      { id: 'a2', text: 'Read path first' },
     ]);
+  });
+
+  it('names a step for words only where one was chosen, or a deep-dive frame holds them', () => {
+    const s = sketch();
+    s.text(0, 0, 'Loose');
+    s.text(0, 300, 'Tagged', { step: 'api' });
+    s.text(0, 600, 'Chosen', { step: 'high_level_design' });
+    s.frame(400, 0, 400, 400, 'Hot links', { step: 'deep_dives' });
+    s.text(420, 100, 'Framed');
+    const steps = graphOf(s).graph.annotations.map((note) => [note.text, note.stepId]);
+    expect(Object.fromEntries(steps)).toEqual({
+      Loose: undefined,
+      Tagged: 'api',
+      Chosen: 'high_level_design',
+      Framed: 'deep_dives',
+    });
   });
 
   it('counts words that an arrow joins as a node', () => {

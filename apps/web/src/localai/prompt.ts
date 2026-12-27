@@ -66,6 +66,58 @@ interface Size {
   edges: number;
   anchor: number;
 }
+/** Characters given to the remarks on the board in all, and to any one of them. */
+const REMARKS = 2000;
+const REMARK = 400;
+
+/**
+ * The remarks written on the board, each with what it is about, in no more than `room` characters. Those of the
+ * step come first. The room is shared out so that one long remark does not push the others off.
+ */
+export function remarksOf(input: ReviewInput, stepId: string, room: number): string {
+  const { nodes, edges, zones, annotations } = input.graph;
+  const label = new Map(nodes.map((node) => [node.id, shorten(node.label, 30)]));
+  const names = new Map([
+    ...nodes.map((node) => [node.id, `"${label.get(node.id)}"`] as const),
+    ...edges.map((edge) => [edge.id, `"${label.get(edge.from)}" to "${label.get(edge.to)}"`] as const),
+    ...zones.map((zone) => [zone.id, `"${shorten(zone.name, 30)}"`] as const),
+  ]);
+  const own = [
+    ...annotations.map((one) => ({
+      id: one.id,
+      about: one.attachedTo ?? one.zoneId,
+      words: one.text,
+      step: one.stepId,
+    })),
+    // What was written in a part's own details is an explanation of it too.
+    ...nodes.flatMap((node) =>
+      node.notes ? [{ id: node.id, about: undefined, words: node.notes, step: node.stepId }] : [],
+    ),
+  ].sort((a, b) => Number(b.step === stepId) - Number(a.step === stepId));
+  if (!own.length) return '';
+
+  const heads = own.map(({ id, about }) => {
+    const on = about ? ` on ${about} ${names.get(about)}` : '';
+    return names.has(id) ? `- ${id} ${names.get(id)}: ` : `- ${id}${on}: `;
+  });
+  const LEAST = 60;
+  let left = Math.min(room, REMARKS) - 80;
+  let count = 0;
+  while (count < own.length && left >= heads[count]!.length + LEAST) left -= heads[count++]!.length + LEAST;
+  if (!count) return '';
+  // What the short ones do not use goes to the long ones.
+  let spare = left;
+  const most = new Array<number>(count);
+  const order = [...most.keys()].sort((a, b) => own[a]!.words.length - own[b]!.words.length);
+  order.forEach((at, done) => {
+    most[at] = Math.min(REMARK, LEAST + Math.floor(spare / (count - done)));
+    spare -= Math.max(0, Math.min(own[at]!.words.length, most[at]) - LEAST);
+  });
+  const lines = own.slice(0, count).map((one, i) => `${heads[i]}${shorten(one.words, most[i]!)}`);
+  const unshown = own.length > count ? `\n(${own.length - count} more not shown)` : '';
+  return `Explanations the candidate wrote on the board:\n${lines.join('\n')}${unshown}`;
+}
+
 /** Fewer words and fewer parts, until the whole of it fits. */
 const SIZES: readonly Size[] = [
   { notes: 700, nodes: 40, edges: 50, anchor: 300 },
@@ -138,22 +190,22 @@ export function judgeAsk(input: ReviewInput, stepId: string): JudgeAsk {
             .map((zone) => `${zone.id} "${shorten(zone.name, 30)}": ${zone.members.slice(0, 8).join(' ')}`)
             .join('; ')}`
         : '',
-      annotations.length
-        ? `Notes on the board: ${annotations
-            .slice(0, 6)
-            .map((one) => `${one.id} "${shorten(one.text, 80)}"`)
-            .join('; ')}`
-        : '',
       'Judge this step. Write the JSON.',
     ];
     return lines.filter(Boolean).join('\n');
   };
 
-  let user = draft(SIZES[0]!);
+  // The parts are cut down until there is room for them and for what was written about them.
+  const room = (body: string) => MOST_CHARS - system.length - body.length - 1;
+  const wanted = remarksOf(input, stepId, REMARKS).length;
+  let body = draft(SIZES[0]!);
   for (const size of SIZES.slice(1)) {
-    if (system.length + user.length <= MOST_CHARS) break;
-    user = draft(size);
+    if (room(body) >= wanted) break;
+    body = draft(size);
   }
+  const remarks = remarksOf(input, stepId, room(body));
+  const ending = '\nJudge this step. Write the JSON.';
+  const user = remarks ? body.replace(ending, () => `\n${remarks}${ending}`) : body;
   const named = new Set<string>([
     ...nodes.map((one) => one.id),
     ...edges.map((one) => one.id),

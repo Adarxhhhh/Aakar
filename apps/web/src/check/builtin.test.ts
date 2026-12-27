@@ -8,6 +8,7 @@ import type { BoardData } from '../files/board.ts';
 import { runCheck } from './builtin.ts';
 import { problemChecksSchema, type ProblemChecks } from './checks.ts';
 import { corpusOf } from './corpus.ts';
+import { meaningUnits } from './meaning.ts';
 import { matchComponent, matchFlow } from './match.ts';
 import { goodBoard, LINKS, thinBoard } from './testing.ts';
 import { searchable, says, phrase, stem } from './words.ts';
@@ -275,5 +276,54 @@ describe('notes filled in part', () => {
     const s = sketch();
     s.box(0, 0, 'Server');
     expect(() => reviewed({ ...board, elements: s.board().elements }, LINKS)).not.toThrow();
+  });
+});
+
+describe('explanations written on the board', () => {
+  const HOT = 'because one server cannot take it, but the copies can be stale';
+  const corpus = (s: ReturnType<typeof sketch>) => {
+    const { input } = buildReview(s.board());
+    return corpusOf(input, frameworkOf(input.framework.id));
+  };
+  /** Words lying over the box at the top left, which puts them on it. */
+  const over = (s: ReturnType<typeof sketch>) => s.text(80 - HOT.length * 4.5, 30, HOT);
+  const of = (s: ReturnType<typeof sketch>, text: string) =>
+    corpus(s).board.find((unit) => unit.text === text)!;
+
+  it('are read with the part they are on, which they need not name', () => {
+    const s = sketch();
+    s.box(0, 0, 'Hot key cache', { kind: 'cache' });
+    over(s);
+    expect(of(s, HOT).about).toBe('Hot key cache');
+    expect(of(s, 'Hot key cache').passage!.text).toBe(`Hot key cache. ${HOT}`);
+    expect(meaningUnits(corpus(s)).map((unit) => unit.text)).toContain(`Hot key cache: ${HOT}`);
+  });
+
+  it('are read with the deep-dive frame they stand in', () => {
+    const s = sketch();
+    s.frame(0, 0, 900, 700, 'Hot links', { step: 'deep_dives' });
+    s.box(20, 20, 'Redis', { kind: 'cache' });
+    s.text(20, 500, HOT);
+    expect(of(s, 'Redis').passage!.text).toContain(HOT);
+    expect(of(s, HOT).about).toBe('Hot links');
+  });
+
+  it('earn the explanation of a deep dive that only the part names, with no step chosen', () => {
+    const deep = (written: boolean) => {
+      const s = sketch();
+      s.box(0, 0, 'Hot key cache', { kind: 'cache' });
+      if (written) over(s);
+      const record = reviewed(s.board(), LINKS, { level: 'senior' });
+      const step = stepOf(record, 'deep_dives');
+      return {
+        coverage: step.coverage,
+        asked: step.suggestions.filter((one) => one.title === 'Hot links').map((one) => one.why),
+      };
+    };
+    expect(deep(false)).toEqual({
+      coverage: 'none',
+      asked: [expect.stringContaining('not fully explained')],
+    });
+    expect(deep(true)).toEqual({ coverage: 'partial', asked: [] });
   });
 });

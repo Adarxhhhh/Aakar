@@ -147,8 +147,7 @@
     "annotations": [
       {
         "id": "a1",
-        "text": "Ask about peak load",
-        "stepId": "design"
+        "text": "Ask about peak load"
       }
     ],
     "flowSummary": "client_mobile -> service -> cache, db_sql, \"Matcher\"",
